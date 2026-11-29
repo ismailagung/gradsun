@@ -2,22 +2,26 @@
 
 ## [0.6.0](https://github.com/ismailagung/gradsun/compare/gradsun-v0.5.0...gradsun-v0.6.0) (2026-11-29)
 
-
 ### Features
 
-* **reservations:** dynamic session slots, editorial pages, and admin data integration ([#133](https://github.com/ismailagung/gradsun/issues/133)) ([134dab8](https://github.com/ismailagung/gradsun/commit/134dab89947487d4177a84851d2b149209fb1d4a))
-* **settings:** introduce General Settings module and decommission studios ([#128](https://github.com/ismailagung/gradsun/issues/128)) ([#129](https://github.com/ismailagung/gradsun/issues/129)) ([cb20c31](https://github.com/ismailagung/gradsun/commit/cb20c3143ede0dea800efc394fdd1a4dafca9c76))
+* **reservations:** implement dynamic session slot availability check and prevent double-booking collisions ([#130](https://github.com/ismailagung/gradsun/issues/130))
+* **reservations:** enforce mandatory client consent dialog for booking terms of service before reservation creation ([#130](https://github.com/ismailagung/gradsun/issues/130))
+* **tracking:** implement 6-stage order lifecycle tracking service and UI on `/track-order` ([#130](https://github.com/ismailagung/gradsun/issues/130))
+* **contact:** launch editorial `/contact` showcase page with social channels and centered card layout ([#131](https://github.com/ismailagung/gradsun/issues/131))
+* **legal:** launch dynamic `/terms` page backed by General Settings CMS terms of service ([#131](https://github.com/ismailagung/gradsun/issues/131))
+* **settings:** add granular show/hide toggles for WhatsApp, Instagram, TikTok, YouTube, Email, and Basecamp in General Settings CMS ([#131](https://github.com/ismailagung/gradsun/issues/131))
+* **settings:** introduce General Settings module and decommission studios ([#128](https://github.com/ismailagung/gradsun/issues/128), [#129](https://github.com/ismailagung/gradsun/issues/129))
+* **admin:** wire Admin Dashboard and Daily Callsheets to authentic Prisma relations ([#132](https://github.com/ismailagung/gradsun/issues/132))
+* **admin:** wire Admin Gallery Manager directly to Prisma records ([#132](https://github.com/ismailagung/gradsun/issues/132))
 
+### Bug Fixes
 
-### Documentation
-
-* **changelog:** clean up v0.5.0 release notes to reflect net deliverables ([8b34707](https://github.com/ismailagung/gradsun/commit/8b34707f71e9df2a423ac9bb5a5ee9afe837f1d8))
-* **changelog:** consolidate v0.5.0 release notes to strict delta from v0.4.0 ([68b2c8b](https://github.com/ismailagung/gradsun/commit/68b2c8bf9348799c8aaf7b683b22bd265d5d0d70))
-
+* **settings:** stabilize form input state transitions to eliminate React uncontrolled-to-controlled warnings ([#131](https://github.com/ismailagung/gradsun/issues/131))
+* **admin:** purge fabricated mock reservations and customer directory fixtures ([#132](https://github.com/ismailagung/gradsun/issues/132))
 
 ### Miscellaneous Chores
 
-* **governance:** enshrine decisive semver advisory and net-delta changelog hygiene in rules and SOPs ([#127](https://github.com/ismailagung/gradsun/issues/127)) ([385c433](https://github.com/ismailagung/gradsun/commit/385c433c77bc8880949aadd2c8bb906fe30032eb))
+* **governance:** enshrine decisive semver advisory and net-delta changelog hygiene in rules and SOPs ([#127](https://github.com/ismailagung/gradsun/issues/127))
 
 ## [0.5.0](https://github.com/ismailagung/gradsun/compare/gradsun-v0.4.0...gradsun-v0.5.0) (2026-11-27)
 
