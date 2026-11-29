@@ -1,84 +1,105 @@
 # Gradsun Platform Roadmap & Improvement Backlog (TODO)
 
-Dokumen ini merangkum backlog peningkatan teknis dan operasional untuk platform reservasi fotografi wisuda on-call **Gradsun**. Disusun berdasarkan analisis alur bisnis nyata antara klien, fotografer lapangan, dan admin studio.
+Dokumen ini merangkum roadmap teknis dan operasional untuk platform reservasi fotografi wisuda on-call **Gradsun** menuju **v1.0.0 (Production Release)**.
+
+## Prinsip Utama Arsitektur: 100% Free-Tier & Zero Storage Bloat
+
+1. **Infrastruktur Gratis (Zero-Cost Bootstrap):**
+   - Web Hosting: Vercel (Hobby Tier).
+   - Database: Supabase PostgreSQL (Free Tier Serverless).
+   - Penyimpanan Foto Sesi Klien: **Google Drive Eksternal** (kapasitas besar gratis/workspace studio, tanpa membebani storage Supabase).
+2. **Komunikasi & Notifikasi Efisien:**
+   - **Notifikasi Admin Booking Baru:** **Telegram Bot API** (100% gratis, tanpa biaya langganan, tanpa risiko suspend/banned).
+   - **Komunikasi Klien & Konfirmasi Pembayaran:** **WhatsApp Direct URL** (`wa.me/...`) manual (tanpa gateway berbayar pihak ketiga).
+   - **Zero Upload Form di Web:** Tidak ada form upload bukti transfer di web (klien mengirim bukti transfer langsung ke chat WhatsApp admin; admin cukup klik verifikasi di dashboard).
 
 ---
 
-## Ringkasan Prioritas
+## Ringkasan Status & Rencana Rilis Menuju v1.0.0
 
-| No  | Modul / Fitur                                                          | Prioritas | Dampak Operasional                                                                    | Status  |
-| --- | ---------------------------------------------------------------------- | --------- | ------------------------------------------------------------------------------------- | ------- |
-| 1   | **Alur Konfirmasi DP via WhatsApp (Zero-Storage Architecture)**        | 🔴 Tinggi | Klien unduh invoice DP & konfirmasi murni via WA, menghemat kuota serverless/database | Selesai |
-| 2   | **Manajemen Siklus Hidup Pesanan (6-Tahap Timeline & Admin Controls)** | 🔴 Tinggi | 2 transisi otomatis berbasis jam hari-H + kendali penuh manual admin di Tabel 2       | Selesai |
-| 3   | **Integrasi Data Riil Admin Galleries (`/admin/galleries`)**           | 🟡 Sedang | Mengganti mock data statis dengan relasi database sesungguhnya                        | Pending |
-| 4   | **UI Manajemen Jadwal & Hari Libur (Blackout Dates)**                  | 🟡 Sedang | Fotografer/admin bisa menutup tanggal merah/cuti via CMS                              | Pending |
-| 5   | **Smart WhatsApp Dispatch Automation**                                 | 🟡 Sedang | Generator pesan WhatsApp otomatis 1-klik per tahapan status pesanan                   | Pending |
-| 6   | **Daily Call Sheet / Runsheet Lapangan Fotografer**                    | 🟢 Rendah | Jadwal pemotretan harian ramah cetak/mobile untuk fotografer di lapangan              | Pending |
+| Milestone  | Target Fitur Utama                                   | Strategi Teknis                                                                                           | Status     |
+| :--------- | :--------------------------------------------------- | :-------------------------------------------------------------------------------------------------------- | :--------- |
+| **v0.6.0** | **Core Booking, Slot Availability, CMS & Editorial** | Dynamic slot locks, Terms consent dialog, `/contact`, `/terms`, CMS toggles, real Prisma data             | ✅ Selesai |
+| **v0.7.0** | **Payment Verification & Invoicing Polish**          | Konfirmasi manual via WhatsApp tanpa upload form, tombol `[Confirm Payment]` di Admin, polish invoice PDF | ⏳ Next    |
+| **v0.8.0** | **Google Drive Integration & Penyerahan Foto**       | Input link GDrive di admin pesanan, tombol GDrive di `/track-order`, 1-klik share link ke WA klien        | ⏳ Planned |
+| **v0.9.0** | **Telegram Bot Alert & Blackout Dates UI**           | Bot Telegram kirim notifikasi instan ke HP admin saat ada booking baru; Kalender hari libur di CMS        | ⏳ Planned |
+| **v1.0.0** | **Official Production Launch**                       | Custom domain, zero mock, verifikasi alur operasional live                                                | 🎯 Target  |
 
 ---
 
-## Rincian Spesifikasi & Rencana Eksekusi
+## Rincian Spesifikasi Teknis
 
-### 1. Alur Konfirmasi DP via WhatsApp (Zero-Storage Architecture) (Priority: HIGH)
+### Milestone v0.7.0 — Payment Verification & Invoicing Polish
 
 - **Konteks & Keputusan Desain:**
-  - Penyimpanan bukti transfer di database/storage web ditiadakan untuk menjaga kuota free-tier serverless tetap hemat dan ramping (_zero server storage bloat_).
-  - Web berperan sebagai **Booking Engine, Kalkulator DP, & Generator Invoice**.
-  - WhatsApp berperan sebagai **Kanal Komunikasi & Penerimaan Bukti Transfer**.
-- **Solusi Teknis:**
-  - [x] Di `/invoice/[code]`, sediakan tombol cetak/unduh invoice DP dengan rincian DP (20%/30%) dan info rekening bank/QRIS.
-  - [x] Tombol CTA utama: **[Konfirmasi via WhatsApp]** yang otomatis membuka chat WA admin dengan pesan terstruktur (Kode Booking, Nama, Tanggal, Jam, dan Nominal DP).
-  - [x] Pada modal konfirmasi pemesanan (popup _Reservation Sent to Admin_), sediakan tombol langsung **[Konfirmasi via WhatsApp]** dengan template pesan terstruktur dan **[Unduh Invoice (PDF)]** yang membuka `/invoice/[code]`, sehingga klien dapat langsung konfirmasi DP dan mengunduh invoice tanpa perlu navigasi ke halaman track order terlebih dahulu.
-  - [x] Di Tabel 1 Admin (`/admin/bookings`), admin mengecek mutasi rekening $\rightarrow$ klik `[✓ Terima]` $\rightarrow$ pesanan langsung berstatus disetujui (`CONFIRMED`).
+  - Menghindari penyimpanan bukti transfer di web agar database dan cloud storage Supabase tidak jebol.
+  - Alur pembayaran: Klien transfer DP/pelunasan $\rightarrow$ kirim bukti via WhatsApp langsung dari tombol di web $\rightarrow$ Admin mengecek mutasi rekening.
+- **Daftar Pekerjaan:**
+  - [ ] Pastikan modal booking (`ReservationSentDialog`) dan halaman `/invoice/[code]` menyediakan tombol terstruktur **[Kirim Bukti Pembayaran via WhatsApp]**.
+  - [ ] Tombol tindakan cepat di `/admin/bookings` (Tabel 1): Admin klik `[Verifikasi Pembayaran]` / `[Terima DP]` yang langsung mengubah status transaksi ke `CONFIRMED`.
+  - [ ] Polish tampilan cetak/download Invoice digital agar rapi dalam format PDF standar saat dicetak klien/admin.
 
 ---
 
-### 2. Manajemen Siklus Hidup Pesanan (6-Tahap Timeline & Admin Controls) (Priority: HIGH)
+### Milestone v0.8.0 — Google Drive Delivery via Track Order & WhatsApp
 
 - **Konteks & Keputusan Desain:**
-  - Alur pelacakan pesanan klien (`/track-order`) aktif sejak pertama kali pesanan dibuat hingga selesai.
-  - Memadukan transisi otomatis berbasis waktu riil hari-H dengan kendali manual admin.
-- **6 Tahapan Status Pesanan:**
-  1. **Menunggu Persetujuan Admin (`PENDING_APPROVAL`)**: Klien selesai memesan di web, transfer DP & konfirmasi via WA.
-  2. **Jadwal Terkonfirmasi (`CONFIRMED`)**: Admin menekan `[✓ Terima]` di Tabel 1, pesanan pindah ke Tabel 2.
-  3. **Sesi Pemotretan Berlangsung (`IN_SESSION`)**: Otomatis aktif saat jam sesi foto dimulai di hari-H.
-  4. **Sesi Pemotretan Selesai (`SHOOTING_COMPLETED`)**: Otomatis aktif saat jam durasi sesi pemotretan berakhir.
-  5. **Dalam Tahap Pengeditan (`IN_EDITING`)**: Diaktifkan secara manual oleh admin di Tabel 2 saat tim retoucher mulai mengedit foto.
-  6. **Pesanan Selesai (`COMPLETED`)**: Diaktifkan secara manual oleh admin di Tabel 2 saat hasil foto sudah diserahkan ke klien.
-- **Implementasi Terverifikasi:**
-  - [x] Penghapusan total preset mock data (`PRESET_ORDERS`, dummy chips, dummy photos) pada `/track-order`.
-  - [x] Pencarian langsung ke basis data riil via `ReservationRepository.findByCodeOrPhone` (bisa cari dengan kode booking `GS-...` maupun nomor WA klien).
-  - [x] Antarmuka 3 status pencarian: Status Awal Bersih (panduan pencarian), Status Tidak Ditemukan (dengan query), dan Status Rincian Pesanan Aktif (dengan 6-tahap timeline & kalkulasi DP/pelunasan riil).
-  - [x] **Verifikasi Keamanan Dua Langkah (Dual-Key Auth)**: Pelacakan pesanan mewajibkan kombinasi **Kode Booking** dan **Email Terdaftar**. Mencegah enumerasi ID pesanan publik secara tidak sah.
-  - [x] **Pemblokiran Waktu Riil Real-Time (Active & Pending Booking Locks)**: Seluruh pesanan aktif termasuk `PENDING_CONFIRMATION` langsung mengunci slot waktu secara real-time pada UI pemilih jam (`time-picker-control.tsx`) dan backend. Jam yang bentrok otomatis dinonaktifkan (disabled, line-through, merah) dengan badge _"Terpesan / Menunggu DP"_, dan tombol pesan dinonaktifkan saat terjadi konflik jadwal.
-  - [x] **Batas Jam Operasional Pemilihan Waktu (Opsi B)**: Ketika jam tutup operasional diatur ke pukul `18:00`, jam mulai pemesanan terakhir yang dapat dipilih di UI adalah pukul `17` (memungkinkan pemilihan `17:00` hingga `17:55`). Pemilihan jam `18:00` atau menit setelah jam tutup studio otomatis ditiadakan di picker dan divalidasi ketat pada backend.
-  - [x] Sinkronisasi kendali admin di `/admin/bookings` (Tabel 1: Persetujuan DP $\rightarrow$ Tabel 2: Opsi Mulai Pengeditan & Selesai).
+  - File foto mentah (_RAW/High-Res_) berukuran gigabytes per sesi, tidak memungkinkan disimpan di serverless storage.
+  - Alur penyerahan: Fotografer/admin mengunggah hasil jepretan ke Google Drive studio Gradsun.
+  - Menempelkan (_paste_) tautan folder Google Drive tersebut ke dalam pesanan di dashboard admin.
+  - Klien dapat mengakses tautan GDrive langsung melalui halaman pelacakan pesanan (`/track-order`) atau menerima link via WhatsApp.
+- **Daftar Pekerjaan:**
+  - [ ] Tambahkan kolom `gdriveUrl` (opsional) pada model `Reservation` di `schema.prisma`.
+  - [ ] Sediakan form input/edit link Google Drive di `/admin/bookings` (Tabel 2: Pesanan Aktif / Selesai Sesi).
+  - [ ] Pada `/track-order`: Ketika status pesanan mencapai `SHOOTING_COMPLETED`, `IN_EDITING`, atau `COMPLETED` dan `gdriveUrl` telah diisi, tampilkan kartu aksi utama:
+    - Tombol CTA: **[Buka Folder Google Drive (Hasil Foto)]** (membuka tab baru).
+  - [ ] Sediakan tombol 1-klik di admin untuk mengirimkan pesan WhatsApp ke klien berisi tautan Google Drive tersebut.
 
 ---
 
-### 3. Integrasi Data Riil Admin Galleries (`/admin/galleries`) (Priority: MEDIUM)
+### Milestone v0.9.0 — Telegram Bot Alert & Blackout Dates Management
 
-- Ganti data mock `GALLERIES_DATA` dengan database `Reservation` & `Gallery` asli.
-- Sediakan alur untuk fotografer mengunggah foto mentah ber-watermark untuk pesanan spesifik.
-
----
-
-### 4. UI Manajemen Jadwal & Hari Libur (Blackout Dates) (Priority: MEDIUM)
-
-- Sediakan antarmuka kalender cuti/libur nasional di menu admin settings.
-- Integrasikan dengan `createBlackoutDateAction` dan sistem kalkulator slot.
-
----
-
-### 5. Smart WhatsApp Dispatch Automation (Priority: MEDIUM)
-
-- Template pesan otomatis berdasarkan status pesanan (Konfirmasi DP, H-1 Sesi, Info Pengeditan, Penyerahan Link Drive).
+- **Konteks & Keputusan Desain:**
+  - Owner dan admin membutuhkan notifikasi instan begitu ada klien yang memesan di website agar bisa segera merespons via WhatsApp.
+  - Menggunakan **Telegram Bot API**: 100% gratis, reliabilitas tinggi, tanpa risiko nomor terblokir seperti WhatsApp gateway tidak resmi.
+- **Daftar Pekerjaan:**
+  - [ ] Buat utilitas webhook/servis `sendTelegramBookingAlert(reservation)` menggunakan bot Telegram Gradsun.
+  - [ ] Trigger notifikasi otomatis saat klien berhasil membuat pesanan di web:
+    - Isi pesan Telegram: Kode Booking, Nama Klien, Paket Foto, Kampus/Lokasi, Tanggal & Jam, Nilai DP, dan link langsung ke Admin Dashboard.
+  - [ ] UI Manajemen Jadwal & Hari Libur (Blackout Dates) di CMS Settings:
+    - Kalender admin untuk menandai tanggal libur/cuti fotografer sehingga slot otomatis terkunci di web.
 
 ---
 
-### 6. Daily Call Sheet / Runsheet Lapangan (Priority: LOW)
+### Milestone v1.0.0 — Production Readiness & Launch
 
-- Tampilan jadwal harian pemotretan ramah mobile/cetak untuk fotografer di lapangan.
+- [ ] Pemasangan domain resmi (`gradsun.studio` / `gradsun.com`).
+- [ ] Konfigurasi environment produksi Supabase PostgreSQL.
+- [ ] Gladi resik alur lengkap dari pemesanan klien, notifikasi bot Telegram ke admin, konfirmasi WA, hingga penyerahan link Google Drive di `/track-order`.
+- [ ] Rilis resmi v1.0.0.
+
+---
+
+## Log Fitur yang Sudah Selesai (Completed Features)
+
+### 1. Booking Engine & Slot Availability (v0.6.0)
+
+- [x] Pemblokiran slot waktu bentrok real-time pada picker jam dan backend (`get-occupied-slots`).
+- [x] Dialog persetujuan kebijakan layanan (_Terms of Service consent dialog_) sebelum pesanan dibuat.
+- [x] Batasan operasional pemesanan jam buka/tutup dinamis dari General Settings.
+
+### 2. Pelacakan Pesanan & Status 6-Tahap (v0.6.0)
+
+- [x] Alur 6-tahap transisi status pesanan (`PENDING_APPROVAL`, `CONFIRMED`, `IN_SESSION`, `SHOOTING_COMPLETED`, `IN_EDITING`, `COMPLETED`).
+- [x] Pencarian pesanan riil via Kode Booking + Nomor WhatsApp / Email pada `/track-order` tanpa mock data.
+
+### 3. CMS & Halaman Editorial Publik (v0.6.0)
+
+- [x] General Settings CMS: Branding logo, nama studio, rekening bank transfer, jam operasional, dan terms of service.
+- [x] Toggle on/off media sosial (WhatsApp, Instagram, TikTok, YouTube, Email, Basecamp) di CMS dan sinkron ke halaman publik.
+- [x] Halaman editorial `/contact` dan `/terms` dinamis.
+- [x] Admin Galleries Manager terhubung langsung ke basis data Prisma riil.
+- [x] Callsheet harian fotografer (`/admin/callsheet`) terhubung ke data reservasi riil.
 
 ---
 
