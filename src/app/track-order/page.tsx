@@ -5,60 +5,96 @@ import {
   OrderTrackerView,
   type TrackedOrder,
 } from "@/modules/reservations/components/order-tracker-view";
+import { ReservationRepository } from "@/modules/reservations/repositories/reservation.repository";
+import { calculateOrderLifecycle } from "@/modules/reservations/services/order-lifecycle.service";
+import { GeneralSettingsRepository } from "@/modules/settings/repositories/general-settings.repository";
 
 interface TrackOrderPageProps {
-  searchParams?: Promise<{ ref?: string }>;
+  searchParams?: Promise<{ ref?: string; email?: string }>;
 }
 
 export default async function TrackOrderPage(props: TrackOrderPageProps) {
   const searchParams = await props.searchParams;
-  const bookingCode = searchParams?.ref ?? "GS-2025-0517";
+  const rawQuery = searchParams?.ref ? searchParams.ref.trim() : "";
+  const rawEmail = searchParams?.email ? searchParams.email.trim() : "";
 
   const tTrack = await getTranslations("trackOrderPage");
 
+  const settingsRepo = new GeneralSettingsRepository();
+  const generalSettings = await settingsRepo.getSettings();
+
+  const reservationRepo = new ReservationRepository();
   const galleryRepo = new GalleryRepository();
-  const gallery = await galleryRepo.findByBookingCode(bookingCode);
 
   let serverOrder: TrackedOrder | null = null;
-  if (gallery?.reservation) {
-    serverOrder = {
-      bookingCode: gallery.reservation.code,
-      clientName: gallery.reservation.clientName,
-      clientPhone: gallery.reservation.clientPhone,
-      clientEmail: "client@example.com",
-      instagramHandle: "@gradsun.studio",
-      packageName: "Gradsun Graduation Package",
-      packagePrice: 450000,
-      sessionDate: "17 Mei 2025",
-      sessionTime: "16:30 WIB",
-      durationMinutes: 90,
-      location: "Balairung, Depok",
-      notes: "",
-      status:
-        gallery.status === "SELECTING"
-          ? "SELECTING"
-          : gallery.status === "DELIVERED"
-            ? "DELIVERED"
-            : "SCHEDULED",
-      paymentStatus: "FULLY_PAID",
-      dpAmount: 225000,
-      balanceAmount: 225000,
-      createdAt: "17 Mei 2025, 09:30 WIB",
-      currentStepIndex: gallery.status === "DELIVERED" ? 5 : gallery.status === "SELECTING" ? 4 : 3,
-      shippingAwb: gallery.paxelTrackingNumber ?? undefined,
-      galleryId: gallery.id,
-      photos:
-        gallery.photos.length > 0
-          ? gallery.photos.map((p) => ({
-              id: p.id,
-              previewKey: p.previewKey,
-              thumbnailKey: p.thumbnailKey,
-              dimensions: p.dimensions,
-              sequenceNumber: p.sequenceNumber,
-            }))
-          : undefined,
-      initialSelections: gallery.selections.map((s) => s.photoId),
-    };
+  const hasSearched = Boolean(rawQuery && rawEmail);
+
+  if (rawQuery && rawEmail) {
+    const reservation = await reservationRepo.findByCodeAndEmail(rawQuery, rawEmail);
+
+    if (reservation) {
+      const gallery = await galleryRepo.findByBookingCode(reservation.code);
+      const globalDpPercent = generalSettings.orders.downPaymentPercent;
+      const dpAmount = Math.round((reservation.packagePrice * globalDpPercent) / 100);
+      const isPaidFull = reservation.paymentStatus === "PAID_FULL";
+      const isDpPaid = reservation.paymentStatus === "DP_PAID";
+      const balanceAmount = isPaidFull ? 0 : reservation.grandTotal - dpAmount;
+
+      const lifecycle = calculateOrderLifecycle({
+        status: reservation.status,
+        paymentStatus: reservation.paymentStatus,
+        sessionDate: reservation.sessionDate,
+        startTime: reservation.startTime,
+        durationMinutes: reservation.package?.durationMinutes,
+      });
+
+      const sessionDateFormatted = new Date(reservation.sessionDate).toLocaleDateString("id-ID", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      });
+
+      serverOrder = {
+        bookingCode: reservation.code,
+        clientName: reservation.clientName,
+        clientPhone: reservation.clientPhone,
+        clientEmail: reservation.user?.email || "concierge@gradsun.studio",
+        instagramHandle: reservation.instagramHandle || "@gradsun.studio",
+        packageName: reservation.package?.title || "Gradsun Package",
+        packagePrice: reservation.packagePrice,
+        sessionDate: sessionDateFormatted,
+        sessionTime: `${reservation.startTime || "08:00"} WIB`,
+        durationMinutes: reservation.package?.durationMinutes || 60,
+        location: reservation.campusName || "On-Call Campus Location",
+        notes: reservation.instagramHandle ? `IG: ${reservation.instagramHandle}` : "",
+        status: lifecycle.status,
+        paymentStatus: isPaidFull ? "FULLY_PAID" : isDpPaid ? "DP_PAID" : "UNPAID",
+        dpAmount,
+        balanceAmount,
+        createdAt: `${new Date(reservation.createdAt).toLocaleDateString("id-ID", {
+          day: "numeric",
+          month: "short",
+          year: "numeric",
+        })}, ${new Date(reservation.createdAt).toLocaleTimeString("id-ID", {
+          hour: "2-digit",
+          minute: "2-digit",
+        })} WIB`,
+        currentStepIndex: lifecycle.currentStepIndex,
+        shippingAwb: gallery?.paxelTrackingNumber ?? undefined,
+        galleryId: gallery?.id,
+        photos:
+          gallery && gallery.photos.length > 0
+            ? gallery.photos.map((p) => ({
+                id: p.id,
+                previewKey: p.previewKey,
+                thumbnailKey: p.thumbnailKey,
+                dimensions: p.dimensions,
+                sequenceNumber: p.sequenceNumber,
+              }))
+            : undefined,
+        initialSelections: gallery ? gallery.selections.map((s) => s.photoId) : undefined,
+      };
+    }
   }
 
   return (
@@ -82,7 +118,13 @@ export default async function TrackOrderPage(props: TrackOrderPageProps) {
         </div>
 
         {/* Order Tracker View (Interactive) */}
-        <OrderTrackerView initialCode={bookingCode} serverOrder={serverOrder} />
+        <OrderTrackerView
+          initialCode={rawQuery}
+          initialEmail={rawEmail}
+          hasSearched={hasSearched}
+          serverOrder={serverOrder}
+          generalSettings={generalSettings}
+        />
       </main>
     </div>
   );

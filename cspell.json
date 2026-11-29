@@ -105,7 +105,8 @@
     "Profoto",
     "softboxes",
     "Jawa",
-    "Agung"
+    "Agung",
+    "photoshoot"
   ],
   "ignorePaths": [
     "node_modules/**",
@@ -120,6 +121,8 @@
     "public/**",
     "CHANGELOG.md",
     "Desain UI/**",
-    "data-*.md"
+    "data-*.md",
+    "SPEC_*.md",
+    "TODO.md"
   ]
 }

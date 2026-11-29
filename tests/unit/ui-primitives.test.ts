@@ -39,6 +39,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/common/components/ui/table";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/common/components/ui/tabs";
 
 describe("UI Primitives Governance & Ergonomics", () => {
   it("Button: defaults to compact desktop height h-8 (32px)", () => {
@@ -98,5 +99,9 @@ describe("UI Primitives Governance & Ergonomics", () => {
     expect(typeof DropdownMenuTrigger).toBe("function");
     expect(typeof DropdownMenuContent).toBe("function");
     expect(typeof DropdownMenuItem).toBe("function");
+    expect(typeof Tabs).toBe("function");
+    expect(typeof TabsList).toBe("function");
+    expect(typeof TabsTrigger).toBe("function");
+    expect(typeof TabsContent).toBe("function");
   });
 });

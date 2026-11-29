@@ -6,20 +6,22 @@ import {
   Camera,
   Check,
   Clock,
-  ExternalLink,
-  Globe,
+  FileText,
   Laptop,
   Loader2,
   Mail,
   MapPin,
   MessageCircle,
+  Music2,
   Palette,
   Percent,
+  QrCode,
   Receipt,
   RotateCcw,
   Save,
   ShieldCheck,
   Sparkles,
+  Video,
 } from "lucide-react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
@@ -52,6 +54,7 @@ import {
   TableRow,
 } from "@/common/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/common/components/ui/tabs";
+import { Textarea } from "@/common/components/ui/textarea";
 import { ImageUploaderField } from "@/modules/content/components/image-uploader-field";
 import { updateGeneralSettingsAction } from "../actions/update-general-settings.action";
 import { DEFAULT_GENERAL_SETTINGS, type GeneralSettings } from "../schemas/general-settings.schema";
@@ -67,9 +70,72 @@ const AUTHENTIC_PACKAGES = [
   { name: "Group Package 2", price: 950000 },
 ];
 
+function sanitizeSettings(initial?: Partial<GeneralSettings> | null): GeneralSettings {
+  return {
+    branding: {
+      brandName: initial?.branding?.brandName ?? DEFAULT_GENERAL_SETTINGS.branding.brandName,
+      brandTagline:
+        initial?.branding?.brandTagline ?? DEFAULT_GENERAL_SETTINGS.branding.brandTagline,
+      logoUrl: initial?.branding?.logoUrl ?? DEFAULT_GENERAL_SETTINGS.branding.logoUrl,
+      showBrandText:
+        initial?.branding?.showBrandText ?? DEFAULT_GENERAL_SETTINGS.branding.showBrandText,
+    },
+    footer: {
+      description: initial?.footer?.description ?? DEFAULT_GENERAL_SETTINGS.footer.description,
+      ownerName: initial?.footer?.ownerName ?? DEFAULT_GENERAL_SETTINGS.footer.ownerName,
+      whatsappUrl: initial?.footer?.whatsappUrl ?? DEFAULT_GENERAL_SETTINGS.footer.whatsappUrl,
+      whatsappNumber:
+        initial?.footer?.whatsappNumber ?? DEFAULT_GENERAL_SETTINGS.footer.whatsappNumber,
+      showWhatsapp: initial?.footer?.showWhatsapp ?? DEFAULT_GENERAL_SETTINGS.footer.showWhatsapp,
+      instagramUrl: initial?.footer?.instagramUrl ?? DEFAULT_GENERAL_SETTINGS.footer.instagramUrl,
+      instagramHandle:
+        initial?.footer?.instagramHandle ?? DEFAULT_GENERAL_SETTINGS.footer.instagramHandle,
+      showInstagram:
+        initial?.footer?.showInstagram ?? DEFAULT_GENERAL_SETTINGS.footer.showInstagram,
+      tiktokUrl: initial?.footer?.tiktokUrl ?? DEFAULT_GENERAL_SETTINGS.footer.tiktokUrl,
+      tiktokHandle: initial?.footer?.tiktokHandle ?? DEFAULT_GENERAL_SETTINGS.footer.tiktokHandle,
+      showTiktok: initial?.footer?.showTiktok ?? DEFAULT_GENERAL_SETTINGS.footer.showTiktok,
+      youtubeUrl: initial?.footer?.youtubeUrl ?? DEFAULT_GENERAL_SETTINGS.footer.youtubeUrl,
+      youtubeHandle:
+        initial?.footer?.youtubeHandle ?? DEFAULT_GENERAL_SETTINGS.footer.youtubeHandle,
+      showYoutube: initial?.footer?.showYoutube ?? DEFAULT_GENERAL_SETTINGS.footer.showYoutube,
+      email: initial?.footer?.email ?? DEFAULT_GENERAL_SETTINGS.footer.email,
+      showEmail: initial?.footer?.showEmail ?? DEFAULT_GENERAL_SETTINGS.footer.showEmail,
+      basecampAddress:
+        initial?.footer?.basecampAddress ?? DEFAULT_GENERAL_SETTINGS.footer.basecampAddress,
+      showBasecamp: initial?.footer?.showBasecamp ?? DEFAULT_GENERAL_SETTINGS.footer.showBasecamp,
+      copyrightText:
+        initial?.footer?.copyrightText ?? DEFAULT_GENERAL_SETTINGS.footer.copyrightText,
+      termsOfService:
+        initial?.footer?.termsOfService ?? DEFAULT_GENERAL_SETTINGS.footer.termsOfService,
+    },
+    orders: {
+      downPaymentPercent:
+        initial?.orders?.downPaymentPercent ?? DEFAULT_GENERAL_SETTINGS.orders.downPaymentPercent,
+      trackingCodePrefix:
+        initial?.orders?.trackingCodePrefix ?? DEFAULT_GENERAL_SETTINGS.orders.trackingCodePrefix,
+      paymentDueHours:
+        initial?.orders?.paymentDueHours ?? DEFAULT_GENERAL_SETTINGS.orders.paymentDueHours,
+      operatingHoursStart:
+        initial?.orders?.operatingHoursStart ?? DEFAULT_GENERAL_SETTINGS.orders.operatingHoursStart,
+      operatingHoursEnd:
+        initial?.orders?.operatingHoursEnd ?? DEFAULT_GENERAL_SETTINGS.orders.operatingHoursEnd,
+      bankTransferInstructions:
+        initial?.orders?.bankTransferInstructions ??
+        DEFAULT_GENERAL_SETTINGS.orders.bankTransferInstructions,
+      qrisImageUrl: initial?.orders?.qrisImageUrl ?? DEFAULT_GENERAL_SETTINGS.orders.qrisImageUrl,
+      showQris: initial?.orders?.showQris ?? DEFAULT_GENERAL_SETTINGS.orders.showQris,
+      termsAndConditions:
+        initial?.orders?.termsAndConditions ?? DEFAULT_GENERAL_SETTINGS.orders.termsAndConditions,
+    },
+  };
+}
+
 export function GeneralSettingsManager({ initialSettings }: GeneralSettingsManagerProps) {
   const t = useTranslations("adminSettings");
-  const [settings, setSettings] = useState<GeneralSettings>(initialSettings);
+  const [settings, setSettings] = useState<GeneralSettings>(() =>
+    sanitizeSettings(initialSettings),
+  );
   const [isSaving, setIsSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -122,7 +188,7 @@ export function GeneralSettingsManager({ initialSettings }: GeneralSettingsManag
     try {
       const result = await updateGeneralSettingsAction(settings);
       if (result?.data) {
-        setSettings(result.data);
+        setSettings(sanitizeSettings(result.data));
         setSaveSuccess(true);
         setTimeout(() => setSaveSuccess(false), 4000);
       } else {
@@ -203,17 +269,33 @@ export function GeneralSettingsManager({ initialSettings }: GeneralSettingsManag
       )}
 
       {/* Grouped Tabs */}
-      <Tabs defaultValue="branding" className="w-full">
-        <TabsList className="grid w-full grid-cols-3 max-w-md mb-6">
-          <TabsTrigger value="branding" className="gap-1.5 text-xs">
+      <Tabs defaultValue="branding" className="w-full space-y-6">
+        <TabsList className="inline-flex w-fit h-9 gap-1 p-1 bg-muted/60 border border-border rounded-lg">
+          <TabsTrigger
+            value="branding"
+            className="gap-2 text-xs font-medium px-4 h-7 transition-all data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:font-semibold data-[state=active]:shadow-xs data-[state=active]:border data-[state=active]:border-border/60 [&[data-state=active]>svg]:text-primary"
+          >
             <Palette className="size-3.5" />
             <span>{t("tabBranding")}</span>
           </TabsTrigger>
-          <TabsTrigger value="footer" className="gap-1.5 text-xs">
-            <Globe className="size-3.5" />
+          <TabsTrigger
+            value="contact"
+            className="gap-2 text-xs font-medium px-4 h-7 transition-all data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:font-semibold data-[state=active]:shadow-xs data-[state=active]:border data-[state=active]:border-border/60 [&[data-state=active]>svg]:text-primary"
+          >
+            <MessageCircle className="size-3.5" />
+            <span>{t("tabContact")}</span>
+          </TabsTrigger>
+          <TabsTrigger
+            value="footer"
+            className="gap-2 text-xs font-medium px-4 h-7 transition-all data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:font-semibold data-[state=active]:shadow-xs data-[state=active]:border data-[state=active]:border-border/60 [&[data-state=active]>svg]:text-primary"
+          >
+            <FileText className="size-3.5" />
             <span>{t("tabFooter")}</span>
           </TabsTrigger>
-          <TabsTrigger value="orders" className="gap-1.5 text-xs">
+          <TabsTrigger
+            value="orders"
+            className="gap-2 text-xs font-medium px-4 h-7 transition-all data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:font-semibold data-[state=active]:shadow-xs data-[state=active]:border data-[state=active]:border-border/60 [&[data-state=active]>svg]:text-primary"
+          >
             <Receipt className="size-3.5" />
             <span>{t("tabOrders")}</span>
           </TabsTrigger>
@@ -223,62 +305,29 @@ export function GeneralSettingsManager({ initialSettings }: GeneralSettingsManag
         {/* TAB 1: BRANDING & IDENTITY */}
         {/* ============================================================== */}
         <TabsContent value="branding" className="space-y-6">
-          <div className="grid gap-6 lg:grid-cols-12 items-start">
-            {/* Form Controls */}
-            <div className="lg:col-span-7 space-y-4">
-              <Card className="bg-card shadow-xs">
-                <CardHeader className="pb-3 border-b">
-                  <div className="flex items-center gap-2">
-                    <Sparkles className="size-4 text-primary" />
-                    <div>
-                      <CardTitle className="text-sm font-semibold">
-                        {t("sectionBrandingTitle")}
-                      </CardTitle>
-                      <CardDescription className="text-xs">
-                        {t("sectionBrandingDesc")}
-                      </CardDescription>
-                    </div>
-                  </div>
-                </CardHeader>
-                <CardContent className="space-y-4 pt-4">
-                  {/* Logo Uploader */}
+          <Card className="bg-card shadow-xs">
+            <CardHeader className="pb-3 border-b">
+              <div className="flex items-center gap-2">
+                <Sparkles className="size-4 text-primary" />
+                <div>
+                  <CardTitle className="text-sm font-semibold">
+                    {t("sectionBrandingTitle")}
+                  </CardTitle>
+                  <CardDescription className="text-xs">{t("sectionBrandingDesc")}</CardDescription>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent className="pt-5 space-y-5">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+                <div className="space-y-4">
                   <ImageUploaderField
                     label={t("labelLogo")}
-                    value={settings.branding.logoUrl}
+                    value={settings.branding.logoUrl ?? ""}
                     onChange={(url) => handleBrandingChange("logoUrl", url)}
                     folder="general"
                     aspectRatio="square"
                   />
 
-                  {/* Brand Name */}
-                  <div className="space-y-1.5">
-                    <Label htmlFor="brand-name" className="text-xs font-medium">
-                      {t("labelBrandName")}
-                    </Label>
-                    <Input
-                      id="brand-name"
-                      className="h-8 text-xs font-sans"
-                      value={settings.branding.brandName}
-                      onChange={(e) => handleBrandingChange("brandName", e.target.value)}
-                      placeholder={t("placeholderBrandName")}
-                    />
-                  </div>
-
-                  {/* Brand Tagline */}
-                  <div className="space-y-1.5">
-                    <Label htmlFor="brand-tagline" className="text-xs font-medium">
-                      {t("labelBrandTagline")}
-                    </Label>
-                    <Input
-                      id="brand-tagline"
-                      className="h-8 text-xs font-sans"
-                      value={settings.branding.brandTagline}
-                      onChange={(e) => handleBrandingChange("brandTagline", e.target.value)}
-                      placeholder={t("placeholderBrandTagline")}
-                    />
-                  </div>
-
-                  {/* Show Brand Text Toggle */}
                   <div className="flex items-center justify-between p-3 rounded-lg border border-border bg-muted/20">
                     <div>
                       <Label className="text-xs font-medium">{t("labelShowBrandText")}</Label>
@@ -298,424 +347,653 @@ export function GeneralSettingsManager({ initialSettings }: GeneralSettingsManag
                       </span>
                     </Button>
                   </div>
-                </CardContent>
-              </Card>
-            </div>
+                </div>
 
-            {/* Live Header Preview */}
-            <div className="lg:col-span-5 space-y-4">
-              <Card className="bg-card shadow-xs border-border">
-                <CardHeader className="pb-3 border-b">
-                  <div className="flex items-center gap-2">
-                    <Laptop className="size-4 text-muted-foreground" />
-                    <div>
-                      <CardTitle className="text-sm font-semibold">
-                        {t("previewNavbarTitle")}
-                      </CardTitle>
-                      <CardDescription className="text-xs">
-                        {t("previewNavbarDesc")}
-                      </CardDescription>
-                    </div>
-                  </div>
-                </CardHeader>
-                <CardContent className="pt-4 space-y-4">
-                  {/* Mock Navbar Container */}
-                  <div className="rounded-xl border border-border bg-background p-4 shadow-xs space-y-4">
-                    <div className="flex items-center justify-between border-b pb-3">
-                      <div className="flex items-center gap-2.5">
-                        <div className="relative size-8 shrink-0 overflow-hidden rounded-md border border-border bg-muted/40 p-1">
-                          {settings.branding.logoUrl ? (
-                            <Image
-                              src={settings.branding.logoUrl}
-                              alt={t("altBrandLogo")}
-                              fill
-                              className="object-contain"
-                              unoptimized
-                            />
-                          ) : (
-                            <Sparkles className="size-4 text-primary m-auto" />
-                          )}
-                        </div>
-                        {settings.branding.showBrandText ? (
-                          <div>
-                            <span className="font-serif text-sm font-semibold text-foreground tracking-tight block">
-                              {settings.branding.brandName ||
-                                DEFAULT_GENERAL_SETTINGS.branding.brandName}
-                            </span>
-                            <span className="text-[10px] text-muted-foreground block -mt-0.5">
-                              {settings.branding.brandTagline ||
-                                DEFAULT_GENERAL_SETTINGS.branding.brandTagline}
-                            </span>
-                          </div>
-                        ) : null}
-                      </div>
-
-                      <div className="hidden sm:flex items-center gap-3 text-[11px] text-muted-foreground">
-                        <span>{t("previewNavGallery")}</span>
-                        <span className="text-foreground font-medium">
-                          {t("previewNavPackages")}
-                        </span>
-                        <span>{t("previewNavTrack")}</span>
-                      </div>
-
-                      <Button size="sm" className="h-7 text-[11px] px-3 rounded-full">
-                        {t("previewNavBook")}
-                      </Button>
-                    </div>
-
-                    <div className="p-3 rounded-md bg-muted/30 text-center text-xs text-muted-foreground">
-                      <span>{t("previewNavSilhouette")}</span>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
-          </div>
-        </TabsContent>
-
-        {/* ============================================================== */}
-        {/* TAB 2: FOOTER & SOCIALS */}
-        {/* ============================================================== */}
-        <TabsContent value="footer" className="space-y-6">
-          <div className="grid gap-6 lg:grid-cols-12 items-start">
-            {/* Form Controls */}
-            <div className="lg:col-span-7 space-y-4">
-              <Card className="bg-card shadow-xs">
-                <CardHeader className="pb-3 border-b">
-                  <div className="flex items-center gap-2">
-                    <Globe className="size-4 text-primary" />
-                    <div>
-                      <CardTitle className="text-sm font-semibold">
-                        {t("sectionFooterTitle")}
-                      </CardTitle>
-                      <CardDescription className="text-xs">
-                        {t("sectionFooterDesc")}
-                      </CardDescription>
-                    </div>
-                  </div>
-                </CardHeader>
-                <CardContent className="space-y-3.5 pt-4">
-                  {/* WhatsApp Fields */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div className="space-y-1.5">
-                      <Label
-                        htmlFor="wa-number"
-                        className="text-xs font-medium flex items-center gap-1.5"
-                      >
-                        <MessageCircle className="size-3 text-emerald-500" />
-                        <span>{t("labelWhatsappNumber")}</span>
-                      </Label>
-                      <Input
-                        id="wa-number"
-                        className="h-8 text-xs font-mono"
-                        value={settings.footer.whatsappNumber}
-                        onChange={(e) => {
-                          const num = e.target.value.replace(/\D/g, "");
-                          handleFooterChange("whatsappNumber", num);
-                          handleFooterChange("whatsappUrl", `https://wa.me/${num}`);
-                        }}
-                        placeholder={t("placeholderWhatsappNumber")}
-                      />
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label htmlFor="wa-url" className="text-xs font-medium">
-                        {t("labelWhatsappUrl")}
-                      </Label>
-                      <Input
-                        id="wa-url"
-                        className="h-8 text-xs font-mono"
-                        value={settings.footer.whatsappUrl}
-                        onChange={(e) => handleFooterChange("whatsappUrl", e.target.value)}
-                        placeholder={t("placeholderWhatsappUrl")}
-                      />
-                    </div>
-                  </div>
-
-                  {/* Instagram Fields */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div className="space-y-1.5">
-                      <Label
-                        htmlFor="ig-handle"
-                        className="text-xs font-medium flex items-center gap-1.5"
-                      >
-                        <Camera className="size-3 text-pink-500" />
-                        <span>{t("labelInstagramHandle")}</span>
-                      </Label>
-                      <Input
-                        id="ig-handle"
-                        className="h-8 text-xs font-mono"
-                        value={settings.footer.instagramHandle}
-                        onChange={(e) => handleFooterChange("instagramHandle", e.target.value)}
-                        placeholder={t("placeholderInstagramHandle")}
-                      />
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label htmlFor="ig-url" className="text-xs font-medium">
-                        {t("labelInstagramUrl")}
-                      </Label>
-                      <Input
-                        id="ig-url"
-                        className="h-8 text-xs font-mono"
-                        value={settings.footer.instagramUrl}
-                        onChange={(e) => handleFooterChange("instagramUrl", e.target.value)}
-                        placeholder={t("placeholderInstagramUrl")}
-                      />
-                    </div>
-                  </div>
-
-                  {/* Official Email & Basecamp */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div className="space-y-1.5">
-                      <Label
-                        htmlFor="studio-email"
-                        className="text-xs font-medium flex items-center gap-1.5"
-                      >
-                        <Mail className="size-3 text-primary" />
-                        <span>{t("labelEmail")}</span>
-                      </Label>
-                      <Input
-                        id="studio-email"
-                        type="email"
-                        className="h-8 text-xs font-sans"
-                        value={settings.footer.email}
-                        onChange={(e) => handleFooterChange("email", e.target.value)}
-                        placeholder={t("placeholderEmail")}
-                      />
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label
-                        htmlFor="basecamp-addr"
-                        className="text-xs font-medium flex items-center gap-1.5"
-                      >
-                        <MapPin className="size-3 text-amber-500" />
-                        <span>{t("labelBasecamp")}</span>
-                      </Label>
-                      <Input
-                        id="basecamp-addr"
-                        className="h-8 text-xs font-sans"
-                        value={settings.footer.basecampAddress}
-                        onChange={(e) => handleFooterChange("basecampAddress", e.target.value)}
-                        placeholder={t("placeholderBasecamp")}
-                      />
-                    </div>
-                  </div>
-
-                  {/* Studio Owner & Copyright */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div className="space-y-1.5">
-                      <Label htmlFor="owner-name" className="text-xs font-medium">
-                        {t("labelOwnerName")}
-                      </Label>
-                      <Input
-                        id="owner-name"
-                        className="h-8 text-xs font-sans"
-                        value={settings.footer.ownerName}
-                        onChange={(e) => handleFooterChange("ownerName", e.target.value)}
-                        placeholder={t("placeholderOwnerName")}
-                      />
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label htmlFor="copyright-text" className="text-xs font-medium">
-                        {t("labelCopyright")}
-                      </Label>
-                      <Input
-                        id="copyright-text"
-                        className="h-8 text-xs font-sans"
-                        value={settings.footer.copyrightText}
-                        onChange={(e) => handleFooterChange("copyrightText", e.target.value)}
-                        placeholder={t("placeholderCopyright")}
-                      />
-                    </div>
-                  </div>
-
-                  {/* Editorial Description */}
+                <div className="space-y-4">
                   <div className="space-y-1.5">
-                    <Label htmlFor="footer-desc" className="text-xs font-medium">
-                      {t("labelFooterDesc")}
+                    <Label htmlFor="brand-name" className="text-xs font-medium">
+                      {t("labelBrandName")}
                     </Label>
                     <Input
-                      id="footer-desc"
+                      id="brand-name"
                       className="h-8 text-xs font-sans"
-                      value={settings.footer.description}
-                      onChange={(e) => handleFooterChange("description", e.target.value)}
-                      placeholder={t("placeholderFooterDesc")}
+                      value={settings.branding.brandName ?? ""}
+                      onChange={(e) => handleBrandingChange("brandName", e.target.value)}
+                      placeholder={t("placeholderBrandName")}
                     />
                   </div>
-                </CardContent>
-              </Card>
-            </div>
 
-            {/* Live Footer Preview */}
-            <div className="lg:col-span-5 space-y-4">
-              <Card className="bg-card shadow-xs border-border">
-                <CardHeader className="pb-3 border-b">
-                  <div className="flex items-center gap-2">
-                    <Globe className="size-4 text-muted-foreground" />
-                    <div>
-                      <CardTitle className="text-sm font-semibold">
-                        {t("previewFooterTitle")}
-                      </CardTitle>
-                      <CardDescription className="text-xs">
-                        {t("previewFooterDesc")}
-                      </CardDescription>
-                    </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="brand-tagline" className="text-xs font-medium">
+                      {t("labelBrandTagline")}
+                    </Label>
+                    <Input
+                      id="brand-tagline"
+                      className="h-8 text-xs font-sans"
+                      value={settings.branding.brandTagline ?? ""}
+                      onChange={(e) => handleBrandingChange("brandTagline", e.target.value)}
+                      placeholder={t("placeholderBrandTagline")}
+                    />
                   </div>
-                </CardHeader>
-                <CardContent className="pt-4 space-y-4">
-                  <div className="rounded-xl border border-border bg-card p-4 shadow-xs space-y-4 text-xs">
-                    <div className="flex items-center gap-2.5 pb-2 border-b">
-                      <span className="font-serif font-bold text-sm text-foreground">
-                        {settings.branding.brandName}
-                      </span>
-                      <Badge variant="outline" className="text-[10px] py-0">
-                        {settings.footer.basecampAddress ||
-                          DEFAULT_GENERAL_SETTINGS.footer.basecampAddress}
-                      </Badge>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Full-Width Header Preview */}
+          <Card className="bg-card shadow-xs border-border">
+            <CardHeader className="pb-3 border-b">
+              <div className="flex items-center gap-2">
+                <Laptop className="size-4 text-muted-foreground" />
+                <div>
+                  <CardTitle className="text-sm font-semibold">{t("previewNavbarTitle")}</CardTitle>
+                  <CardDescription className="text-xs">{t("previewNavbarDesc")}</CardDescription>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent className="pt-4">
+              <div className="rounded-xl border border-border bg-background p-4 shadow-xs space-y-4">
+                <div className="flex items-center justify-between border-b pb-3">
+                  <div className="flex items-center gap-3">
+                    <div className="relative size-9 shrink-0 overflow-hidden rounded-md border border-border bg-muted/40 p-1">
+                      {settings.branding.logoUrl ? (
+                        <Image
+                          src={settings.branding.logoUrl}
+                          alt={t("altBrandLogo")}
+                          fill
+                          className="object-contain"
+                          unoptimized
+                        />
+                      ) : (
+                        <Sparkles className="size-4 text-primary m-auto" />
+                      )}
                     </div>
-
-                    <p className="text-[11px] text-muted-foreground leading-relaxed line-clamp-3">
-                      {settings.footer.description}
-                    </p>
-
-                    <div className="space-y-2 pt-1 border-t">
-                      <div className="flex items-center justify-between text-[11px]">
-                        <span className="text-muted-foreground flex items-center gap-1.5">
-                          <MessageCircle className="size-3 text-emerald-500" />
-                          <span>{t("previewLabelWhatsapp")}</span>
+                    {settings.branding.showBrandText ? (
+                      <div>
+                        <span className="font-serif text-base font-semibold text-foreground tracking-tight block">
+                          {settings.branding.brandName ||
+                            DEFAULT_GENERAL_SETTINGS.branding.brandName}
                         </span>
-                        <a
-                          href={settings.footer.whatsappUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="font-mono text-primary hover:underline flex items-center gap-1"
-                        >
-                          <span>{settings.footer.whatsappNumber || "-"}</span>
-                          <ExternalLink className="size-2.5" />
-                        </a>
-                      </div>
-
-                      <div className="flex items-center justify-between text-[11px]">
-                        <span className="text-muted-foreground flex items-center gap-1.5">
-                          <Camera className="size-3 text-pink-500" />
-                          <span>{t("previewLabelInstagram")}</span>
-                        </span>
-                        <a
-                          href={settings.footer.instagramUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="font-mono text-primary hover:underline flex items-center gap-1"
-                        >
-                          <span>{settings.footer.instagramHandle || "-"}</span>
-                          <ExternalLink className="size-2.5" />
-                        </a>
-                      </div>
-
-                      <div className="flex items-center justify-between text-[11px]">
-                        <span className="text-muted-foreground flex items-center gap-1.5">
-                          <Mail className="size-3 text-primary" />
-                          <span>{t("previewLabelEmail")}</span>
-                        </span>
-                        <span className="font-mono text-muted-foreground">
-                          {settings.footer.email || "-"}
+                        <span className="text-[11px] text-muted-foreground block -mt-0.5">
+                          {settings.branding.brandTagline ||
+                            DEFAULT_GENERAL_SETTINGS.branding.brandTagline}
                         </span>
                       </div>
-                    </div>
-
-                    <div className="pt-2 border-t text-[10px] text-muted-foreground flex items-center justify-between">
-                      <span>
-                        {t("previewLabelOwner")} {settings.footer.ownerName}
-                      </span>
-                      <span>
-                        {t("previewCopyrightSymbol")} {new Date().getFullYear()}{" "}
-                        {settings.footer.copyrightText}
-                      </span>
-                    </div>
+                    ) : null}
                   </div>
-                </CardContent>
-              </Card>
-            </div>
-          </div>
+
+                  <div className="hidden sm:flex items-center gap-6 text-xs text-muted-foreground">
+                    <span>{t("previewNavGallery")}</span>
+                    <span className="text-foreground font-medium">{t("previewNavPackages")}</span>
+                    <span>{t("previewNavTrack")}</span>
+                  </div>
+
+                  <Button size="sm" className="h-8 text-xs px-4 rounded-full">
+                    {t("previewNavBook")}
+                  </Button>
+                </div>
+
+                <div className="p-3 rounded-md bg-muted/30 text-center text-xs text-muted-foreground">
+                  <span>{t("previewNavSilhouette")}</span>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
         </TabsContent>
 
         {/* ============================================================== */}
-        {/* TAB 3: ORDERS & POLICY */}
+        {/* TAB 2: CONTACT & SOCIALS (SINGLE SOURCE OF TRUTH) */}
+        {/* ============================================================== */}
+        <TabsContent value="contact" className="space-y-6">
+          <Card className="bg-card shadow-xs">
+            <CardHeader className="pb-3 border-b">
+              <div className="flex items-center gap-2">
+                <MessageCircle className="size-4 text-emerald-500" />
+                <div>
+                  <CardTitle className="text-sm font-semibold">
+                    {t("sectionContactTitle")}
+                  </CardTitle>
+                  <CardDescription className="text-xs">{t("sectionContactDesc")}</CardDescription>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent className="pt-5 space-y-6">
+              <div className="rounded-lg bg-muted/40 p-3 text-xs text-muted-foreground flex items-start gap-2">
+                <Sparkles className="size-3.5 text-primary shrink-0 mt-0.5" />
+                <span>{t("hintSocialToggles")}</span>
+              </div>
+
+              {/* 1. WhatsApp Official Section */}
+              <div className="p-4 rounded-xl border border-emerald-500/20 bg-emerald-500/5 space-y-3">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <MessageCircle className="size-4 text-emerald-600 dark:text-emerald-400" />
+                    <span className="text-xs font-semibold text-foreground">
+                      {t("labelWhatsappNumber")}
+                    </span>
+                    <Badge
+                      variant="outline"
+                      className="text-[10px] text-emerald-700 dark:text-emerald-300 border-emerald-500/30 bg-emerald-500/10"
+                    >
+                      {"Official Studio WhatsApp"}
+                    </Badge>
+                  </div>
+                  <Button
+                    type="button"
+                    variant={settings.footer.showWhatsapp ? "default" : "outline"}
+                    size="sm"
+                    className="h-7 text-xs px-3"
+                    onClick={() =>
+                      handleFooterChange("showWhatsapp", !settings.footer.showWhatsapp)
+                    }
+                  >
+                    {settings.footer.showWhatsapp ? <Check className="size-3 mr-1" /> : null}
+                    <span>
+                      {settings.footer.showWhatsapp ? t("statusActive") : t("statusHidden")}
+                    </span>
+                  </Button>
+                </div>
+
+                <p className="text-[11px] text-muted-foreground leading-relaxed">
+                  {t("hintWhatsappOfficial")}
+                </p>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="wa-number" className="text-xs font-medium">
+                      {t("labelWhatsappNumber")}
+                    </Label>
+                    <Input
+                      id="wa-number"
+                      className="h-8 text-xs font-mono"
+                      value={settings.footer.whatsappNumber ?? ""}
+                      onChange={(e) => {
+                        const num = e.target.value.replace(/\D/g, "");
+                        handleFooterChange("whatsappNumber", num);
+                        handleFooterChange("whatsappUrl", `https://wa.me/${num}`);
+                      }}
+                      placeholder={t("placeholderWhatsappNumber")}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="wa-url" className="text-xs font-medium">
+                      {t("labelWhatsappUrl")}
+                    </Label>
+                    <Input
+                      id="wa-url"
+                      className="h-8 text-xs font-mono"
+                      value={settings.footer.whatsappUrl ?? ""}
+                      onChange={(e) => handleFooterChange("whatsappUrl", e.target.value)}
+                      placeholder={t("placeholderWhatsappUrl")}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* 2. Instagram Profile */}
+              <div className="p-4 rounded-xl border border-border bg-card space-y-3">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Camera className="size-4 text-pink-500" />
+                    <span className="text-xs font-semibold text-foreground">
+                      {t("channelToggleInstagram")}
+                    </span>
+                  </div>
+                  <Button
+                    type="button"
+                    variant={settings.footer.showInstagram ? "default" : "outline"}
+                    size="sm"
+                    className="h-7 text-xs px-3"
+                    onClick={() =>
+                      handleFooterChange("showInstagram", !settings.footer.showInstagram)
+                    }
+                  >
+                    {settings.footer.showInstagram ? <Check className="size-3 mr-1" /> : null}
+                    <span>
+                      {settings.footer.showInstagram ? t("statusActive") : t("statusHidden")}
+                    </span>
+                  </Button>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="ig-handle" className="text-xs font-medium">
+                      {t("labelInstagramHandle")}
+                    </Label>
+                    <Input
+                      id="ig-handle"
+                      className="h-8 text-xs font-mono"
+                      value={settings.footer.instagramHandle ?? ""}
+                      onChange={(e) => handleFooterChange("instagramHandle", e.target.value)}
+                      placeholder={t("placeholderInstagramHandle")}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="ig-url" className="text-xs font-medium">
+                      {t("labelInstagramUrl")}
+                    </Label>
+                    <Input
+                      id="ig-url"
+                      className="h-8 text-xs font-mono"
+                      value={settings.footer.instagramUrl ?? ""}
+                      onChange={(e) => handleFooterChange("instagramUrl", e.target.value)}
+                      placeholder={t("placeholderInstagramUrl")}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* 3. TikTok Profile */}
+              <div className="p-4 rounded-xl border border-border bg-card space-y-3">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Music2 className="size-4 text-primary" />
+                    <span className="text-xs font-semibold text-foreground">
+                      {t("channelToggleTiktok")}
+                    </span>
+                  </div>
+                  <Button
+                    type="button"
+                    variant={settings.footer.showTiktok ? "default" : "outline"}
+                    size="sm"
+                    className="h-7 text-xs px-3"
+                    onClick={() => handleFooterChange("showTiktok", !settings.footer.showTiktok)}
+                  >
+                    {settings.footer.showTiktok ? <Check className="size-3 mr-1" /> : null}
+                    <span>
+                      {settings.footer.showTiktok ? t("statusActive") : t("statusHidden")}
+                    </span>
+                  </Button>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="tiktok-handle" className="text-xs font-medium">
+                      {t("labelTiktokHandle")}
+                    </Label>
+                    <Input
+                      id="tiktok-handle"
+                      className="h-8 text-xs font-mono"
+                      value={settings.footer.tiktokHandle ?? ""}
+                      onChange={(e) => handleFooterChange("tiktokHandle", e.target.value)}
+                      placeholder={t("placeholderTiktokHandle")}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="tiktok-url" className="text-xs font-medium">
+                      {t("labelTiktokUrl")}
+                    </Label>
+                    <Input
+                      id="tiktok-url"
+                      className="h-8 text-xs font-mono"
+                      value={settings.footer.tiktokUrl ?? ""}
+                      onChange={(e) => handleFooterChange("tiktokUrl", e.target.value)}
+                      placeholder={t("placeholderTiktokUrl")}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* 4. YouTube Channel */}
+              <div className="p-4 rounded-xl border border-border bg-card space-y-3">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Video className="size-4 text-red-500" />
+                    <span className="text-xs font-semibold text-foreground">
+                      {t("channelToggleYoutube")}
+                    </span>
+                  </div>
+                  <Button
+                    type="button"
+                    variant={settings.footer.showYoutube ? "default" : "outline"}
+                    size="sm"
+                    className="h-7 text-xs px-3"
+                    onClick={() => handleFooterChange("showYoutube", !settings.footer.showYoutube)}
+                  >
+                    {settings.footer.showYoutube ? <Check className="size-3 mr-1" /> : null}
+                    <span>
+                      {settings.footer.showYoutube ? t("statusActive") : t("statusHidden")}
+                    </span>
+                  </Button>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="yt-handle" className="text-xs font-medium">
+                      {t("labelYoutubeHandle")}
+                    </Label>
+                    <Input
+                      id="yt-handle"
+                      className="h-8 text-xs font-mono"
+                      value={settings.footer.youtubeHandle ?? ""}
+                      onChange={(e) => handleFooterChange("youtubeHandle", e.target.value)}
+                      placeholder={t("placeholderYoutubeHandle")}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="yt-url" className="text-xs font-medium">
+                      {t("labelYoutubeUrl")}
+                    </Label>
+                    <Input
+                      id="yt-url"
+                      className="h-8 text-xs font-mono"
+                      value={settings.footer.youtubeUrl ?? ""}
+                      onChange={(e) => handleFooterChange("youtubeUrl", e.target.value)}
+                      placeholder={t("placeholderYoutubeUrl")}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* 5. Email & 6. Basecamp */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {/* Official Email */}
+                <div className="p-4 rounded-xl border border-border bg-card space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <Mail className="size-4 text-primary" />
+                      <span className="text-xs font-semibold text-foreground">
+                        {t("channelToggleEmail")}
+                      </span>
+                    </div>
+                    <Button
+                      type="button"
+                      variant={settings.footer.showEmail ? "default" : "outline"}
+                      size="sm"
+                      className="h-7 text-xs px-3"
+                      onClick={() => handleFooterChange("showEmail", !settings.footer.showEmail)}
+                    >
+                      {settings.footer.showEmail ? <Check className="size-3 mr-1" /> : null}
+                      <span>
+                        {settings.footer.showEmail ? t("statusActive") : t("statusHidden")}
+                      </span>
+                    </Button>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="studio-email" className="text-xs font-medium">
+                      {t("labelEmail")}
+                    </Label>
+                    <Input
+                      id="studio-email"
+                      type="email"
+                      className="h-8 text-xs font-sans"
+                      value={settings.footer.email ?? ""}
+                      onChange={(e) => handleFooterChange("email", e.target.value)}
+                      placeholder={t("placeholderEmail")}
+                    />
+                  </div>
+                </div>
+
+                {/* Studio Basecamp */}
+                <div className="p-4 rounded-xl border border-border bg-card space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <MapPin className="size-4 text-amber-500" />
+                      <span className="text-xs font-semibold text-foreground">
+                        {t("channelToggleBasecamp")}
+                      </span>
+                    </div>
+                    <Button
+                      type="button"
+                      variant={settings.footer.showBasecamp ? "default" : "outline"}
+                      size="sm"
+                      className="h-7 text-xs px-3"
+                      onClick={() =>
+                        handleFooterChange("showBasecamp", !settings.footer.showBasecamp)
+                      }
+                    >
+                      {settings.footer.showBasecamp ? <Check className="size-3 mr-1" /> : null}
+                      <span>
+                        {settings.footer.showBasecamp ? t("statusActive") : t("statusHidden")}
+                      </span>
+                    </Button>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="basecamp-addr" className="text-xs font-medium">
+                      {t("labelBasecamp")}
+                    </Label>
+                    <Input
+                      id="basecamp-addr"
+                      className="h-8 text-xs font-sans"
+                      value={settings.footer.basecampAddress ?? ""}
+                      onChange={(e) => handleFooterChange("basecampAddress", e.target.value)}
+                      placeholder={t("placeholderBasecamp")}
+                    />
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* ============================================================== */}
+        {/* TAB 3: FOOTER & LEGAL POLICIES */}
+        {/* ============================================================== */}
+        <TabsContent value="footer" className="space-y-6">
+          <Card className="bg-card shadow-xs">
+            <CardHeader className="pb-3 border-b">
+              <div className="flex items-center gap-2">
+                <FileText className="size-4 text-primary" />
+                <div>
+                  <CardTitle className="text-sm font-semibold">{t("sectionFooterTitle")}</CardTitle>
+                  <CardDescription className="text-xs">{t("sectionFooterDesc")}</CardDescription>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent className="pt-5 space-y-4">
+              {/* Studio Owner & Copyright */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <Label htmlFor="owner-name" className="text-xs font-medium">
+                    {t("labelOwnerName")}
+                  </Label>
+                  <Input
+                    id="owner-name"
+                    className="h-8 text-xs font-sans"
+                    value={settings.footer.ownerName ?? ""}
+                    onChange={(e) => handleFooterChange("ownerName", e.target.value)}
+                    placeholder={t("placeholderOwnerName")}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="copyright-text" className="text-xs font-medium">
+                    {t("labelCopyright")}
+                  </Label>
+                  <Input
+                    id="copyright-text"
+                    className="h-8 text-xs font-sans"
+                    value={settings.footer.copyrightText ?? ""}
+                    onChange={(e) => handleFooterChange("copyrightText", e.target.value)}
+                    placeholder={t("placeholderCopyright")}
+                  />
+                </div>
+              </div>
+
+              {/* Editorial Description */}
+              <div className="space-y-1.5">
+                <Label htmlFor="footer-desc" className="text-xs font-medium">
+                  {t("labelFooterDesc")}
+                </Label>
+                <Input
+                  id="footer-desc"
+                  className="h-8 text-xs font-sans"
+                  value={settings.footer.description ?? ""}
+                  onChange={(e) => handleFooterChange("description", e.target.value)}
+                  placeholder={t("placeholderFooterDesc")}
+                />
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Website Terms of Service Card */}
+          <Card className="bg-card shadow-xs">
+            <CardHeader className="pb-3 border-b">
+              <div className="flex items-center gap-2">
+                <ShieldCheck className="size-4 text-primary" />
+                <div>
+                  <CardTitle className="text-sm font-semibold">
+                    {t("cardWebsiteTermsTitle")}
+                  </CardTitle>
+                  <CardDescription className="text-xs">{t("cardWebsiteTermsDesc")}</CardDescription>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent className="pt-5 space-y-3">
+              <Label htmlFor="website-terms" className="text-xs font-medium">
+                {t("labelTermsOfService")}
+              </Label>
+              <Textarea
+                id="website-terms"
+                className="min-h-[140px] text-xs font-sans leading-relaxed resize-y"
+                value={settings.footer.termsOfService ?? ""}
+                onChange={(e) => handleFooterChange("termsOfService", e.target.value)}
+                placeholder={t("placeholderTermsOfService")}
+              />
+              <p className="text-[11px] text-muted-foreground">{t("hintTermsOfService")}</p>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* ============================================================== */}
+        {/* TAB 4: ORDERS & PAYMENT METHODS */}
         {/* ============================================================== */}
         <TabsContent value="orders" className="space-y-6">
-          <div className="grid gap-6 lg:grid-cols-12 items-start">
-            {/* Form Controls */}
-            <div className="lg:col-span-6 space-y-4">
-              <Card className="bg-card shadow-xs">
-                <CardHeader className="pb-3 border-b">
-                  <div className="flex items-center gap-2">
-                    <Receipt className="size-4 text-primary" />
-                    <div>
-                      <CardTitle className="text-sm font-semibold">
-                        {t("sectionOrdersTitle")}
-                      </CardTitle>
-                      <CardDescription className="text-xs">
-                        {t("sectionOrdersDesc")}
-                      </CardDescription>
-                    </div>
-                  </div>
-                </CardHeader>
-                <CardContent className="space-y-4 pt-4">
-                  {/* Down Payment % Setting */}
-                  <div className="space-y-2 p-3 rounded-lg border border-border bg-muted/20">
-                    <div className="flex items-center justify-between">
-                      <Label
-                        htmlFor="dp-percent"
-                        className="text-xs font-semibold flex items-center gap-1.5"
+          {/* Card 1: Down Payment & Live Simulation */}
+          <Card className="bg-card shadow-xs">
+            <CardHeader className="pb-3 border-b">
+              <div className="flex items-center gap-2">
+                <Percent className="size-4 text-primary" />
+                <div>
+                  <CardTitle className="text-sm font-semibold">{t("sectionOrdersTitle")}</CardTitle>
+                  <CardDescription className="text-xs">{t("sectionOrdersDesc")}</CardDescription>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent className="pt-5 space-y-6">
+              {/* DP Setting */}
+              <div className="space-y-3 p-4 rounded-lg border border-border bg-muted/20">
+                <div className="flex items-center justify-between">
+                  <Label
+                    htmlFor="dp-percent"
+                    className="text-xs font-semibold flex items-center gap-1.5"
+                  >
+                    <span>{t("labelDownPayment")}</span>
+                  </Label>
+                  <Badge className="font-mono text-xs px-2.5 py-0.5">
+                    {settings.orders.downPaymentPercent}
+                    {t("percentSymbol")}
+                  </Badge>
+                </div>
+
+                <p className="text-xs text-muted-foreground">{t("hintDownPayment")}</p>
+
+                <div className="flex items-center gap-3 pt-1">
+                  <Input
+                    id="dp-percent"
+                    type="number"
+                    min={10}
+                    max={100}
+                    className="h-8 text-xs font-mono w-24"
+                    value={settings.orders.downPaymentPercent}
+                    onChange={(e) => {
+                      const val = Number.parseInt(e.target.value, 10);
+                      if (!Number.isNaN(val)) {
+                        handleOrdersChange("downPaymentPercent", Math.min(100, Math.max(10, val)));
+                      }
+                    }}
+                  />
+                  <div className="flex items-center gap-2 flex-wrap">
+                    {[20, 30, 50, 100].map((preset) => (
+                      <Button
+                        key={preset}
+                        type="button"
+                        variant={
+                          settings.orders.downPaymentPercent === preset ? "default" : "outline"
+                        }
+                        size="sm"
+                        className="h-8 text-xs px-3 rounded-full"
+                        onClick={() => handleOrdersChange("downPaymentPercent", preset)}
                       >
-                        <Percent className="size-3.5 text-primary" />
-                        <span>{t("labelDownPayment")}</span>
-                      </Label>
-                      <Badge className="font-mono text-xs px-2.5 py-0.5">
-                        {settings.orders.downPaymentPercent}
+                        {preset}
                         {t("percentSymbol")}
-                      </Badge>
-                    </div>
-
-                    <p className="text-[11px] text-muted-foreground">{t("hintDownPayment")}</p>
-
-                    <div className="flex items-center gap-2 pt-1">
-                      <Input
-                        id="dp-percent"
-                        type="number"
-                        min={10}
-                        max={100}
-                        className="h-8 text-xs font-mono w-24"
-                        value={settings.orders.downPaymentPercent}
-                        onChange={(e) => {
-                          const val = Number.parseInt(e.target.value, 10);
-                          if (!Number.isNaN(val)) {
-                            handleOrdersChange(
-                              "downPaymentPercent",
-                              Math.min(100, Math.max(10, val)),
-                            );
-                          }
-                        }}
-                      />
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        {[20, 30, 50, 100].map((preset) => (
-                          <Button
-                            key={preset}
-                            type="button"
-                            variant={
-                              settings.orders.downPaymentPercent === preset ? "default" : "outline"
-                            }
-                            size="sm"
-                            className="h-7 text-xs px-2.5 rounded-full"
-                            onClick={() => handleOrdersChange("downPaymentPercent", preset)}
-                          >
-                            {preset}
-                            {t("percentSymbol")}
-                          </Button>
-                        ))}
-                      </div>
-                    </div>
+                      </Button>
+                    ))}
                   </div>
+                </div>
+              </div>
 
-                  {/* Tracking Code Prefix */}
+              {/* Dynamic Simulation Table across FULL width */}
+              <div className="space-y-3">
+                <div className="flex items-center gap-2">
+                  <ShieldCheck className="size-4 text-emerald-500" />
+                  <div>
+                    <h3 className="text-xs font-semibold">{t("simulationTitle")}</h3>
+                    <p className="text-[11px] text-muted-foreground">{t("simulationDesc")}</p>
+                  </div>
+                </div>
+
+                <div className="rounded-lg border border-border overflow-hidden">
+                  <Table>
+                    <TableHeader className="bg-muted/40">
+                      <TableRow>
+                        <TableHead className="text-xs">{t("colPackage")}</TableHead>
+                        <TableHead className="text-xs text-right">{t("colBasePrice")}</TableHead>
+                        <TableHead className="text-xs text-right font-semibold text-primary">
+                          {t("colDeposit", { percent: currentDp })}
+                        </TableHead>
+                        <TableHead className="text-xs text-right">{t("colRemaining")}</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {AUTHENTIC_PACKAGES.map((pkg) => {
+                        const dp = Math.round((pkg.price * currentDp) / 100);
+                        const rem = pkg.price - dp;
+                        return (
+                          <TableRow key={pkg.name}>
+                            <TableCell className="text-xs font-medium font-serif">
+                              {pkg.name}
+                            </TableCell>
+                            <TableCell className="text-xs font-mono text-right text-muted-foreground">
+                              {formatPrice(pkg.price)}
+                            </TableCell>
+                            <TableCell className="text-xs font-mono text-right font-bold text-primary">
+                              {formatPrice(dp)}
+                            </TableCell>
+                            <TableCell className="text-xs font-mono text-right text-muted-foreground">
+                              {formatPrice(rem)}
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })}
+                    </TableBody>
+                  </Table>
+                </div>
+
+                <div className="rounded-md bg-muted/40 p-3 text-xs text-muted-foreground flex items-start gap-2">
+                  <Sparkles className="size-3.5 text-primary shrink-0 mt-0.5" />
+                  <span>
+                    {t("simExampleNote", {
+                      dpSim: formatPrice(sampleDp),
+                      remSim: formatPrice(sampleRem),
+                    })}
+                  </span>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Card 2: Tracking Prefix & Operating Hours */}
+          <Card className="bg-card shadow-xs">
+            <CardHeader className="pb-3 border-b">
+              <div className="flex items-center gap-2">
+                <Receipt className="size-4 text-primary" />
+                <CardTitle className="text-sm font-semibold">{t("cardRulesTitle")}</CardTitle>
+              </div>
+            </CardHeader>
+            <CardContent className="pt-5 space-y-5">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+                {/* Prefix & Payment Due */}
+                <div className="space-y-4">
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between">
                       <Label htmlFor="tracking-prefix" className="text-xs font-medium">
@@ -729,7 +1007,7 @@ export function GeneralSettingsManager({ initialSettings }: GeneralSettingsManag
                     <Input
                       id="tracking-prefix"
                       className="h-8 text-xs font-mono"
-                      value={settings.orders.trackingCodePrefix}
+                      value={settings.orders.trackingCodePrefix ?? ""}
                       onChange={(e) =>
                         handleOrdersChange("trackingCodePrefix", e.target.value.toUpperCase())
                       }
@@ -738,7 +1016,6 @@ export function GeneralSettingsManager({ initialSettings }: GeneralSettingsManag
                     <p className="text-[11px] text-muted-foreground">{t("hintPrefix")}</p>
                   </div>
 
-                  {/* Payment Due Window */}
                   <div className="space-y-1.5">
                     <Label
                       htmlFor="payment-due"
@@ -753,7 +1030,7 @@ export function GeneralSettingsManager({ initialSettings }: GeneralSettingsManag
                       min={1}
                       max={168}
                       className="h-8 text-xs font-mono w-32"
-                      value={settings.orders.paymentDueHours}
+                      value={settings.orders.paymentDueHours ?? 24}
                       onChange={(e) => {
                         const val = Number.parseInt(e.target.value, 10);
                         if (!Number.isNaN(val)) {
@@ -763,117 +1040,133 @@ export function GeneralSettingsManager({ initialSettings }: GeneralSettingsManag
                     />
                     <p className="text-[11px] text-muted-foreground">{t("hintPaymentDue")}</p>
                   </div>
+                </div>
 
-                  {/* Operating Hours for On-Call Photographers */}
-                  <div className="space-y-1.5 pt-2 border-t">
-                    <Label className="text-xs font-medium flex items-center gap-1.5">
-                      <Calendar className="size-3 text-primary" />
-                      <span>{t("labelOperatingHours")}</span>
-                    </Label>
-                    <div className="grid grid-cols-2 gap-3">
-                      <div className="space-y-1">
-                        <Label htmlFor="start-hour" className="text-[11px] text-muted-foreground">
-                          {t("labelStartHour")}
-                        </Label>
-                        <Input
-                          id="start-hour"
-                          className="h-8 text-xs font-mono"
-                          value={settings.orders.operatingHoursStart}
-                          onChange={(e) =>
-                            handleOrdersChange("operatingHoursStart", e.target.value)
-                          }
-                          placeholder={t("placeholderTimeStart")}
-                        />
-                      </div>
-                      <div className="space-y-1">
-                        <Label htmlFor="end-hour" className="text-[11px] text-muted-foreground">
-                          {t("labelEndHour")}
-                        </Label>
-                        <Input
-                          id="end-hour"
-                          className="h-8 text-xs font-mono"
-                          value={settings.orders.operatingHoursEnd}
-                          onChange={(e) => handleOrdersChange("operatingHoursEnd", e.target.value)}
-                          placeholder={t("placeholderTimeEnd")}
-                        />
-                      </div>
+                {/* Operating Hours */}
+                <div className="space-y-3 p-4 rounded-lg border border-border bg-muted/20">
+                  <Label className="text-xs font-medium flex items-center gap-1.5">
+                    <Calendar className="size-3 text-primary" />
+                    <span>{t("labelOperatingHours")}</span>
+                  </Label>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1">
+                      <Label htmlFor="start-hour" className="text-[11px] text-muted-foreground">
+                        {t("labelStartHour")}
+                      </Label>
+                      <Input
+                        id="start-hour"
+                        className="h-8 text-xs font-mono"
+                        value={settings.orders.operatingHoursStart ?? ""}
+                        onChange={(e) => handleOrdersChange("operatingHoursStart", e.target.value)}
+                        placeholder={t("placeholderTimeStart")}
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <Label htmlFor="end-hour" className="text-[11px] text-muted-foreground">
+                        {t("labelEndHour")}
+                      </Label>
+                      <Input
+                        id="end-hour"
+                        className="h-8 text-xs font-mono"
+                        value={settings.orders.operatingHoursEnd ?? ""}
+                        onChange={(e) => handleOrdersChange("operatingHoursEnd", e.target.value)}
+                        placeholder={t("placeholderTimeEnd")}
+                      />
                     </div>
                   </div>
-                </CardContent>
-              </Card>
-            </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
 
-            {/* Real-Time Deposit Simulation Card */}
-            <div className="lg:col-span-6 space-y-4">
-              <Card className="bg-card shadow-xs border-border">
-                <CardHeader className="pb-3 border-b">
-                  <div className="flex items-center gap-2">
-                    <ShieldCheck className="size-4 text-emerald-500" />
+          {/* Card 3: Bank Transfer Instructions & QRIS Mode */}
+          <Card className="bg-card shadow-xs">
+            <CardHeader className="pb-3 border-b">
+              <div className="flex items-center gap-2">
+                <QrCode className="size-4 text-primary" />
+                <div>
+                  <CardTitle className="text-sm font-semibold">{t("cardPaymentTitle")}</CardTitle>
+                  <CardDescription className="text-xs">{t("cardPaymentDesc")}</CardDescription>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent className="pt-5 space-y-5">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+                {/* Left: Custom Bank Transfer Text */}
+                <div className="space-y-2">
+                  <Label htmlFor="bank-instructions" className="text-xs font-medium">
+                    {t("labelBankInstructions")}
+                  </Label>
+                  <Textarea
+                    id="bank-instructions"
+                    className="min-h-[140px] text-xs font-mono resize-y"
+                    value={settings.orders.bankTransferInstructions ?? ""}
+                    onChange={(e) => handleOrdersChange("bankTransferInstructions", e.target.value)}
+                    placeholder={t("placeholderBankInstructions")}
+                  />
+                  <p className="text-[11px] text-muted-foreground">{t("hintBankInstructions")}</p>
+                </div>
+
+                {/* Right: QRIS Upload and Toggle */}
+                <div className="space-y-4">
+                  <ImageUploaderField
+                    label={t("labelQrisUpload")}
+                    value={settings.orders.qrisImageUrl ?? ""}
+                    onChange={(url) => handleOrdersChange("qrisImageUrl", url)}
+                    folder="general"
+                    aspectRatio="square"
+                  />
+
+                  <div className="flex items-center justify-between p-3 rounded-lg border border-border bg-muted/20">
                     <div>
-                      <CardTitle className="text-sm font-semibold">
-                        {t("simulationTitle")}
-                      </CardTitle>
-                      <CardDescription className="text-xs">{t("simulationDesc")}</CardDescription>
+                      <Label className="text-xs font-medium">{t("labelShowQris")}</Label>
+                      <p className="text-[11px] text-muted-foreground mt-0.5">
+                        {t("hintShowQris")}
+                      </p>
                     </div>
+                    <Button
+                      type="button"
+                      variant={settings.orders.showQris ? "default" : "outline"}
+                      size="sm"
+                      className="h-7 text-xs px-3"
+                      onClick={() => handleOrdersChange("showQris", !settings.orders.showQris)}
+                    >
+                      {settings.orders.showQris ? <Check className="size-3 mr-1" /> : null}
+                      <span>
+                        {settings.orders.showQris ? t("statusActive") : t("statusHidden")}
+                      </span>
+                    </Button>
                   </div>
-                </CardHeader>
-                <CardContent className="pt-4 space-y-4">
-                  {/* Dynamic Simulation Table */}
-                  <div className="rounded-lg border border-border overflow-hidden">
-                    <Table>
-                      <TableHeader className="bg-muted/40">
-                        <TableRow>
-                          <TableHead className="text-[11px]">{t("colPackage")}</TableHead>
-                          <TableHead className="text-[11px] text-right">
-                            {t("colBasePrice")}
-                          </TableHead>
-                          <TableHead className="text-[11px] text-right font-semibold text-primary">
-                            {t("colDeposit", { percent: currentDp })}
-                          </TableHead>
-                          <TableHead className="text-[11px] text-right">
-                            {t("colRemaining")}
-                          </TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {AUTHENTIC_PACKAGES.map((pkg) => {
-                          const dp = Math.round((pkg.price * currentDp) / 100);
-                          const rem = pkg.price - dp;
-                          return (
-                            <TableRow key={pkg.name}>
-                              <TableCell className="text-xs font-medium font-serif">
-                                {pkg.name}
-                              </TableCell>
-                              <TableCell className="text-xs font-mono text-right text-muted-foreground">
-                                {formatPrice(pkg.price)}
-                              </TableCell>
-                              <TableCell className="text-xs font-mono text-right font-bold text-primary">
-                                {formatPrice(dp)}
-                              </TableCell>
-                              <TableCell className="text-xs font-mono text-right text-muted-foreground">
-                                {formatPrice(rem)}
-                              </TableCell>
-                            </TableRow>
-                          );
-                        })}
-                      </TableBody>
-                    </Table>
-                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
 
-                  {/* Benchmark note */}
-                  <div className="rounded-md bg-muted/40 p-3 text-xs text-muted-foreground flex items-start gap-2">
-                    <Sparkles className="size-3.5 text-primary shrink-0 mt-0.5" />
-                    <span>
-                      {t("simExampleNote", {
-                        dpSim: formatPrice(sampleDp),
-                        remSim: formatPrice(sampleRem),
-                      })}
-                    </span>
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
-          </div>
+          {/* Card 4: Booking & Cancellation Policy */}
+          <Card className="bg-card shadow-xs">
+            <CardHeader className="pb-3 border-b">
+              <div className="flex items-center gap-2">
+                <ShieldCheck className="size-4 text-primary" />
+                <div>
+                  <CardTitle className="text-sm font-semibold">{t("cardTermsTitle")}</CardTitle>
+                  <CardDescription className="text-xs">{t("cardTermsDesc")}</CardDescription>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent className="pt-5 space-y-3">
+              <Label htmlFor="terms-conditions" className="text-xs font-medium">
+                {t("labelTermsAndConditions")}
+              </Label>
+              <Textarea
+                id="terms-conditions"
+                className="min-h-[140px] text-xs font-sans leading-relaxed resize-y"
+                value={settings.orders.termsAndConditions ?? ""}
+                onChange={(e) => handleOrdersChange("termsAndConditions", e.target.value)}
+                placeholder={t("placeholderTermsAndConditions")}
+              />
+              <p className="text-[11px] text-muted-foreground">{t("hintTermsAndConditions")}</p>
+            </CardContent>
+          </Card>
         </TabsContent>
       </Tabs>
 

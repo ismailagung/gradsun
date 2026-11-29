@@ -15,7 +15,7 @@ describe("GetCustomersDirectoryUseCase (TDD)", () => {
       name: "Adinda Prameswari",
       phone: "+6281298765432",
       instagram: "@adindaprm",
-      campus: "UI Depok (Fakultas Ekonomi)",
+      lastLocation: "Balairung Hall (Outdoor)",
       totalOrders: 2,
       totalSpent: 3500000,
       lastSessionDate: new Date("2025-05-17"),
@@ -25,7 +25,7 @@ describe("GetCustomersDirectoryUseCase (TDD)", () => {
       name: "Rafi & Sarah",
       phone: "+6281234567890",
       instagram: "@adindaprm",
-      campus: "ITB Ganesha (SBM)",
+      lastLocation: "Studio Room B",
       totalOrders: 1,
       totalSpent: 2500000,
       lastSessionDate: new Date("2025-05-17"),
@@ -35,7 +35,7 @@ describe("GetCustomersDirectoryUseCase (TDD)", () => {
       name: "Cohort FTUI",
       phone: "+6281987654321",
       instagram: null,
-      campus: "UI Depok (Engineering)",
+      lastLocation: "Central Lawn",
       totalOrders: 3,
       totalSpent: 6000000,
       lastSessionDate: new Date("2025-05-18"),
@@ -45,7 +45,7 @@ describe("GetCustomersDirectoryUseCase (TDD)", () => {
   it("validates input schema with getCustomersDirectorySchema", () => {
     const valid = getCustomersDirectorySchema.safeParse({
       search: "Adinda",
-      campus: "UI Depok",
+      location: "Balairung Hall",
     });
     expect(valid.success).toBe(true);
 
@@ -68,14 +68,14 @@ describe("GetCustomersDirectoryUseCase (TDD)", () => {
     expect(cust1?.name).toBe("Adinda Prameswari");
     expect(cust1?.orders).toBe("2 Sessions");
     expect(cust1?.spent).toContain("3,500,000");
-    expect(cust1?.campusBadge).toBe("UI");
+    expect(cust1?.lastLocation).toBe("Balairung Hall (Outdoor)");
   });
 
-  it("filters customer directory by search query and campus", async () => {
+  it("filters customer directory by search query and location", async () => {
     const mockRepo: ICustomerRepository = {
       findAllCustomers: vi
         .fn()
-        .mockImplementation(async (filter?: { search?: string; campus?: string }) => {
+        .mockImplementation(async (filter?: { search?: string; location?: string }) => {
           return mockCustomerAggregations.filter((c) => {
             if (
               filter?.search &&
@@ -84,7 +84,7 @@ describe("GetCustomersDirectoryUseCase (TDD)", () => {
             ) {
               return false;
             }
-            if (filter?.campus && !c.campus?.includes(filter.campus)) {
+            if (filter?.location && !c.lastLocation?.includes(filter.location)) {
               return false;
             }
             return true;
@@ -97,7 +97,7 @@ describe("GetCustomersDirectoryUseCase (TDD)", () => {
     expect(searchResult.customers).toHaveLength(1);
     expect(searchResult.customers[0]?.name).toBe("Rafi & Sarah");
 
-    const campusResult = await useCase.execute({ campus: "UI Depok" });
-    expect(campusResult.customers).toHaveLength(2);
+    const locationResult = await useCase.execute({ location: "Balairung Hall" });
+    expect(locationResult.customers).toHaveLength(1);
   });
 });

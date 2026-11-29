@@ -88,7 +88,7 @@ export class GetDailyCallsheetUseCase {
     // Sort chronologically by startTime
     dailySessions.sort((a, b) => (a.startTime ?? "00:00").localeCompare(b.startTime ?? "00:00"));
 
-    const callsheet: CallsheetSession[] = dailySessions.map((r, index) => {
+    const callsheet: CallsheetSession[] = dailySessions.map((r) => {
       let statusKey: "statusConfirmed" | "statusInProgress" | "statusPendingDP" = "statusConfirmed";
       let statusVariant: "default" | "secondary" | "outline" = "default";
 
@@ -100,22 +100,13 @@ export class GetDailyCallsheetUseCase {
         statusVariant = "secondary";
       }
 
-      const pkgName =
-        r.grandTotal >= 3000000
-          ? "Sunset Cohort"
-          : r.grandTotal >= 2000000
-            ? "Besties & Duo"
-            : "Solo Commencement";
+      const pkgName = r.package?.title || "Custom Package";
 
-      const location =
-        r.studioRoomId === "room-b"
-          ? "Studio Room B (Darkroom)"
-          : r.studioRoomId
-            ? "Studio Room A (Daylight)"
-            : "Balairung UI Depok";
+      const location = r.studioRoom?.name
+        ? `${r.studioRoom.name}${r.campusName ? ` (${r.campusName})` : ""}`
+        : r.campusName || "Studio Room";
 
-      const photographers = ["Bagus Wicaksono", "Dimas Anggara", "Arka Pratama"];
-      const photographer = photographers[index % photographers.length] ?? "Bagus Wicaksono";
+      const photographer = r.user?.name || "Gradsun Team";
 
       const cleanPhone = r.clientPhone.replace(/\D/g, "");
 

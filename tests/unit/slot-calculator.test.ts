@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   type BlackoutWindow,
   type ConfirmedSession,
+  calculateAvailableHours,
   generateAvailableSlots,
   isDateBlackedOut,
+  isMinuteWithinOperatingHours,
 } from "@/modules/reservations/services/slot-calculator.service";
 
 describe("SlotCalculatorService", () => {
@@ -210,6 +212,60 @@ describe("SlotCalculatorService", () => {
     it("returns false when blackout list is empty or undefined", () => {
       expect(isDateBlackedOut("2025-12-25", [])).toBe(false);
       expect(isDateBlackedOut("2025-12-25")).toBe(false);
+    });
+  });
+
+  describe("Operating Hours Boundary & Option B Logic", () => {
+    describe("calculateAvailableHours", () => {
+      it("excludes closing hour 18:00 and provides hours 08 through 17 under Option B", () => {
+        const hours = calculateAvailableHours("08:00", "18:00");
+        expect(hours).toContain("08");
+        expect(hours).toContain("16");
+        expect(hours).toContain("17");
+        expect(hours).not.toContain("18");
+        expect(hours).not.toContain("19");
+        expect(hours[hours.length - 1]).toBe("17");
+      });
+
+      it("limits available hours to 20 when closing at 21:00", () => {
+        const hours = calculateAvailableHours("09:00", "21:00");
+        expect(hours[0]).toBe("09");
+        expect(hours[hours.length - 1]).toBe("20");
+        expect(hours).not.toContain("21");
+      });
+
+      it("includes closing hour 18 when closing time has minutes > 0 (e.g. 18:30)", () => {
+        const hours = calculateAvailableHours("08:00", "18:30");
+        expect(hours).toContain("18");
+        expect(hours[hours.length - 1]).toBe("18");
+      });
+    });
+
+    describe("isMinuteWithinOperatingHours", () => {
+      it("allows client to pick 17:00 through 17:55 when closing time is 18:00 (Option B)", () => {
+        expect(isMinuteWithinOperatingHours("17", "00", "08:00", "18:00")).toBe(true);
+        expect(isMinuteWithinOperatingHours("17", "30", "08:00", "18:00")).toBe(true);
+        expect(isMinuteWithinOperatingHours("17", "55", "08:00", "18:00")).toBe(true);
+      });
+
+      it("rejects booking times at or after closing time 18:00", () => {
+        expect(isMinuteWithinOperatingHours("18", "00", "08:00", "18:00")).toBe(false);
+        expect(isMinuteWithinOperatingHours("18", "05", "08:00", "18:00")).toBe(false);
+        expect(isMinuteWithinOperatingHours("18", "55", "08:00", "18:00")).toBe(false);
+      });
+
+      it("rejects booking times before opening hours", () => {
+        expect(isMinuteWithinOperatingHours("07", "55", "08:00", "18:00")).toBe(false);
+        expect(isMinuteWithinOperatingHours("08", "00", "08:00", "18:00")).toBe(true);
+      });
+
+      it("handles half-hour opening and closing boundaries accurately", () => {
+        expect(isMinuteWithinOperatingHours("08", "25", "08:30", "18:30")).toBe(false);
+        expect(isMinuteWithinOperatingHours("08", "30", "08:30", "18:30")).toBe(true);
+        expect(isMinuteWithinOperatingHours("18", "25", "08:30", "18:30")).toBe(true);
+        expect(isMinuteWithinOperatingHours("18", "30", "08:30", "18:30")).toBe(false);
+        expect(isMinuteWithinOperatingHours("18", "55", "08:30", "18:30")).toBe(false);
+      });
     });
   });
 });

@@ -36,13 +36,25 @@ describe("Public Navigation & Site Header Governance", () => {
       expect(isNavActive("/", "/track-order")).toBe(false);
       expect(isNavActive("/gallery", "/track-order")).toBe(false);
     });
+
+    it("correctly identifies active state for contact routes", () => {
+      expect(isNavActive("/contact", "/contact")).toBe(true);
+      expect(isNavActive("/", "/contact")).toBe(false);
+      expect(isNavActive("/packages", "/contact")).toBe(false);
+    });
   });
 
   describe("getNavItems navigation structure", () => {
     it("returns all standard public navigation items", () => {
       const items = getNavItems();
-      expect(items).toHaveLength(4);
-      expect(items.map((i) => i.href)).toEqual(["/", "/gallery", "/packages", "/track-order"]);
+      expect(items).toHaveLength(5);
+      expect(items.map((i) => i.href)).toEqual([
+        "/",
+        "/gallery",
+        "/packages",
+        "/track-order",
+        "/contact",
+      ]);
     });
   });
 
@@ -60,6 +72,8 @@ describe("Public Navigation & Site Header Governance", () => {
       expect(shouldRenderSiteHeader("/gallery")).toBe(true);
       expect(shouldRenderSiteHeader("/packages")).toBe(true);
       expect(shouldRenderSiteHeader("/track-order")).toBe(true);
+      expect(shouldRenderSiteHeader("/contact")).toBe(true);
+      expect(shouldRenderSiteHeader("/terms")).toBe(true);
     });
   });
 });

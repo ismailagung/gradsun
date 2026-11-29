@@ -126,3 +126,67 @@ export function generateAvailableSlots(options: GenerateSlotsOptions): TimeSlot[
 
   return slots;
 }
+
+/**
+ * Calculates selectable start hours according to Option B:
+ * - If closing time is on the exact hour (e.g. 18:00), the maximum selectable hour
+ *   is (closingHour - 1), e.g. 17. This allows clients to pick 17:00 to 17:55.
+ * - If closing time has minutes > 0 (e.g. 18:30), closingHour is included in selectable hours,
+ *   and minutes at or past closing are disabled.
+ */
+export function calculateAvailableHours(
+  operatingHoursStart = "08:00",
+  operatingHoursEnd = "18:00",
+): string[] {
+  const [startHourStr = "08"] = operatingHoursStart.split(":");
+  const [endHourStr = "18", endMinuteStr = "00"] = operatingHoursEnd.split(":");
+
+  const startHourNum = Number.parseInt(startHourStr, 10);
+  const endHourNum = Number.parseInt(endHourStr, 10);
+  const endMinuteNum = Number.parseInt(endMinuteStr, 10);
+
+  const maxHourNum = endMinuteNum > 0 ? endHourNum : Math.max(startHourNum, endHourNum - 1);
+
+  const hours: string[] = [];
+  for (let h = startHourNum; h <= maxHourNum; h++) {
+    hours.push(String(h).padStart(2, "0"));
+  }
+  return hours;
+}
+
+/**
+ * Checks whether a given hour and minute falls within valid operating hours (Option B).
+ */
+export function isMinuteWithinOperatingHours(
+  hourStr: string,
+  minuteStr: string,
+  operatingHoursStart = "08:00",
+  operatingHoursEnd = "18:00",
+): boolean {
+  const [startHourStr = "08", startMinuteStr = "00"] = operatingHoursStart.split(":");
+  const [endHourStr = "18", endMinuteStr = "00"] = operatingHoursEnd.split(":");
+
+  const hour = Number.parseInt(hourStr, 10);
+  const minute = Number.parseInt(minuteStr, 10);
+  const startHour = Number.parseInt(startHourStr, 10);
+  const startMinute = Number.parseInt(startMinuteStr, 10);
+  const endHour = Number.parseInt(endHourStr, 10);
+  const endMinute = Number.parseInt(endMinuteStr, 10);
+
+  // Before opening
+  if (hour < startHour || (hour === startHour && minute < startMinute)) {
+    return false;
+  }
+
+  // If closing has no minutes (e.g. 18:00), any minute at or past endHour is outside
+  if (endMinute === 0 && hour >= endHour) {
+    return false;
+  }
+
+  // If closing has minutes (e.g. 18:30), hour > endHour is outside, or hour === endHour and minute >= endMinute
+  if (hour > endHour || (hour === endHour && minute >= endMinute)) {
+    return false;
+  }
+
+  return true;
+}

@@ -1,7 +1,4 @@
-import type {
-  IReservationRepository,
-  ReservationWithRelations,
-} from "../repositories/reservation.repository";
+import type { IReservationRepository } from "../repositories/reservation.repository";
 import type { GetAdminDashboardInput } from "../schemas/admin-dashboard.schema";
 
 export interface RevenueData {
@@ -107,8 +104,7 @@ export class GetAdminDashboardUseCase {
     const rawReservations = await this.reservationRepo.findAll();
     const currentDate = input?.currentDate ?? new Date();
 
-    const reservations =
-      rawReservations.length > 0 ? rawReservations : this.getDefaultReservations(currentDate);
+    const reservations = rawReservations;
 
     // 1. Revenue Computation
     const paidReservations = reservations.filter(
@@ -236,19 +232,11 @@ export class GetAdminDashboardUseCase {
         statusVariant = "secondary";
       }
 
-      const pkgName =
-        r.grandTotal >= 3000000
-          ? "Sunset Cohort"
-          : r.grandTotal >= 2000000
-            ? "Besties & Duo"
-            : "Solo Commencement";
+      const pkgName = r.package?.title || "Custom Package";
 
-      const location =
-        r.studioRoomId === "room-b"
-          ? "Studio Room B (Darkroom)"
-          : r.studioRoomId
-            ? "Studio Room A (Daylight)"
-            : "Balairung UI Depok";
+      const location = r.studioRoom?.name
+        ? `${r.studioRoom.name}${r.campusName ? ` (${r.campusName})` : ""}`
+        : r.campusName || "Studio Room";
 
       return {
         id: r.id,
@@ -292,12 +280,7 @@ export class GetAdminDashboardUseCase {
       const createdAtObj = r.createdAt instanceof Date ? r.createdAt : new Date(r.createdAt);
       const cleanPhone = r.clientPhone.replace(/\D/g, "");
 
-      const pkgName =
-        r.grandTotal >= 3000000
-          ? "Sunset Cohort"
-          : r.grandTotal >= 2000000
-            ? "Besties & Duo"
-            : "Solo Commencement";
+      const pkgName = r.package?.title || "Custom Package";
 
       return {
         id: r.id,
@@ -368,108 +351,5 @@ export class GetAdminDashboardUseCase {
       recentRequests,
       allPaidRecords,
     };
-  }
-
-  private getDefaultReservations(currentDate: Date): ReservationWithRelations[] {
-    const today = new Date(currentDate);
-    const tomorrow = new Date(currentDate);
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    const nextWeek = new Date(currentDate);
-    nextWeek.setDate(nextWeek.getDate() + 5);
-
-    return [
-      {
-        id: "GS-01",
-        code: "GS-2025-0842",
-        userId: null,
-        packageId: "pkg-1",
-        studioRoomId: "room-a",
-        clientName: "Adinda Prameswari",
-        clientPhone: "081298765432",
-        instagramHandle: "@adindaprm",
-        campusName: "Universitas Indonesia",
-        packagePrice: 1500000,
-        addonsTotal: 0,
-        grandTotal: 1500000,
-        status: "CONFIRMED",
-        paymentStatus: "FULL_PAID",
-        paymentProofUrl: "https://proofs.com/proof1.jpg",
-        sessionDate: today,
-        startTime: "08:30",
-        endTime: "09:15",
-        createdAt: today,
-        updatedAt: today,
-        addons: [],
-      },
-      {
-        id: "GS-02",
-        code: "GS-2025-0843",
-        userId: null,
-        packageId: "pkg-2",
-        studioRoomId: null,
-        clientName: "Rafi & Sarah",
-        clientPhone: "081234567890",
-        instagramHandle: "@sarah_rafi",
-        campusName: "Institut Teknologi Bandung",
-        packagePrice: 2400000,
-        addonsTotal: 0,
-        grandTotal: 2400000,
-        status: "CONFIRMED",
-        paymentStatus: "DP_PAID",
-        paymentProofUrl: null,
-        sessionDate: tomorrow,
-        startTime: "10:15",
-        endTime: "11:15",
-        createdAt: today,
-        updatedAt: today,
-        addons: [],
-      },
-      {
-        id: "GS-03",
-        code: "GS-2025-0844",
-        userId: null,
-        packageId: "pkg-3",
-        studioRoomId: "room-b",
-        clientName: "Farah Nabilah",
-        clientPhone: "081122334455",
-        instagramHandle: "@farah_n",
-        campusName: "Universitas Gadjah Mada",
-        packagePrice: 1500000,
-        addonsTotal: 0,
-        grandTotal: 1500000,
-        status: "PENDING_CONFIRMATION",
-        paymentStatus: "UNPAID",
-        paymentProofUrl: null,
-        sessionDate: nextWeek,
-        startTime: "14:00",
-        endTime: "15:00",
-        createdAt: today,
-        updatedAt: today,
-        addons: [],
-      },
-      {
-        id: "GS-04",
-        code: "GS-2025-0845",
-        userId: null,
-        packageId: "pkg-1",
-        studioRoomId: "room-a",
-        clientName: "Cohort FTUI (8 pax)",
-        clientPhone: "081987654321",
-        instagramHandle: null,
-        campusName: "Universitas Indonesia",
-        packagePrice: 3300000,
-        addonsTotal: 0,
-        grandTotal: 3300000,
-        status: "CANCELLED",
-        paymentStatus: "UNPAID",
-        paymentProofUrl: null,
-        sessionDate: nextWeek,
-        startTime: "16:00",
-        endTime: "17:30",
-        createdAt: today,
-        updatedAt: today,
-        addons: [],
-      },
-    ];
   }
 }

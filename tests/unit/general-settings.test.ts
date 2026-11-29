@@ -67,6 +67,77 @@ describe("General Settings Domain & Use Cases (TDD)", () => {
       };
       expect(generalSettingsSchema.safeParse(validHours).success).toBe(true);
     });
+
+    it("validates bank transfer instructions and QRIS toggles", () => {
+      const withQris = {
+        ...DEFAULT_GENERAL_SETTINGS,
+        orders: {
+          ...DEFAULT_GENERAL_SETTINGS.orders,
+          bankTransferInstructions: "Transfer BCA 123456 a.n Ismail Agung",
+          qrisImageUrl: "https://example.com/qris.png",
+          showQris: true,
+        },
+      };
+      const parsed = generalSettingsSchema.safeParse(withQris);
+      expect(parsed.success).toBe(true);
+      if (parsed.success) {
+        expect(parsed.data.orders.showQris).toBe(true);
+        expect(parsed.data.orders.qrisImageUrl).toBe("https://example.com/qris.png");
+        expect(parsed.data.orders.bankTransferInstructions).toContain("Transfer BCA");
+      }
+    });
+
+    it("validates terms and conditions policy string", () => {
+      const withTerms = {
+        ...DEFAULT_GENERAL_SETTINGS,
+        orders: {
+          ...DEFAULT_GENERAL_SETTINGS.orders,
+          termsAndConditions: "Custom booking terms: DP is non-refundable.",
+        },
+        footer: {
+          ...DEFAULT_GENERAL_SETTINGS.footer,
+          termsOfService: "Custom platform terms of service and legal notice.",
+        },
+      };
+      const parsed = generalSettingsSchema.safeParse(withTerms);
+      expect(parsed.success).toBe(true);
+      if (parsed.success) {
+        expect(parsed.data.orders.termsAndConditions).toBe(
+          "Custom booking terms: DP is non-refundable.",
+        );
+        expect(parsed.data.footer.termsOfService).toBe(
+          "Custom platform terms of service and legal notice.",
+        );
+      }
+    });
+
+    it("validates social media channels and toggle flags", () => {
+      const withSocials = {
+        ...DEFAULT_GENERAL_SETTINGS,
+        footer: {
+          ...DEFAULT_GENERAL_SETTINGS.footer,
+          showWhatsapp: true,
+          showInstagram: true,
+          showTiktok: true,
+          tiktokHandle: "@gradsun.studio",
+          tiktokUrl: "https://tiktok.com/@gradsun.studio",
+          showYoutube: true,
+          youtubeHandle: "@gradsun.studio",
+          youtubeUrl: "https://youtube.com/@gradsun.studio",
+          showEmail: false,
+          showBasecamp: false,
+        },
+      };
+      const parsed = generalSettingsSchema.safeParse(withSocials);
+      expect(parsed.success).toBe(true);
+      if (parsed.success) {
+        expect(parsed.data.footer.showTiktok).toBe(true);
+        expect(parsed.data.footer.showYoutube).toBe(true);
+        expect(parsed.data.footer.showEmail).toBe(false);
+        expect(parsed.data.footer.tiktokHandle).toBe("@gradsun.studio");
+        expect(parsed.data.footer.youtubeHandle).toBe("@gradsun.studio");
+      }
+    });
   });
 
   describe("GetGeneralSettingsUseCase", () => {

@@ -5,6 +5,7 @@ import { Button } from "@/common/components/ui/button";
 import { Card, CardContent } from "@/common/components/ui/card";
 import { InvoiceCard } from "@/modules/reservations/components/invoice-card";
 import { ReservationRepository } from "@/modules/reservations/repositories/reservation.repository";
+import { GeneralSettingsRepository } from "@/modules/settings/repositories/general-settings.repository";
 
 interface InvoicePageProps {
   params: Promise<{
@@ -16,7 +17,12 @@ export default async function InvoicePage({ params }: InvoicePageProps) {
   const { code } = await params;
   const t = await getTranslations("invoice");
   const repository = new ReservationRepository();
-  const reservation = await repository.findByCode(code);
+  const settingsRepo = new GeneralSettingsRepository();
+
+  const [reservation, settings] = await Promise.all([
+    repository.findByCode(code),
+    settingsRepo.getSettings(),
+  ]);
 
   if (!reservation) {
     return (
@@ -41,7 +47,11 @@ export default async function InvoicePage({ params }: InvoicePageProps) {
   return (
     <div className="min-h-screen bg-muted/20 py-8 px-4 sm:px-6 lg:px-8 print:bg-background print:p-0">
       <div className="mx-auto max-w-3xl">
-        <InvoiceCard invoice={reservation} />
+        <InvoiceCard
+          invoice={reservation}
+          dpPercent={settings.orders.downPaymentPercent}
+          whatsappNumber={settings.footer.whatsappNumber}
+        />
       </div>
     </div>
   );

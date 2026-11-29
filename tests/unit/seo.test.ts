@@ -20,6 +20,8 @@ describe("SEO - Sitemap Generation", () => {
     expect(urls.some((url) => url === "https://gradsun.id/packages")).toBe(true);
     expect(urls.some((url) => url === "https://gradsun.id/gallery")).toBe(true);
     expect(urls.some((url) => url === "https://gradsun.id/track-order")).toBe(true);
+    expect(urls.some((url) => url === "https://gradsun.id/terms")).toBe(true);
+    expect(urls.some((url) => url === "https://gradsun.id/contact")).toBe(true);
 
     for (const item of items) {
       expect(item.url).toMatch(/^https?:\/\//);

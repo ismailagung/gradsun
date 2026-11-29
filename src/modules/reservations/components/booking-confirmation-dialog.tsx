@@ -1,7 +1,19 @@
 "use client";
 
-import { CheckCircle2, Download, Home, Sparkles } from "lucide-react";
+import {
+  Check,
+  CheckCircle2,
+  Copy,
+  ExternalLink,
+  FileDown,
+  Home,
+  MessageCircle,
+  QrCode,
+  Sparkles,
+} from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Badge } from "@/common/components/ui/badge";
 import { Button } from "@/common/components/ui/button";
@@ -12,7 +24,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/common/components/ui/dialog";
 
 export interface BookingConfirmationLabels {
@@ -27,6 +38,11 @@ export interface BookingConfirmationLabels {
   preliminaryInvoiceDesc: string;
   downloadInvoiceCta: string;
   finishCta: string;
+  trackOrderCta?: string;
+  confirmWhatsappCta?: string;
+  confirmWhatsappTemplate?: string;
+  copyCode?: string;
+  copiedCode?: string;
   packageName: string;
   packagePrice: string;
   dpPrice: string;
@@ -36,32 +52,64 @@ export interface BookingConfirmationLabels {
 }
 
 interface BookingConfirmationDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
   labels: BookingConfirmationLabels;
+  bookingCode: string;
+  clientEmail?: string;
+  whatsappNumber?: string;
+  bankInstructions?: string;
+  qrisImageUrl?: string;
+  showQris?: boolean;
 }
 
-export function BookingConfirmationDialog({ labels }: BookingConfirmationDialogProps) {
-  const [open, setOpen] = useState(false);
+export function BookingConfirmationDialog({
+  open,
+  onOpenChange,
+  labels,
+  bookingCode,
+  clientEmail,
+  whatsappNumber,
+  bankInstructions,
+  qrisImageUrl,
+  showQris,
+}: BookingConfirmationDialogProps) {
+  const tPage = useTranslations("packagesPage");
+  const [copied, setCopied] = useState(false);
 
-  const handleDownloadInvoice = () => {
-    // Simulated PDF invoice download trigger without forbidden alert()
-    const link = document.createElement("a");
-    link.href = "#";
-    link.setAttribute("download", "Invoice-Gradsun-Preliminary.pdf");
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+  const rawAdminPhone = whatsappNumber || "6281234567890";
+  let cleanPhone = rawAdminPhone.replace(/\D/g, "");
+  if (cleanPhone.startsWith("0")) {
+    cleanPhone = `62${cleanPhone.slice(1)}`;
+  }
+
+  const defaultTemplate =
+    "Hello Admin Gradsun, I would like to confirm my down payment for booking {code} under {name}.\n\n• Package: {package}\n• Schedule: {schedule}\n• Estimated DP (50%): {dp}\n\nI have attached my transfer receipt in this chat. Please help verify my schedule. Thank you!";
+
+  const template = labels.confirmWhatsappTemplate || defaultTemplate;
+  const whatsappMessage = template
+    .replace(/\{code\}/g, bookingCode)
+    .replace(/\{name\}/g, labels.clientName)
+    .replace(/\{package\}/g, labels.packageName)
+    .replace(/\{schedule\}/g, labels.scheduleText)
+    .replace(/\{dp\}/g, labels.dpPrice);
+
+  const whatsappUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(whatsappMessage)}`;
+
+  const handleCopyCode = async () => {
+    if (!bookingCode) return;
+    try {
+      await navigator.clipboard.writeText(bookingCode);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
+    } catch {
+      // fallback
+    }
   };
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button size="lg" className="gap-2 rounded-xl text-sm font-semibold shadow-md w-full">
-          <Sparkles className="size-4" />
-          <span>{labels.bookNowCta}</span>
-        </Button>
-      </DialogTrigger>
-
-      <DialogContent className="sm:max-w-md p-6 rounded-2xl bg-card border border-border shadow-2xl">
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-lg p-6 rounded-2xl bg-card border border-border shadow-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader className="flex flex-col items-center text-center gap-2">
           <div className="size-12 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
             <CheckCircle2 className="size-6" />
@@ -79,6 +127,33 @@ export function BookingConfirmationDialog({ labels }: BookingConfirmationDialogP
             {labels.orderSentDesc}
           </DialogDescription>
         </DialogHeader>
+
+        {/* Booking Reference Code Highlight Banner */}
+        <div className="p-3.5 rounded-xl border border-primary/30 bg-primary/5 flex items-center justify-between gap-3">
+          <div className="flex flex-col">
+            <span className="text-[10px] uppercase font-semibold tracking-wider text-muted-foreground">
+              {labels.orderRecapSchedule}
+            </span>
+            <span className="font-mono text-base font-bold text-primary tracking-tight">
+              {bookingCode}
+            </span>
+          </div>
+
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={handleCopyCode}
+            className="h-8 gap-1.5 text-xs rounded-lg"
+          >
+            {copied ? (
+              <Check className="size-3.5 text-emerald-500" />
+            ) : (
+              <Copy className="size-3.5" />
+            )}
+            <span>{copied ? labels.copiedCode || "Copied!" : labels.copyCode || "Copy"}</span>
+          </Button>
+        </div>
 
         {/* Order Recap Box */}
         <div className="rounded-xl border border-border bg-secondary/30 p-4 flex flex-col gap-2.5 text-xs">
@@ -102,30 +177,99 @@ export function BookingConfirmationDialog({ labels }: BookingConfirmationDialogP
           </div>
         </div>
 
-        {/* Down Payment Instruction Box */}
-        <div className="p-3.5 rounded-xl border border-primary/30 bg-primary/5 flex flex-col gap-1 text-[11px]">
-          <span className="font-semibold text-primary">{labels.preliminaryInvoiceTitle}</span>
-          <p className="text-muted-foreground leading-relaxed">{labels.preliminaryInvoiceDesc}</p>
-        </div>
+        {/* Bank Transfer Instructions (CMS) */}
+        {bankInstructions && (
+          <div className="p-3.5 rounded-xl border border-border bg-muted/30 flex flex-col gap-2 text-xs">
+            <span className="font-serif font-bold text-foreground flex items-center gap-1.5">
+              <Sparkles className="size-3.5 text-primary" />
+              <span>{labels.preliminaryInvoiceTitle}</span>
+            </span>
+            <p className="font-mono text-[11px] text-muted-foreground whitespace-pre-line leading-relaxed">
+              {bankInstructions}
+            </p>
+          </div>
+        )}
+
+        {/* QRIS Mode Barcode Display (if enabled) */}
+        {showQris && qrisImageUrl && (
+          <div className="p-4 rounded-xl border border-border bg-background flex flex-col items-center justify-center gap-2 text-center">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
+              <QrCode className="size-4 text-primary" />
+              <span>{tPage("qrisTitle")}</span>
+            </div>
+            <div className="relative size-44 border border-border rounded-lg overflow-hidden bg-white p-2 shadow-xs">
+              <Image
+                src={qrisImageUrl}
+                alt={tPage("qrisAlt")}
+                fill
+                className="object-contain p-1"
+                unoptimized
+              />
+            </div>
+            <span className="text-[10px] text-muted-foreground font-mono">{tPage("qrisHint")}</span>
+          </div>
+        )}
 
         {/* Action Buttons */}
-        <DialogFooter className="flex flex-col sm:flex-row gap-2 pt-2">
-          <Button
-            type="button"
-            variant="outline"
-            className="w-full gap-2 text-xs font-semibold h-9 rounded-lg"
-            onClick={handleDownloadInvoice}
-          >
-            <Download className="size-3.5" />
-            <span>{labels.downloadInvoiceCta}</span>
-          </Button>
+        <DialogFooter className="flex flex-col gap-2.5 pt-3 border-t border-border mx-0 mb-0 bg-transparent p-0 w-full">
+          {/* Primary Action Row: WhatsApp Confirmation & Download Invoice */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 w-full">
+            <Button
+              asChild
+              size="default"
+              className="w-full gap-2 text-xs font-semibold h-9 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs"
+            >
+              <a href={whatsappUrl} target="_blank" rel="noopener noreferrer">
+                <MessageCircle className="size-3.5" />
+                <span>{labels.confirmWhatsappCta || "Confirm via WhatsApp"}</span>
+              </a>
+            </Button>
 
-          <Button asChild className="w-full gap-2 text-xs font-semibold h-9 rounded-lg">
-            <Link href="/">
-              <Home className="size-3.5" />
-              <span>{labels.finishCta}</span>
-            </Link>
-          </Button>
+            <Button
+              asChild
+              variant="outline"
+              size="default"
+              className="w-full gap-2 text-xs font-semibold h-9 rounded-lg border-border hover:bg-muted"
+            >
+              <Link href={`/invoice/${encodeURIComponent(bookingCode)}`} target="_blank">
+                <FileDown className="size-3.5 text-primary" />
+                <span>{labels.downloadInvoiceCta || "Download Invoice (PDF)"}</span>
+              </Link>
+            </Button>
+          </div>
+
+          {/* Secondary Action Row: Track Order Status & Back to Home */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 w-full">
+            <Button
+              asChild
+              variant="ghost"
+              size="default"
+              className="w-full gap-2 text-xs font-medium h-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary/60"
+            >
+              <Link
+                href={
+                  clientEmail
+                    ? `/track-order?ref=${encodeURIComponent(bookingCode)}&email=${encodeURIComponent(clientEmail)}`
+                    : `/track-order?ref=${encodeURIComponent(bookingCode)}`
+                }
+              >
+                <ExternalLink className="size-3.5" />
+                <span>{labels.trackOrderCta || "Track Order Status"}</span>
+              </Link>
+            </Button>
+
+            <Button
+              asChild
+              variant="ghost"
+              size="default"
+              className="w-full gap-2 text-xs font-medium h-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary/60"
+            >
+              <Link href="/">
+                <Home className="size-3.5" />
+                <span>{labels.finishCta}</span>
+              </Link>
+            </Button>
+          </div>
         </DialogFooter>
       </DialogContent>
     </Dialog>

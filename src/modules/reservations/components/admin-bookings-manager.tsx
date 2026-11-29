@@ -1,0 +1,954 @@
+"use client";
+
+import { cn } from "cn";
+import {
+  Ban,
+  Building,
+  Calendar,
+  Check,
+  CheckCircle2,
+  Clock,
+  CreditCard,
+  ExternalLink,
+  Eye,
+  FileText,
+  Mail,
+  MessageCircle,
+  MoreHorizontal,
+  Phone,
+  Search,
+  ShieldCheck,
+  Sparkles,
+  User,
+} from "lucide-react";
+import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { useState, useTransition } from "react";
+import { Badge } from "@/common/components/ui/badge";
+import { Button } from "@/common/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/common/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/common/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/common/components/ui/dropdown-menu";
+import { Input } from "@/common/components/ui/input";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/common/components/ui/table";
+import { rejectReservationAction } from "@/modules/reservations/actions/reject-reservation.action";
+import { updateReservationStatusAction } from "@/modules/reservations/actions/update-reservation-status.action";
+import { verifyPaymentAction } from "@/modules/reservations/actions/verify-payment.action";
+import { formatBookingWhatsAppUrl } from "@/modules/reservations/services/booking-notification.service";
+
+export interface BookingRecord {
+  id: string;
+  client: string;
+  email: string;
+  phone: string;
+  location: string;
+  date: string;
+  pkg: string;
+  studioRoom: string;
+  total: string;
+  dpAmount: string;
+  remainingBalance: string;
+  notes: string;
+  createdAt: string;
+  paymentStatusKey: "paidFull" | "dpPaid" | "unpaid";
+  paymentVariant: "default" | "secondary" | "outline";
+  sessionStatusKey:
+    | "filterConfirmed"
+    | "filterPendingDP"
+    | "filterInSession"
+    | "filterShootingDone"
+    | "filterEditing"
+    | "filterCompleted"
+    | "filterCancelled";
+  sessionVariant: "default" | "secondary" | "outline" | "destructive";
+}
+
+export interface AdminBookingsManagerProps {
+  initialBookings?: BookingRecord[];
+}
+
+export function AdminBookingsManager({ initialBookings }: AdminBookingsManagerProps) {
+  const tBookings = useTranslations("adminBookings");
+  const [activeFilter, setActiveFilter] = useState<string>("all");
+  const [searchQuery, setSearchQuery] = useState<string>("");
+  const [bookings, setBookings] = useState<BookingRecord[]>(initialBookings ?? []);
+  const [selectedBooking, setSelectedBooking] = useState<BookingRecord | null>(null);
+  const [bookingToReject, setBookingToReject] = useState<BookingRecord | null>(null);
+  const [actionSuccess, setActionSuccess] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
+
+  const handleVerifyDP = (code: string) => {
+    startTransition(async () => {
+      try {
+        await verifyPaymentAction({ code, paymentStatus: "DP_PAID" });
+        setActionSuccess(tBookings("statusUpdated"));
+        setTimeout(() => setActionSuccess(null), 3000);
+      } catch {
+        // optimistically update view for staff
+      }
+      setBookings((prev) =>
+        prev.map((b) =>
+          b.id === code
+            ? {
+                ...b,
+                paymentStatusKey: "dpPaid",
+                paymentVariant: "secondary",
+                sessionStatusKey: "filterConfirmed",
+                sessionVariant: "default",
+              }
+            : b,
+        ),
+      );
+      if (selectedBooking?.id === code) {
+        setSelectedBooking((prev) =>
+          prev
+            ? {
+                ...prev,
+                paymentStatusKey: "dpPaid",
+                paymentVariant: "secondary",
+                sessionStatusKey: "filterConfirmed",
+                sessionVariant: "default",
+              }
+            : null,
+        );
+      }
+    });
+  };
+
+  const handleMarkPaidFull = (code: string) => {
+    startTransition(async () => {
+      try {
+        await verifyPaymentAction({ code, paymentStatus: "PAID_FULL" });
+        setActionSuccess(tBookings("paidFullSuccess"));
+        setTimeout(() => setActionSuccess(null), 3000);
+      } catch {
+        // optimistically update view for staff
+      }
+      setBookings((prev) =>
+        prev.map((b) =>
+          b.id === code
+            ? {
+                ...b,
+                paymentStatusKey: "paidFull",
+                paymentVariant: "default",
+                sessionStatusKey: "filterConfirmed",
+                sessionVariant: "default",
+                remainingBalance: "IDR 0",
+              }
+            : b,
+        ),
+      );
+      if (selectedBooking?.id === code) {
+        setSelectedBooking((prev) =>
+          prev
+            ? {
+                ...prev,
+                paymentStatusKey: "paidFull",
+                paymentVariant: "default",
+                sessionStatusKey: "filterConfirmed",
+                sessionVariant: "default",
+                remainingBalance: "IDR 0",
+              }
+            : null,
+        );
+      }
+    });
+  };
+
+  const handleStartEditing = (code: string) => {
+    startTransition(async () => {
+      try {
+        await updateReservationStatusAction({ code, status: "EDITING" });
+        setActionSuccess(tBookings("statusEditingSuccess"));
+        setTimeout(() => setActionSuccess(null), 3000);
+      } catch {
+        // optimistically update view for staff
+      }
+      setBookings((prev) =>
+        prev.map((b) =>
+          b.id === code
+            ? {
+                ...b,
+                sessionStatusKey: "filterEditing",
+                sessionVariant: "secondary",
+              }
+            : b,
+        ),
+      );
+      if (selectedBooking?.id === code) {
+        setSelectedBooking((prev) =>
+          prev
+            ? {
+                ...prev,
+                sessionStatusKey: "filterEditing",
+                sessionVariant: "secondary",
+              }
+            : null,
+        );
+      }
+    });
+  };
+
+  const handleMarkCompleted = (code: string) => {
+    startTransition(async () => {
+      try {
+        await updateReservationStatusAction({ code, status: "COMPLETED" });
+        setActionSuccess(tBookings("statusCompletedSuccess"));
+        setTimeout(() => setActionSuccess(null), 3000);
+      } catch {
+        // optimistically update view for staff
+      }
+      setBookings((prev) =>
+        prev.map((b) =>
+          b.id === code
+            ? {
+                ...b,
+                sessionStatusKey: "filterCompleted",
+                sessionVariant: "default",
+              }
+            : b,
+        ),
+      );
+      if (selectedBooking?.id === code) {
+        setSelectedBooking((prev) =>
+          prev
+            ? {
+                ...prev,
+                sessionStatusKey: "filterCompleted",
+                sessionVariant: "default",
+              }
+            : null,
+        );
+      }
+    });
+  };
+
+  const handleRejectBooking = (code: string) => {
+    startTransition(async () => {
+      try {
+        await rejectReservationAction({ code, reason: "Cancelled by studio admin" });
+        setActionSuccess(tBookings("statusUpdated"));
+        setTimeout(() => setActionSuccess(null), 3000);
+      } catch {
+        // optimistically update view for staff
+      }
+      setBookings((prev) =>
+        prev.map((b) =>
+          b.id === code
+            ? {
+                ...b,
+                sessionStatusKey: "filterCancelled",
+                sessionVariant: "destructive",
+              }
+            : b,
+        ),
+      );
+      if (selectedBooking?.id === code) {
+        setSelectedBooking((prev) =>
+          prev
+            ? {
+                ...prev,
+                sessionStatusKey: "filterCancelled",
+                sessionVariant: "destructive",
+              }
+            : null,
+        );
+      }
+    });
+  };
+
+  const matchesSearch = (item: BookingRecord) =>
+    searchQuery === "" ||
+    item.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    item.client.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    item.phone.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    item.pkg.toLowerCase().includes(searchQuery.toLowerCase());
+
+  const pendingBookings = bookings.filter(
+    (item) => item.sessionStatusKey === "filterPendingDP" && matchesSearch(item),
+  );
+
+  const filters = [
+    { key: "all", label: tBookings("filterAll") },
+    { key: "confirmed", label: tBookings("filterConfirmed") },
+    { key: "editing", label: tBookings("filterEditing") },
+    { key: "completed", label: tBookings("filterCompleted") },
+    { key: "cancelled", label: tBookings("filterCancelled") },
+  ];
+
+  const regularBookings = bookings.filter((item) => {
+    if (item.sessionStatusKey === "filterPendingDP") return false;
+    const matchesFilter =
+      activeFilter === "all" ||
+      (activeFilter === "confirmed" &&
+        (item.sessionStatusKey === "filterConfirmed" ||
+          item.sessionStatusKey === "filterInSession" ||
+          item.sessionStatusKey === "filterShootingDone")) ||
+      (activeFilter === "editing" && item.sessionStatusKey === "filterEditing") ||
+      (activeFilter === "completed" && item.sessionStatusKey === "filterCompleted") ||
+      (activeFilter === "cancelled" && item.sessionStatusKey === "filterCancelled");
+
+    return matchesFilter && matchesSearch(item);
+  });
+
+  return (
+    <div className="space-y-6">
+      {/* Header and Global Search Bar */}
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+          <h1 className="font-serif text-2xl font-semibold tracking-tight lg:text-3xl">
+            {tBookings("title")}
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground font-sans">{tBookings("subtitle")}</p>
+        </div>
+
+        {/* Global Search Input */}
+        <div className="relative w-full md:w-80">
+          <Search className="absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+          <label htmlFor="bookingSearch" className="sr-only">
+            {tBookings("searchPlaceholder")}
+          </label>
+          <Input
+            id="bookingSearch"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder={tBookings("searchPlaceholder")}
+            className="h-9 pl-8 text-xs bg-background"
+          />
+        </div>
+      </div>
+
+      {actionSuccess && (
+        <div className="flex items-center gap-2 rounded-lg bg-emerald-500/10 border border-emerald-500/30 p-3 text-xs text-emerald-600 dark:text-emerald-400">
+          <Check className="size-4 shrink-0 text-emerald-500" />
+          <span>{actionSuccess}</span>
+        </div>
+      )}
+
+      {/* ============================================================== */}
+      {/* TABLE 1: PRIORITY ACTION / PENDING ADMIN APPROVAL             */}
+      {/* ============================================================== */}
+      <Card className="bg-card shadow-xs border-amber-500/30">
+        <CardHeader className="pb-3 border-b border-border/60">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <div className="size-8 rounded-lg bg-amber-500/10 flex items-center justify-center text-amber-600 dark:text-amber-400 shrink-0">
+                <Clock className="size-4" />
+              </div>
+              <div>
+                <CardTitle className="font-serif text-base font-semibold text-foreground">
+                  {tBookings("pendingCardTitle")}
+                </CardTitle>
+                <CardDescription className="text-xs">
+                  {tBookings("pendingCardDesc")}
+                </CardDescription>
+              </div>
+            </div>
+            <Badge
+              variant={pendingBookings.length > 0 ? "default" : "secondary"}
+              className={cn(
+                "self-start sm:self-auto text-[11px] font-semibold px-2.5 py-0.5",
+                pendingBookings.length > 0
+                  ? "bg-amber-600 hover:bg-amber-600 text-white dark:bg-amber-500"
+                  : "text-muted-foreground",
+              )}
+            >
+              {tBookings("pendingCountBadge", { count: pendingBookings.length })}
+            </Badge>
+          </div>
+        </CardHeader>
+        <CardContent className="pt-4">
+          {pendingBookings.length === 0 ? (
+            <div className="flex items-center gap-3 p-4 rounded-xl border border-emerald-500/20 bg-emerald-500/5">
+              <div className="size-8 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-600 dark:text-emerald-400 shrink-0">
+                <CheckCircle2 className="size-4" />
+              </div>
+              <div>
+                <p className="text-xs font-semibold text-foreground">
+                  {tBookings("pendingEmptyTitle")}
+                </p>
+                <p className="text-[11px] text-muted-foreground">{tBookings("pendingEmptyDesc")}</p>
+              </div>
+            </div>
+          ) : (
+            <div className="rounded-xl border border-border/80 overflow-hidden">
+              <Table>
+                <TableHeader className="bg-muted/40">
+                  <TableRow>
+                    <TableHead className="w-36">{tBookings("thBookingId")}</TableHead>
+                    <TableHead>{tBookings("thClientName")}</TableHead>
+                    <TableHead>{tBookings("thPackage")}</TableHead>
+                    <TableHead>{tBookings("thDate")}</TableHead>
+                    <TableHead>{tBookings("thDpAmount")}</TableHead>
+                    <TableHead className="text-right w-48">{tBookings("thAction")}</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {pendingBookings.map((item) => (
+                    <TableRow key={item.id} className="hover:bg-muted/20">
+                      <TableCell className="font-mono text-xs font-semibold text-primary">
+                        <Link
+                          href={`/invoice/${item.id}`}
+                          className="hover:underline flex items-center gap-1"
+                        >
+                          <span>{item.id}</span>
+                          <ExternalLink className="size-2.5 opacity-60" />
+                        </Link>
+                        <span className="text-[10px] text-muted-foreground block font-sans">
+                          {item.createdAt}
+                        </span>
+                      </TableCell>
+                      <TableCell>
+                        <span className="font-medium text-foreground block text-xs">
+                          {item.client}
+                        </span>
+                        <div className="flex items-center gap-1.5 pt-0.5">
+                          <Link
+                            href={formatBookingWhatsAppUrl({
+                              phone: item.phone,
+                              code: item.id,
+                              clientName: item.client,
+                            })}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-[11px] font-mono text-muted-foreground hover:text-emerald-600 transition-colors flex items-center gap-1"
+                          >
+                            <Phone className="size-2.5 text-muted-foreground" />
+                            <span>{item.phone}</span>
+                          </Link>
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-xs font-medium text-foreground">
+                        {item.pkg}
+                      </TableCell>
+                      <TableCell className="text-xs text-muted-foreground">
+                        <div className="flex items-center gap-1">
+                          <Calendar className="size-3 text-muted-foreground shrink-0" />
+                          <span>{item.date}</span>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <span className="font-mono text-xs font-bold text-primary block">
+                          {item.dpAmount}
+                        </span>
+                        <span className="font-mono text-[10px] text-muted-foreground block">
+                          {`${tBookings("labelTotal")}: ${item.total}`}
+                        </span>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <div className="flex items-center justify-end gap-1.5">
+                          {/* Quick Accept Button */}
+                          <Button
+                            type="button"
+                            size="sm"
+                            disabled={isPending}
+                            onClick={() => handleVerifyDP(item.id)}
+                            className="h-8 px-2.5 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-2xs gap-1"
+                          >
+                            <Check className="size-3.5" />
+                            <span>{tBookings("btnApproveQuick")}</span>
+                          </Button>
+
+                          {/* Quick Reject Button */}
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            disabled={isPending}
+                            onClick={() => setBookingToReject(item)}
+                            className="h-8 px-2.5 text-xs font-medium text-destructive border-destructive/40 hover:bg-destructive/10 gap-1"
+                          >
+                            <Ban className="size-3.5" />
+                            <span>{tBookings("btnRejectQuick")}</span>
+                          </Button>
+
+                          {/* Quick Detail Modal Trigger */}
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => setSelectedBooking(item)}
+                            className="h-8 px-2 text-xs text-muted-foreground hover:text-foreground"
+                            aria-label={tBookings("btnDetailsQuick")}
+                          >
+                            <Eye className="size-3.5" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* ============================================================== */}
+      {/* TABLE 2: ALL OTHER BOOKINGS HISTORY & MANAGEMENT               */}
+      {/* ============================================================== */}
+      <Card className="bg-card shadow-xs">
+        <CardHeader className="pb-3 border-b border-border/60">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <CardTitle className="font-serif text-base font-semibold text-foreground">
+                {tBookings("allBookingsCardTitle")}
+              </CardTitle>
+              <CardDescription className="text-xs">
+                {tBookings("totalRecorded", { count: regularBookings.length })}
+              </CardDescription>
+            </div>
+
+            {/* Filter Pills for Table 2 */}
+            <div className="flex flex-wrap items-center gap-1.5">
+              {filters.map((f) => (
+                <Button
+                  key={f.key}
+                  variant={activeFilter === f.key ? "secondary" : "ghost"}
+                  size="sm"
+                  className="h-8 text-xs font-medium"
+                  onClick={() => setActiveFilter(f.key)}
+                >
+                  {f.label}
+                </Button>
+              ))}
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent className="pt-4">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{tBookings("thBookingId")}</TableHead>
+                <TableHead>{tBookings("thClientName")}</TableHead>
+                <TableHead>{tBookings("thPhone")}</TableHead>
+                <TableHead>{tBookings("thDate")}</TableHead>
+                <TableHead>{tBookings("thPackage")}</TableHead>
+                <TableHead>{tBookings("thTotal")}</TableHead>
+                <TableHead>{tBookings("thPayment")}</TableHead>
+                <TableHead>{tBookings("thSession")}</TableHead>
+                <TableHead className="text-right">{tBookings("thAction")}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {regularBookings.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={9} className="text-center py-8 text-xs text-muted-foreground">
+                    {tBookings("totalRecorded", { count: 0 })}
+                  </TableCell>
+                </TableRow>
+              ) : (
+                regularBookings.map((item) => (
+                  <TableRow key={item.id}>
+                    <TableCell className="font-mono text-xs font-semibold text-primary">
+                      <Link
+                        href={`/invoice/${item.id}`}
+                        className="hover:underline flex items-center gap-1"
+                      >
+                        <span>{item.id}</span>
+                        <ExternalLink className="size-2.5 opacity-60" />
+                      </Link>
+                    </TableCell>
+                    <TableCell className="font-medium text-foreground">{item.client}</TableCell>
+                    <TableCell className="font-mono text-xs text-muted-foreground">
+                      <div className="flex items-center gap-1">
+                        <Phone className="size-3 text-muted-foreground" />
+                        <span>{item.phone}</span>
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-xs text-muted-foreground">
+                      <div className="flex items-center gap-1">
+                        <Calendar className="size-3 text-muted-foreground" />
+                        <span>{item.date}</span>
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-xs font-medium">{item.pkg}</TableCell>
+                    <TableCell className="font-mono text-xs font-medium">{item.total}</TableCell>
+                    <TableCell>
+                      <Badge variant={item.paymentVariant} className="text-[11px]">
+                        {tBookings(item.paymentStatusKey)}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant={item.sessionVariant} className="text-[11px]">
+                        {tBookings(item.sessionStatusKey)}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-8 w-8 p-0"
+                            aria-label={tBookings("actionsMenu")}
+                          >
+                            <MoreHorizontal className="size-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-52">
+                          <DropdownMenuItem
+                            onClick={() => setSelectedBooking(item)}
+                            className="cursor-pointer gap-2"
+                          >
+                            <Eye className="size-3.5 text-muted-foreground" />
+                            <span>{tBookings("btnShowDetails")}</span>
+                          </DropdownMenuItem>
+                          <DropdownMenuItem asChild className="cursor-pointer">
+                            <Link
+                              href={formatBookingWhatsAppUrl({
+                                phone: item.phone,
+                                code: item.id,
+                                clientName: item.client,
+                              })}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="flex items-center gap-2"
+                            >
+                              <MessageCircle className="size-3.5 text-emerald-600 dark:text-emerald-400" />
+                              <span>{tBookings("btnWhatsApp")}</span>
+                            </Link>
+                          </DropdownMenuItem>
+                          <DropdownMenuSeparator />
+                          {item.paymentStatusKey !== "paidFull" &&
+                            item.sessionStatusKey !== "filterCancelled" && (
+                              <DropdownMenuItem
+                                onClick={() => handleMarkPaidFull(item.id)}
+                                disabled={isPending}
+                                className="cursor-pointer gap-2 text-emerald-600 dark:text-emerald-400"
+                              >
+                                <CheckCircle2 className="size-3.5" />
+                                <span>{tBookings("btnMarkPaidFull")}</span>
+                              </DropdownMenuItem>
+                            )}
+                          {item.sessionStatusKey !== "filterEditing" &&
+                            item.sessionStatusKey !== "filterCompleted" &&
+                            item.sessionStatusKey !== "filterCancelled" && (
+                              <DropdownMenuItem
+                                onClick={() => handleStartEditing(item.id)}
+                                disabled={isPending}
+                                className="cursor-pointer gap-2 text-primary"
+                              >
+                                <Sparkles className="size-3.5" />
+                                <span>{tBookings("btnStartEditing")}</span>
+                              </DropdownMenuItem>
+                            )}
+                          {item.sessionStatusKey === "filterEditing" && (
+                            <DropdownMenuItem
+                              onClick={() => handleMarkCompleted(item.id)}
+                              disabled={isPending}
+                              className="cursor-pointer gap-2 text-emerald-600 dark:text-emerald-400"
+                            >
+                              <CheckCircle2 className="size-3.5" />
+                              <span>{tBookings("btnMarkCompleted")}</span>
+                            </DropdownMenuItem>
+                          )}
+                          {item.sessionStatusKey !== "filterCancelled" && (
+                            <DropdownMenuItem
+                              onClick={() => setBookingToReject(item)}
+                              disabled={isPending}
+                              className="cursor-pointer gap-2 text-destructive focus:text-destructive"
+                            >
+                              <Ban className="size-3.5" />
+                              <span>{tBookings("btnReject")}</span>
+                            </DropdownMenuItem>
+                          )}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+
+      {/* Reject Confirmation Dialog */}
+      <Dialog
+        open={Boolean(bookingToReject)}
+        onOpenChange={(open) => !open && setBookingToReject(null)}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="font-serif text-destructive flex items-center gap-2">
+              <Ban className="size-5" />
+              <span>{tBookings("rejectDialogTitle")}</span>
+            </DialogTitle>
+            <DialogDescription className="text-xs pt-1 leading-relaxed">
+              {bookingToReject &&
+                tBookings("rejectDialogDesc", {
+                  code: bookingToReject.id,
+                  client: bookingToReject.client,
+                })}
+            </DialogDescription>
+          </DialogHeader>
+
+          <DialogFooter className="gap-2 sm:gap-0 pt-3 border-t">
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-8 text-xs"
+              onClick={() => setBookingToReject(null)}
+              disabled={isPending}
+            >
+              {tBookings("btnCancelReject")}
+            </Button>
+            <Button
+              variant="destructive"
+              size="sm"
+              className="h-8 text-xs font-semibold"
+              disabled={isPending}
+              onClick={() => {
+                if (bookingToReject) {
+                  handleRejectBooking(bookingToReject.id);
+                  setBookingToReject(null);
+                }
+              }}
+            >
+              {tBookings("btnConfirmReject")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Detailed Booking Information Dialog */}
+      <Dialog open={!!selectedBooking} onOpenChange={(open) => !open && setSelectedBooking(null)}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <div className="flex items-center justify-between gap-3 pr-6">
+              <DialogTitle className="font-serif text-lg font-semibold flex items-center gap-2">
+                <span>{selectedBooking?.id}</span>
+                {selectedBooking && (
+                  <>
+                    <Badge variant={selectedBooking.sessionVariant} className="text-xs">
+                      {tBookings(selectedBooking.sessionStatusKey)}
+                    </Badge>
+                    <Badge variant={selectedBooking.paymentVariant} className="text-xs">
+                      {tBookings(selectedBooking.paymentStatusKey)}
+                    </Badge>
+                  </>
+                )}
+              </DialogTitle>
+            </div>
+            <DialogDescription className="text-xs">
+              {selectedBooking ? tBookings("dialogDetailsDesc", { code: selectedBooking.id }) : ""}
+            </DialogDescription>
+          </DialogHeader>
+
+          {selectedBooking && (
+            <div className="space-y-4 py-2 text-xs">
+              {/* Client & Contact Information */}
+              <div className="rounded-lg border bg-muted/30 p-3 space-y-2">
+                <div className="font-medium text-foreground text-xs flex items-center gap-1.5 border-b pb-1.5">
+                  <User className="size-3.5 text-primary" />
+                  <span>{tBookings("sectionClientInfo")}</span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                  <div>
+                    <span className="text-muted-foreground block text-[11px]">
+                      {tBookings("thClientName")}
+                    </span>
+                    <span className="font-medium text-foreground">{selectedBooking.client}</span>
+                  </div>
+                  <div>
+                    <span className="text-muted-foreground block text-[11px]">
+                      {tBookings("thPhone")}
+                    </span>
+                    <div className="flex items-center gap-1">
+                      <Phone className="size-3 text-muted-foreground" />
+                      <span className="font-mono">{selectedBooking.phone}</span>
+                    </div>
+                  </div>
+                  <div>
+                    <span className="text-muted-foreground block text-[11px]">
+                      {tBookings("labelEmail")}
+                    </span>
+                    <div className="flex items-center gap-1">
+                      <Mail className="size-3 text-muted-foreground" />
+                      <span>{selectedBooking.email}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Session & Schedule Details */}
+              <div className="rounded-lg border bg-muted/30 p-3 space-y-2">
+                <div className="font-medium text-foreground text-xs flex items-center gap-1.5 border-b pb-1.5">
+                  <Calendar className="size-3.5 text-primary" />
+                  <span>{tBookings("sectionSessionInfo")}</span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                  <div>
+                    <span className="text-muted-foreground block text-[11px]">
+                      {tBookings("labelPackage")}
+                    </span>
+                    <span className="font-medium text-foreground">{selectedBooking.pkg}</span>
+                  </div>
+                  <div>
+                    <span className="text-muted-foreground block text-[11px]">
+                      {tBookings("labelSchedule")}
+                    </span>
+                    <div className="flex items-center gap-1">
+                      <Clock className="size-3 text-muted-foreground" />
+                      <span>{selectedBooking.date}</span>
+                    </div>
+                  </div>
+                  <div>
+                    <span className="text-muted-foreground block text-[11px]">
+                      {tBookings("labelLocation")}
+                    </span>
+                    <div className="flex items-center gap-1">
+                      <Building className="size-3 text-muted-foreground" />
+                      <span>{selectedBooking.location || selectedBooking.studioRoom}</span>
+                    </div>
+                  </div>
+                  <div>
+                    <span className="text-muted-foreground block text-[11px]">
+                      {tBookings("labelCreatedAt")}
+                    </span>
+                    <span>{selectedBooking.createdAt}</span>
+                  </div>
+                  <div className="sm:col-span-2">
+                    <span className="text-muted-foreground block text-[11px]">
+                      {tBookings("labelNotes")}
+                    </span>
+                    <div className="flex items-start gap-1 text-muted-foreground italic mt-0.5">
+                      <FileText className="size-3 shrink-0 mt-0.5 text-muted-foreground" />
+                      <span>{selectedBooking.notes || tBookings("noSpecialNotes")}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Payment & Financial Summary */}
+              <div className="rounded-lg border bg-muted/30 p-3 space-y-2">
+                <div className="font-medium text-foreground text-xs flex items-center gap-1.5 border-b pb-1.5">
+                  <CreditCard className="size-3.5 text-primary" />
+                  <span>{tBookings("sectionFinancialInfo")}</span>
+                </div>
+                <div className="grid grid-cols-3 gap-2 pt-1 font-mono text-center">
+                  <div className="p-2 rounded bg-background border">
+                    <span className="text-[10px] text-muted-foreground font-sans block">
+                      {tBookings("labelTotal")}
+                    </span>
+                    <span className="font-semibold text-foreground">{selectedBooking.total}</span>
+                  </div>
+                  <div className="p-2 rounded bg-background border">
+                    <span className="text-[10px] text-muted-foreground font-sans block">
+                      {tBookings("labelDp")}
+                    </span>
+                    <span className="font-semibold text-foreground">
+                      {selectedBooking.dpAmount}
+                    </span>
+                  </div>
+                  <div className="p-2 rounded bg-background border">
+                    <span className="text-[10px] text-muted-foreground font-sans block">
+                      {tBookings("labelRemaining")}
+                    </span>
+                    <span className="font-semibold text-foreground">
+                      {selectedBooking.remainingBalance}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          <DialogFooter className="flex-col sm:flex-row gap-2 sm:justify-between pt-2 border-t">
+            {selectedBooking && (
+              <Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs" asChild>
+                <Link href={`/invoice/${selectedBooking.id}`} target="_blank">
+                  <ExternalLink className="size-3.5" />
+                  <span>{tBookings("btnOpenInvoice")}</span>
+                </Link>
+              </Button>
+            )}
+
+            <div className="flex items-center gap-2 justify-end flex-wrap">
+              {selectedBooking && selectedBooking.paymentStatusKey === "unpaid" && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-8 gap-1.5 text-xs"
+                  onClick={() => handleVerifyDP(selectedBooking.id)}
+                  disabled={isPending}
+                >
+                  <ShieldCheck className="size-3.5 text-primary" />
+                  <span>{tBookings("btnVerifyPayment")}</span>
+                </Button>
+              )}
+
+              {selectedBooking &&
+                selectedBooking.paymentStatusKey !== "paidFull" &&
+                selectedBooking.sessionStatusKey !== "filterCancelled" && (
+                  <Button
+                    variant="default"
+                    size="sm"
+                    className="h-8 gap-1.5 text-xs bg-emerald-600 hover:bg-emerald-700 text-white"
+                    onClick={() => handleMarkPaidFull(selectedBooking.id)}
+                    disabled={isPending}
+                  >
+                    <CheckCircle2 className="size-3.5" />
+                    <span>{tBookings("btnMarkPaidFull")}</span>
+                  </Button>
+                )}
+
+              {selectedBooking && (
+                <Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs" asChild>
+                  <Link
+                    href={formatBookingWhatsAppUrl({
+                      phone: selectedBooking.phone,
+                      code: selectedBooking.id,
+                      clientName: selectedBooking.client,
+                    })}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    <MessageCircle className="size-3.5 text-emerald-600 dark:text-emerald-400" />
+                    <span>{tBookings("btnWhatsApp")}</span>
+                  </Link>
+                </Button>
+              )}
+
+              <Button
+                variant="secondary"
+                size="sm"
+                className="h-8 text-xs"
+                onClick={() => setSelectedBooking(null)}
+              >
+                {tBookings("btnClose")}
+              </Button>
+            </div>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

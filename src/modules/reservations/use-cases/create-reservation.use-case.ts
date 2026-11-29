@@ -5,7 +5,11 @@ import type {
 } from "../repositories/reservation.repository";
 import type { CreateReservationInput } from "../schemas/create-reservation.schema";
 import { calculateInvoicePricing } from "../services/pricing-calculator.service";
-import { generateAvailableSlots } from "../services/slot-calculator.service";
+import {
+  generateAvailableSlots,
+  isDateBlackedOut,
+  isMinuteWithinOperatingHours,
+} from "../services/slot-calculator.service";
 
 export interface CreateReservationResult {
   id: string;
@@ -46,22 +50,44 @@ export class CreateReservationUseCase {
       this.repository.findBlackoutDates(input.studioRoomId ?? null, sessionDateObj),
     ]);
 
-    const slots = generateAvailableSlots({
-      date: dateStr,
-      operatingHours: { startTime: "09:00", endTime: "21:00" },
-      sessionDurationMinutes: pkg.durationMinutes,
-      confirmedBookings: confirmedSessions,
-      blackoutDates,
-    });
+    const isBlackedOut = isDateBlackedOut(dateStr, blackoutDates);
+    if (isBlackedOut) {
+      throw new Error("Requested time slot is unavailable");
+    }
 
-    const matchingSlot = slots.find((s) => s.startTime === input.startTime);
-    if (!matchingSlot?.isAvailable) {
+    const settings = this.settingsRepo ? await this.settingsRepo.getSettings() : null;
+    const opHoursStart = settings?.orders.operatingHoursStart || "08:00";
+    const opHoursEnd = settings?.orders.operatingHoursEnd || "18:00";
+    const [h = "08", m = "00"] = input.startTime.split(":");
+    if (!isMinuteWithinOperatingHours(h, m, opHoursStart, opHoursEnd)) {
       throw new Error("Requested time slot is unavailable");
     }
 
     const startMinutes = parseTimeToMinutes(input.startTime);
     const endMinutes = startMinutes + pkg.durationMinutes;
     const computedEndTime = formatMinutesToTime(endMinutes);
+
+    const slots = generateAvailableSlots({
+      date: dateStr,
+      operatingHours: { startTime: "08:00", endTime: "21:00" },
+      sessionDurationMinutes: pkg.durationMinutes,
+      confirmedBookings: confirmedSessions,
+      blackoutDates,
+    });
+
+    const matchingSlot = slots.find((s) => s.startTime === input.startTime);
+    if (matchingSlot && !matchingSlot.isAvailable) {
+      throw new Error("Requested time slot is unavailable");
+    }
+
+    const hasOverlap = confirmedSessions.some((session) => {
+      const sStart = parseTimeToMinutes(session.startTime);
+      const sEnd = parseTimeToMinutes(session.endTime);
+      return Math.max(startMinutes, sStart) < Math.min(endMinutes, sEnd);
+    });
+    if (hasOverlap) {
+      throw new Error("Requested time slot is unavailable");
+    }
 
     const pricing = calculateInvoicePricing({
       packagePrice: pkg.basePrice,
@@ -71,14 +97,22 @@ export class CreateReservationUseCase {
 
     const bookingCode = await this.generateUniqueCode(sessionDateObj);
 
+    const formatInstagram = (val?: string | null) => {
+      if (!val) return null;
+      const trimmed = val.trim();
+      if (!trimmed) return null;
+      return trimmed.startsWith("@") ? trimmed : `@${trimmed}`;
+    };
+
     const createPayload: CreateReservationData = {
       code: bookingCode,
       packageId: pkg.id,
       studioRoomId: input.studioRoomId ?? null,
       userId: input.userId ?? null,
+      clientEmail: input.clientEmail?.trim() || null,
       clientName: input.clientName,
       clientPhone: input.clientPhone,
-      instagramHandle: input.instagramHandle ?? null,
+      instagramHandle: formatInstagram(input.instagramHandle),
       campusName: input.campusName ?? null,
       packagePrice: pricing.packagePrice,
       addonsTotal: pricing.addonsSubtotal,

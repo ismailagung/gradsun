@@ -5,20 +5,20 @@ export interface CustomerAggregation {
   name: string;
   phone: string;
   instagram: string | null;
-  campus: string | null;
+  lastLocation: string | null;
   totalOrders: number;
   totalSpent: number;
   lastSessionDate?: Date | null;
 }
 
 export interface ICustomerRepository {
-  findAllCustomers(filter?: { search?: string; campus?: string }): Promise<CustomerAggregation[]>;
+  findAllCustomers(filter?: { search?: string; location?: string }): Promise<CustomerAggregation[]>;
 }
 
 export class CustomerRepository implements ICustomerRepository {
   async findAllCustomers(filter?: {
     search?: string;
-    campus?: string;
+    location?: string;
   }): Promise<CustomerAggregation[]> {
     const reservations = await prisma.reservation.findMany({
       orderBy: { createdAt: "desc" },
@@ -55,7 +55,7 @@ export class CustomerRepository implements ICustomerRepository {
           name: r.clientName,
           phone: r.clientPhone,
           instagram: r.instagramHandle ?? null,
-          campus: r.campusName ?? null,
+          lastLocation: r.campusName ?? null,
           totalOrders: 1,
           totalSpent: orderSpent,
           lastSessionDate: r.sessionDate,
@@ -66,8 +66,8 @@ export class CustomerRepository implements ICustomerRepository {
         if (!existing.instagram && r.instagramHandle) {
           existing.instagram = r.instagramHandle;
         }
-        if (!existing.campus && r.campusName) {
-          existing.campus = r.campusName;
+        if (!existing.lastLocation && r.campusName) {
+          existing.lastLocation = r.campusName;
         }
         if (
           r.sessionDate &&
@@ -87,13 +87,13 @@ export class CustomerRepository implements ICustomerRepository {
           c.name.toLowerCase().includes(q) ||
           c.phone.includes(q) ||
           Boolean(c.instagram?.toLowerCase().includes(q)) ||
-          Boolean(c.campus?.toLowerCase().includes(q)),
+          Boolean(c.lastLocation?.toLowerCase().includes(q)),
       );
     }
 
-    if (filter?.campus) {
-      const campusQ = filter.campus.toLowerCase();
-      customers = customers.filter((c) => Boolean(c.campus?.toLowerCase().includes(campusQ)));
+    if (filter?.location) {
+      const locQ = filter.location.toLowerCase();
+      customers = customers.filter((c) => Boolean(c.lastLocation?.toLowerCase().includes(locQ)));
     }
 
     customers.sort((a, b) => b.totalSpent - a.totalSpent);
