@@ -1,10 +1,14 @@
 "use client";
 
 import { cn } from "cn";
-import { Check, Clock, Lock, Sparkles, X } from "lucide-react";
+import { Check, Clock, Sparkles, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Badge } from "@/common/components/ui/badge";
 import { Button } from "@/common/components/ui/button";
+import {
+  calculateAvailableHours,
+  isMinuteWithinOperatingHours,
+} from "../services/slot-calculator.service";
 
 export interface TimePickerControlLabels {
   sessionStartTimeLabel: string;
@@ -23,54 +27,92 @@ export interface TimePickerControlLabels {
   placeholder: string;
 }
 
+export interface OccupiedSessionSlot {
+  startTime: string;
+  endTime: string;
+  status?: string;
+}
+
 interface TimePickerControlProps {
   initialHour?: string;
   initialMinute?: string;
   initialHasSelected?: boolean;
   labels: TimePickerControlLabels;
+  onChange?: (time: string) => void;
+  operatingHoursStart?: string;
+  operatingHoursEnd?: string;
+  occupiedSlots?: OccupiedSessionSlot[];
+  durationMinutes?: number;
 }
 
-// 24-hour format: 00 to 23
-const HOURS_24 = [
-  "00",
-  "01",
-  "02",
-  "03",
-  "04",
-  "05",
-  "06",
-  "07",
-  "08",
-  "09",
-  "10",
-  "11",
-  "12",
-  "13",
-  "14",
-  "15",
-  "16",
-  "17",
-  "18",
-  "19",
-  "20",
-  "21",
-  "22",
-  "23",
-];
-
 const MINUTES = ["00", "05", "10", "15", "20", "25", "30", "35", "40", "45", "50", "55"];
+
+function parseTimeToMinutes(timeStr: string): number {
+  const [h = "0", m = "0"] = timeStr.split(":");
+  return Number.parseInt(h, 10) * 60 + Number.parseInt(m, 10);
+}
+
+function checkSlotConflict(
+  proposedTime: string,
+  durationMinutes: number,
+  occupiedSlots: OccupiedSessionSlot[],
+): boolean {
+  if (!occupiedSlots || occupiedSlots.length === 0) return false;
+  const startMin = parseTimeToMinutes(proposedTime);
+  const endMin = startMin + durationMinutes;
+
+  return occupiedSlots.some((slot) => {
+    const sStart = parseTimeToMinutes(slot.startTime);
+    const sEnd = parseTimeToMinutes(slot.endTime);
+    return Math.max(startMin, sStart) < Math.min(endMin, sEnd);
+  });
+}
 
 export function TimePickerControl({
   initialHour = "16",
   initialMinute = "30",
   initialHasSelected = false,
   labels,
+  onChange,
+  operatingHoursStart = "08:00",
+  operatingHoursEnd = "18:00",
+  occupiedSlots = [],
+  durationMinutes = 60,
 }: TimePickerControlProps) {
+  const availableHours = calculateAvailableHours(operatingHoursStart, operatingHoursEnd);
+
+  const defaultHour = availableHours.includes(initialHour)
+    ? initialHour
+    : availableHours[availableHours.length - 1] || "08";
+
   const [isOpen, setIsOpen] = useState(false);
   const [hasSelected, setHasSelected] = useState(initialHasSelected);
-  const [selectedHour, setSelectedHour] = useState(initialHour);
+  const [selectedHour, setSelectedHour] = useState(defaultHour);
   const [selectedMinute, setSelectedMinute] = useState(initialMinute);
   const containerRef = useRef<HTMLDivElement>(null);
+
+  // Sync selectedHour if availableHours changes (e.g. settings change)
+  useEffect(() => {
+    if (!availableHours.includes(selectedHour)) {
+      const fallback = availableHours[availableHours.length - 1] || "08";
+      setSelectedHour(fallback);
+      onChange?.(`${fallback}:${selectedMinute}`);
+    }
+  }, [availableHours, selectedHour, selectedMinute, onChange]);
+
+  const isCurrentConflict =
+    !isMinuteWithinOperatingHours(
+      selectedHour,
+      selectedMinute,
+      operatingHoursStart,
+      operatingHoursEnd,
+    ) || checkSlotConflict(`${selectedHour}:${selectedMinute}`, durationMinutes, occupiedSlots);
+
+  const startTotalMinutes = parseTimeToMinutes(`${selectedHour}:${selectedMinute}`);
+  const endTotalMinutes = startTotalMinutes + durationMinutes;
+  const endHour = Math.floor(endTotalMinutes / 60);
+  const endMinute = endTotalMinutes % 60;
+  const formattedEndTime = `${String(endHour).padStart(2, "0")}:${String(endMinute).padStart(2, "0")} WIB`;
 
   // Close popover when clicking outside
   useEffect(() => {
@@ -88,40 +130,6 @@ export function TimePickerControl({
     };
   }, [isOpen]);
 
-  // Studio hours: 08:00 - 18:00 WIB
-  // Booked sessions:
-  // - Adinda: 08:30 - 10:00 (510 - 600 min)
-  // - Rayhan: 13:30 - 14:30 (810 - 870 min)
-  const isTimeConflict = (hr: string, min: string) => {
-    const hourNum = Number.parseInt(hr, 10);
-    const minNum = Number.parseInt(min, 10);
-    const totalMinutes = hourNum * 60 + minNum;
-
-    // Check outside operating hours (08:00 to 18:00)
-    if (totalMinutes < 8 * 60 || totalMinutes > 18 * 60) return true;
-
-    // Adinda conflict: 08:30 to 10:00
-    if (totalMinutes >= 510 && totalMinutes < 600) return true;
-
-    // Rayhan conflict: 13:30 to 14:30
-    if (totalMinutes >= 810 && totalMinutes < 870) return true;
-
-    return false;
-  };
-
-  const isHourConflict = (hr: string) => {
-    const hourNum = Number.parseInt(hr, 10);
-
-    // Outside studio hours
-    if (hourNum < 8 || hourNum > 18) return true;
-
-    // Overlapping booked hours (08:30-10:00 & 13:30-14:30)
-    if (hourNum === 8 || hourNum === 9 || hourNum === 13 || hourNum === 14) return true;
-
-    return false;
-  };
-
-  const currentConflict = isTimeConflict(selectedHour, selectedMinute);
   const formattedTime = `${selectedHour}:${selectedMinute} WIB`;
 
   return (
@@ -145,18 +153,31 @@ export function TimePickerControl({
             className={cn(
               "relative flex items-center justify-between h-10 w-full px-3.5 rounded-xl border border-border bg-card cursor-pointer select-none transition-all shadow-2xs hover:border-primary/50 text-foreground font-normal",
               isOpen && "border-primary ring-2 ring-primary/20",
+              isCurrentConflict &&
+                "border-destructive text-destructive ring-1 ring-destructive/40 bg-destructive/5 hover:border-destructive/60",
             )}
           >
-            <Clock className="size-4 text-muted-foreground shrink-0" />
+            <Clock
+              className={cn(
+                "size-4 shrink-0",
+                isCurrentConflict ? "text-destructive" : "text-muted-foreground",
+              )}
+            />
             <span
               className={cn(
                 "font-mono text-xs font-semibold tracking-wider",
-                hasSelected ? "text-foreground" : "text-muted-foreground",
+                isCurrentConflict && "text-destructive line-through",
+                !isCurrentConflict && hasSelected && "text-foreground",
+                !hasSelected && "text-muted-foreground",
               )}
             >
               {hasSelected ? formattedTime : "-- : --"}
             </span>
-            <Clock className="size-4 text-muted-foreground shrink-0" />
+            {isCurrentConflict ? (
+              <X className="size-4 text-destructive shrink-0" />
+            ) : (
+              <Clock className="size-4 text-muted-foreground shrink-0" />
+            )}
           </Button>
 
           {/* Floating 2-Column 24-Hour Time Picker (ONLY opens when clicked!) */}
@@ -185,9 +206,20 @@ export function TimePickerControl({
                     {labels.hour}
                   </span>
                   <div className="flex flex-col gap-1 max-h-48 overflow-y-auto py-1 pr-1">
-                    {HOURS_24.map((hr) => {
+                    {availableHours.map((hr) => {
                       const isSelected = selectedHour === hr;
-                      const isBlocked = isHourConflict(hr);
+                      const isHourFullyBooked = MINUTES.every((m) => {
+                        const isWithinHours = isMinuteWithinOperatingHours(
+                          hr,
+                          m,
+                          operatingHoursStart,
+                          operatingHoursEnd,
+                        );
+                        return (
+                          !isWithinHours ||
+                          checkSlotConflict(`${hr}:${m}`, durationMinutes, occupiedSlots)
+                        );
+                      });
 
                       return (
                         <Button
@@ -195,21 +227,47 @@ export function TimePickerControl({
                           type="button"
                           variant={isSelected ? "default" : "ghost"}
                           size="sm"
+                          disabled={isHourFullyBooked}
+                          title={isHourFullyBooked ? labels.bookedBadge : undefined}
                           onClick={() => {
                             setSelectedHour(hr);
                             setHasSelected(true);
+                            let nextMinute = selectedMinute;
+                            if (
+                              !isMinuteWithinOperatingHours(
+                                hr,
+                                selectedMinute,
+                                operatingHoursStart,
+                                operatingHoursEnd,
+                              )
+                            ) {
+                              const validMin =
+                                MINUTES.find((m) =>
+                                  isMinuteWithinOperatingHours(
+                                    hr,
+                                    m,
+                                    operatingHoursStart,
+                                    operatingHoursEnd,
+                                  ),
+                                ) || "00";
+                              nextMinute = validMin;
+                              setSelectedMinute(validMin);
+                            }
+                            onChange?.(`${hr}:${nextMinute}`);
                           }}
                           className={cn(
                             "h-8 w-full font-mono text-xs justify-center transition-colors",
-                            isSelected &&
+                            isHourFullyBooked &&
+                              "opacity-40 line-through cursor-not-allowed text-destructive/80 hover:bg-transparent",
+                            !isHourFullyBooked &&
+                              isSelected &&
                               "bg-primary text-primary-foreground font-bold shadow-xs hover:bg-primary/90",
-                            !isSelected && !isBlocked && "hover:bg-secondary text-foreground",
-                            isBlocked &&
+                            !isHourFullyBooked &&
                               !isSelected &&
-                              "line-through text-muted-foreground/40 hover:bg-muted/30 opacity-60",
+                              "hover:bg-secondary text-foreground",
                           )}
                         >
-                          {hr}
+                          <span>{hr}</span>
                         </Button>
                       );
                     })}
@@ -224,6 +282,18 @@ export function TimePickerControl({
                   <div className="flex flex-col gap-1 max-h-48 overflow-y-auto py-1 pr-0.5">
                     {MINUTES.map((min) => {
                       const isSelected = selectedMinute === min;
+                      const isWithinHours = isMinuteWithinOperatingHours(
+                        selectedHour,
+                        min,
+                        operatingHoursStart,
+                        operatingHoursEnd,
+                      );
+                      const isMinuteBooked = checkSlotConflict(
+                        `${selectedHour}:${min}`,
+                        durationMinutes,
+                        occupiedSlots,
+                      );
+                      const isMinuteDisabled = !isWithinHours || isMinuteBooked;
 
                       return (
                         <Button
@@ -231,18 +301,26 @@ export function TimePickerControl({
                           type="button"
                           variant={isSelected ? "default" : "ghost"}
                           size="sm"
+                          disabled={isMinuteDisabled}
+                          title={isMinuteBooked ? labels.bookedBadge : undefined}
                           onClick={() => {
                             setSelectedMinute(min);
                             setHasSelected(true);
+                            onChange?.(`${selectedHour}:${min}`);
                           }}
                           className={cn(
                             "h-8 w-full font-mono text-xs justify-center transition-colors",
-                            isSelected &&
+                            isMinuteDisabled &&
+                              "opacity-40 line-through cursor-not-allowed text-destructive/80 hover:bg-transparent",
+                            !isMinuteDisabled &&
+                              isSelected &&
                               "bg-primary text-primary-foreground font-bold shadow-xs hover:bg-primary/90",
-                            !isSelected && "hover:bg-secondary text-foreground",
+                            !isMinuteDisabled &&
+                              !isSelected &&
+                              "hover:bg-secondary text-foreground",
                           )}
                         >
-                          {min}
+                          <span>{min}</span>
                         </Button>
                       );
                     })}
@@ -279,23 +357,20 @@ export function TimePickerControl({
             </p>
           </div>
 
-          {/* Status Confirmation Box */}
+          {/* Status Confirmation / Conflict Box */}
           {hasSelected &&
-            (currentConflict ? (
+            (isCurrentConflict ? (
               <div className="rounded-xl border border-destructive/30 bg-destructive/10 p-3.5 flex flex-col gap-2 animate-in fade-in">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2 text-destructive">
-                    <Lock className="size-4 shrink-0" />
+                    <X className="size-4 shrink-0" />
                     <span className="text-xs font-bold font-serif">{labels.statusConflict}</span>
                   </div>
-                  <Badge
-                    variant="outline"
-                    className="text-[10px] border-destructive/40 text-destructive"
-                  >
+                  <Badge variant="destructive" className="text-[10px] font-semibold">
                     {labels.bookedBadge}
                   </Badge>
                 </div>
-                <p className="text-[11px] leading-relaxed text-destructive/80">
+                <p className="text-[11px] leading-relaxed text-destructive font-medium">
                   {labels.conflictDetail}
                 </p>
               </div>
@@ -316,7 +391,9 @@ export function TimePickerControl({
                 </p>
                 <div className="pt-2 border-t border-emerald-500/20 flex items-center gap-1.5 text-[10px] text-emerald-700 dark:text-emerald-400">
                   <Sparkles className="size-3 shrink-0" />
-                  <span>{labels.durationEst}</span>
+                  <span>
+                    {`${formattedTime} – ${formattedEndTime} (${durationMinutes} ${labels.minute})`}
+                  </span>
                 </div>
               </div>
             ))}

@@ -8,24 +8,45 @@ interface WhatsAppDispatchButtonProps {
   bookingCode: string;
   clientName: string;
   grandTotal: number;
+  dpAmount?: number;
+  adminPhone?: string;
+  paymentStatus?: string;
 }
 
 export function WhatsAppDispatchButton({
   bookingCode,
   clientName,
   grandTotal,
+  dpAmount,
+  adminPhone,
+  paymentStatus,
 }: WhatsAppDispatchButtonProps) {
   const t = useTranslations("invoice");
 
   const formattedTotal = new Intl.NumberFormat("id-ID").format(grandTotal);
-  const message = t("whatsAppTemplate", {
-    code: bookingCode,
-    name: clientName,
-    total: formattedTotal,
-  });
+  const formattedDp = dpAmount ? new Intl.NumberFormat("id-ID").format(dpAmount) : "";
+
+  const isUnpaid = paymentStatus === "UNPAID" || !paymentStatus;
+
+  const message =
+    isUnpaid && formattedDp
+      ? t("whatsAppDpTemplate", {
+          code: bookingCode,
+          name: clientName,
+          dp: formattedDp,
+        })
+      : t("whatsAppTemplate", {
+          code: bookingCode,
+          name: clientName,
+          total: formattedTotal,
+        });
 
   const handleDispatch = () => {
-    const waUrl = `https://wa.me/6281234567890?text=${encodeURIComponent(message)}`;
+    let cleanPhone = (adminPhone || "6281234567890").replace(/\D/g, "");
+    if (cleanPhone.startsWith("0")) {
+      cleanPhone = `62${cleanPhone.slice(1)}`;
+    }
+    const waUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(message)}`;
     window.open(waUrl, "_blank", "noopener,noreferrer");
   };
 

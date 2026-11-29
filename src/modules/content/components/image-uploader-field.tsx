@@ -195,7 +195,7 @@ export function ImageUploaderField({
         <div className="pt-2 border-t border-border/50">
           <Input
             className="h-8 text-xs font-mono"
-            value={value}
+            value={value ?? ""}
             onChange={(e) => onChange(e.target.value)}
           />
         </div>

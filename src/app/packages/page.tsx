@@ -7,6 +7,7 @@ import {
   type PackagesBookingFlowLabels,
   type PackageTierItem,
 } from "@/modules/reservations/components/packages-booking-flow";
+import { ReservationRepository } from "@/modules/reservations/repositories/reservation.repository";
 import { GeneralSettingsRepository } from "@/modules/settings/repositories/general-settings.repository";
 import { GetGeneralSettingsUseCase } from "@/modules/settings/use-cases/get-general-settings.use-case";
 
@@ -29,6 +30,11 @@ export default async function PackagesBookingPage() {
   const getSettingsUseCase = new GetGeneralSettingsUseCase(settingsRepository);
   const generalSettings = await getSettingsUseCase.execute();
   const globalDpPercent = generalSettings.orders.downPaymentPercent;
+
+  const reservationRepo = new ReservationRepository();
+  const defaultDate = new Date();
+  defaultDate.setDate(defaultDate.getDate() + 1);
+  const initialOccupiedSessions = await reservationRepo.findConfirmedSessions(null, defaultDate);
 
   const formatPrice = (val: number) => {
     return new Intl.NumberFormat("id-ID", {
@@ -63,6 +69,7 @@ export default async function PackagesBookingPage() {
           price: formatPrice(pkg.basePrice),
           dpPrice: formatPrice(dpAmount),
           duration: `${pkg.durationMinutes} Minutes`,
+          durationMinutes: pkg.durationMinutes,
           scope: `${pkg.editQuota} Edited Photos • Studio Session`,
           feats:
             card.customFeatures && card.customFeatures.length > 0
@@ -91,6 +98,7 @@ export default async function PackagesBookingPage() {
         price: formatPrice(pkg.basePrice),
         dpPrice: formatPrice(dpAmount),
         duration: `${pkg.durationMinutes} Minutes`,
+        durationMinutes: pkg.durationMinutes,
         scope: `${pkg.editQuota} Edited Photos • Studio Session`,
         feats: [tPkgSummary("pkg1Feat1"), tPkgSummary("pkg1Feat2"), tPkgSummary("pkg1Feat3")],
         iconType,
@@ -107,6 +115,7 @@ export default async function PackagesBookingPage() {
         price: tPkgSummary("pkg1Price"),
         dpPrice: "IDR 225,000",
         duration: tPkgSummary("pkg1Duration"),
+        durationMinutes: 60,
         scope: tPkgSummary("pkg1Scope"),
         feats: [tPkgSummary("pkg1Feat1"), tPkgSummary("pkg1Feat2"), tPkgSummary("pkg1Feat3")],
         iconType: "single",
@@ -117,6 +126,7 @@ export default async function PackagesBookingPage() {
         price: tPkgSummary("pkg2Price"),
         dpPrice: "IDR 325,000",
         duration: tPkgSummary("pkg2Duration"),
+        durationMinutes: 90,
         scope: tPkgSummary("pkg2Scope"),
         feats: [tPkgSummary("pkg2Feat1"), tPkgSummary("pkg2Feat2"), tPkgSummary("pkg2Feat3")],
         iconType: "sparkles",
@@ -127,6 +137,7 @@ export default async function PackagesBookingPage() {
         price: tPkgSummary("pkg3Price"),
         dpPrice: "IDR 425,000",
         duration: tPkgSummary("pkg3Duration"),
+        durationMinutes: 60,
         scope: tPkgSummary("pkg3Scope"),
         feats: [tPkgSummary("pkg3Feat1"), tPkgSummary("pkg3Feat2"), tPkgSummary("pkg3Feat3")],
         iconType: "group",
@@ -137,6 +148,7 @@ export default async function PackagesBookingPage() {
         price: tPkgSummary("pkg4Price"),
         dpPrice: "IDR 625,000",
         duration: tPkgSummary("pkg4Duration"),
+        durationMinutes: 120,
         scope: tPkgSummary("pkg4Scope"),
         feats: [tPkgSummary("pkg4Feat1"), tPkgSummary("pkg4Feat2"), tPkgSummary("pkg4Feat3")],
         iconType: "group",
@@ -159,7 +171,10 @@ export default async function PackagesBookingPage() {
     daySu: tPkg("daySu"),
     selectedDateTitle: tPkg("selectedDateTitle"),
     selectedDateSubtitle: tPkg("selectedDateSubtitle"),
-    operatingHoursBadge: tPkg("operatingHoursBadge"),
+    operatingHoursBadge: tPkg("operatingHoursBadge", {
+      start: generalSettings.orders.operatingHoursStart,
+      end: generalSettings.orders.operatingHoursEnd,
+    }),
     timePickerTitle: tPkg("timePickerTitle"),
     timePickerSubtitle: tPkg("timePickerSubtitle"),
     bookedSlotsTitle: tPkg("bookedSlotsTitle"),
@@ -224,6 +239,16 @@ export default async function PackagesBookingPage() {
       preliminaryInvoiceDesc: tPkg("preliminaryInvoiceDesc"),
       downloadInvoiceCta: tPkg("downloadInvoiceCta"),
       finishCta: tPkg("finishCta"),
+      trackOrderCta: tPkg("trackOrderCta"),
+      confirmWhatsappCta: tPkg("confirmWhatsappCta"),
+      confirmWhatsappTemplate: tPkg.raw("confirmWhatsappTemplate") as string,
+    },
+    termsDialogLabels: {
+      title: tPkg("termsDialogTitle"),
+      subtitle: tPkg("termsDialogSubtitle"),
+      checkboxLabel: tPkg("termsCheckboxLabel"),
+      cancelCta: tPkg("termsCancelCta"),
+      confirmCta: tPkg("termsConfirmCta"),
     },
   };
 
@@ -244,7 +269,12 @@ export default async function PackagesBookingPage() {
         </div>
 
         {/* Interactive Step-by-Step Flow and Sidebar */}
-        <PackagesBookingFlow packages={packageTiers} labels={flowLabels} />
+        <PackagesBookingFlow
+          packages={packageTiers}
+          labels={flowLabels}
+          generalSettings={generalSettings}
+          initialOccupiedSlots={initialOccupiedSessions}
+        />
       </main>
     </div>
   );

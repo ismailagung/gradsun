@@ -62,6 +62,8 @@ describe("CreateReservationUseCase (TDD)", () => {
     findConfirmedSessions: vi.fn().mockResolvedValue([]),
     findBlackoutDates: vi.fn().mockResolvedValue([]),
     findByCode: vi.fn().mockResolvedValue(null),
+    findByCodeOrPhone: vi.fn().mockResolvedValue(null),
+    findByCodeAndEmail: vi.fn().mockResolvedValue(null),
     create: vi.fn().mockImplementation(async (data) => ({
       ...mockCreatedReservation,
       ...data,
@@ -115,6 +117,19 @@ describe("CreateReservationUseCase (TDD)", () => {
     expect(createdData.endTime).toBe("10:45");
   });
 
+  it("forwards clientEmail to repository when provided during booking", async () => {
+    const repository = createMockRepo();
+    const useCase = new CreateReservationUseCase(repository);
+
+    await useCase.execute({
+      ...validInput,
+      clientEmail: "jane.doe@example.com",
+    });
+
+    const createdData = vi.mocked(repository.create).mock.calls[0]?.[0] as CreateReservationData;
+    expect(createdData.clientEmail).toBe("jane.doe@example.com");
+  });
+
   it("generates booking code using dynamic prefix from general settings repository", async () => {
     const repository = createMockRepo();
     const mockSettingsRepo: IGeneralSettingsRepository = {
@@ -140,6 +155,20 @@ describe("CreateReservationUseCase (TDD)", () => {
     await expect(useCase.execute(validInput)).rejects.toThrow(
       /Requested time slot is unavailable/i,
     );
+    expect(repository.create).not.toHaveBeenCalled();
+  });
+
+  it("rejects booking when the requested slot is outside operating hours (Option B)", async () => {
+    const repository = createMockRepo();
+    const useCase = new CreateReservationUseCase(repository);
+
+    // 18:00 is closing time, so under Option B 18:00 is unavailable
+    await expect(
+      useCase.execute({
+        ...validInput,
+        startTime: "18:00",
+      }),
+    ).rejects.toThrow(/Requested time slot is unavailable/i);
     expect(repository.create).not.toHaveBeenCalled();
   });
 
@@ -169,5 +198,21 @@ describe("CreateReservationUseCase (TDD)", () => {
       /Selected package is invalid or inactive/i,
     );
     expect(repository.create).not.toHaveBeenCalled();
+  });
+
+  it("automatically prepends @ to instagram handle if not provided by client", async () => {
+    const repository = createMockRepo();
+    const useCase = new CreateReservationUseCase(repository);
+
+    await useCase.execute({
+      ...validInput,
+      instagramHandle: "adindaprm",
+    });
+
+    expect(repository.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        instagramHandle: "@adindaprm",
+      }),
+    );
   });
 });

@@ -110,6 +110,8 @@ describe("GetAdminDashboardUseCase (TDD)", () => {
     return {
       findAll: async () => reservations,
       findByCode: async () => null,
+      findByCodeOrPhone: async () => null,
+      findByCodeAndEmail: async () => null,
       findPackageById: async () => null,
       findConfirmedSessions: async () => [],
       findBlackoutDates: async () => [],
@@ -186,14 +188,14 @@ describe("GetAdminDashboardUseCase (TDD)", () => {
     expect(result.recentRequests[0]?.clientName).toBe("Farah Nabilah");
   });
 
-  it("provides fallback default data when repository returns empty array", async () => {
+  it("returns zero revenue and empty lists when repository returns empty array", async () => {
     const emptyRepo = createMockRepo([]);
     const useCase = new GetAdminDashboardUseCase(emptyRepo);
     const result = await useCase.execute();
 
-    expect(result.revenue.totalRevenue).toBeGreaterThan(0);
-    expect(result.bookingStatus.total).toBeGreaterThan(0);
-    expect(result.upcomingShoots.length).toBeGreaterThan(0);
-    expect(result.recentRequests.length).toBeGreaterThan(0);
+    expect(result.revenue.totalRevenue).toBe(0);
+    expect(result.bookingStatus.total).toBe(0);
+    expect(result.upcomingShoots.length).toBe(0);
+    expect(result.recentRequests.length).toBe(0);
   });
 });

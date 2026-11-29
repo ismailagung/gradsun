@@ -2,28 +2,38 @@
 
 import { cn } from "cn";
 import {
+  AlertCircle,
   Calendar as CalendarIcon,
   Check,
-  ChevronLeft,
-  ChevronRight,
   Clock,
   FileText,
   GraduationCap,
+  Loader2,
   MapPin,
   Sparkles,
   User,
   Users,
 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Badge } from "@/common/components/ui/badge";
 import { Button } from "@/common/components/ui/button";
+import { Calendar } from "@/common/components/ui/calendar";
 import { Card, CardContent } from "@/common/components/ui/card";
 import { Input } from "@/common/components/ui/input";
+import { createReservationAction } from "@/modules/reservations/actions/create-reservation.action";
+import { getOccupiedSlotsAction } from "@/modules/reservations/actions/get-occupied-slots.action";
 import { BookingConfirmationDialog } from "@/modules/reservations/components/booking-confirmation-dialog";
+import {
+  BookingTermsDialog,
+  type BookingTermsDialogLabels,
+} from "@/modules/reservations/components/booking-terms-dialog";
 import {
   TimePickerControl,
   type TimePickerControlLabels,
 } from "@/modules/reservations/components/time-picker-control";
+import { isMinuteWithinOperatingHours } from "@/modules/reservations/services/slot-calculator.service";
+import type { GeneralSettings } from "@/modules/settings/schemas/general-settings.schema";
 
 export interface PackageTierItem {
   id: string;
@@ -31,6 +41,7 @@ export interface PackageTierItem {
   price: string;
   dpPrice: string;
   duration: string;
+  durationMinutes: number;
   scope: string;
   feats: string[];
   iconType: "single" | "sparkles" | "group";
@@ -102,16 +113,63 @@ export interface PackagesBookingFlowLabels {
     preliminaryInvoiceDesc: string;
     downloadInvoiceCta: string;
     finishCta: string;
+    trackOrderCta?: string;
+    confirmWhatsappCta?: string;
+    confirmWhatsappTemplate?: string;
   };
+  termsDialogLabels?: BookingTermsDialogLabels;
 }
 
 interface PackagesBookingFlowProps {
   packages: PackageTierItem[];
   labels: PackagesBookingFlowLabels;
+  generalSettings?: GeneralSettings;
+  initialOccupiedSlots?: { startTime: string; endTime: string; status?: string }[];
 }
 
-export function PackagesBookingFlow({ packages, labels }: PackagesBookingFlowProps) {
+function parseTimeToMinutes(timeStr: string): number {
+  const [h = "0", m = "0"] = timeStr.split(":");
+  return Number.parseInt(h, 10) * 60 + Number.parseInt(m, 10);
+}
+
+function checkTimeConflict(
+  proposedStart: string,
+  durationMinutes: number,
+  slots: { startTime: string; endTime: string }[],
+): boolean {
+  if (!slots || slots.length === 0) return false;
+  const startMin = parseTimeToMinutes(proposedStart);
+  const endMin = startMin + durationMinutes;
+
+  return slots.some((slot) => {
+    const sStart = parseTimeToMinutes(slot.startTime);
+    const sEnd = parseTimeToMinutes(slot.endTime);
+    return Math.max(startMin, sStart) < Math.min(endMin, sEnd);
+  });
+}
+
+export function PackagesBookingFlow({
+  packages,
+  labels,
+  generalSettings,
+  initialOccupiedSlots = [],
+}: PackagesBookingFlowProps) {
+  const tPage = useTranslations("packagesPage");
   const [selectedPkgId, setSelectedPkgId] = useState<string>(packages[0]?.id || "pkg-single-1");
+  const [selectedTime, setSelectedTime] = useState<string>("16:30");
+  const [selectedDate, setSelectedDate] = useState<Date>(() => {
+    const d = new Date();
+    d.setDate(d.getDate() + 1);
+    return d;
+  });
+  const [occupiedSlots, setOccupiedSlots] =
+    useState<
+      {
+        startTime: string;
+        endTime: string;
+        status?: string;
+      }[]
+    >(initialOccupiedSlots);
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
   const [instagram, setInstagram] = useState("");
@@ -119,9 +177,101 @@ export function PackagesBookingFlow({ packages, labels }: PackagesBookingFlowPro
   const [location, setLocation] = useState("");
   const [notes, setNotes] = useState("");
 
+  const formatLocalDate = (d: Date) => {
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+  };
+  const selectedDateStr = formatLocalDate(selectedDate);
+
+  const selectedDateFormatted = selectedDate.toLocaleDateString("id-ID", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [isTermsDialogOpen, setIsTermsDialogOpen] = useState(false);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [confirmedBookingCode, setConfirmedBookingCode] = useState<string>("");
+
   const selectedPackage = packages.find((p) => p.id === selectedPkgId) || packages[0];
+  const [selectedHourPart = "08", selectedMinutePart = "00"] = selectedTime.split(":");
+  const isTimeConflicted =
+    !isMinuteWithinOperatingHours(
+      selectedHourPart,
+      selectedMinutePart,
+      generalSettings?.orders.operatingHoursStart,
+      generalSettings?.orders.operatingHoursEnd,
+    ) || checkTimeConflict(selectedTime, selectedPackage?.durationMinutes || 60, occupiedSlots);
 
   const hasAnyClientInfo = Boolean(fullName || phone || instagram || email || location || notes);
+
+  const handleDateChange = async (d: Date) => {
+    setSelectedDate(d);
+    const dateStr = formatLocalDate(d);
+    try {
+      const res = await getOccupiedSlotsAction({ date: dateStr });
+      if (res?.data) {
+        setOccupiedSlots(res.data);
+      }
+    } catch {
+      // fallback
+    }
+  };
+
+  const handleOpenTermsModal = () => {
+    if (!fullName.trim() || !phone.trim() || !email.trim()) {
+      setSubmitError(tPage("errClientRequired"));
+      return;
+    }
+    if (isTimeConflicted) {
+      setSubmitError(labels.timePickerLabels.conflictDetail);
+      return;
+    }
+    setSubmitError(null);
+    setIsTermsDialogOpen(true);
+  };
+
+  const handleConfirmBookingWithTerms = async () => {
+    setIsSubmitting(true);
+    setSubmitError(null);
+
+    try {
+      const formatInstagramHandle = (raw: string) => {
+        const trimmed = raw.trim();
+        if (!trimmed) return null;
+        return trimmed.startsWith("@") ? trimmed : `@${trimmed}`;
+      };
+
+      const result = await createReservationAction({
+        packageId: selectedPackage?.id || packages[0]?.id || "pkg-single-1",
+        sessionDate: selectedDateStr,
+        startTime: selectedTime,
+        clientName: fullName.trim(),
+        clientPhone: phone.trim(),
+        clientEmail: email.trim() || undefined,
+        instagramHandle: formatInstagramHandle(instagram),
+        campusName: location.trim() || null,
+        addons: [],
+      });
+
+      if (result?.data?.code) {
+        setConfirmedBookingCode(result.data.code);
+        setIsTermsDialogOpen(false);
+        setIsDialogOpen(true);
+      } else {
+        setSubmitError(result?.serverError || tPage("errBookingFailed"));
+      }
+    } catch {
+      setSubmitError(tPage("errBookingFailed"));
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
   const confirmationDialogLabels = {
     bookNowCta: labels.dialogLabels.bookNowCta,
@@ -137,10 +287,13 @@ export function PackagesBookingFlow({ packages, labels }: PackagesBookingFlowPro
     preliminaryInvoiceDesc: labels.dialogLabels.preliminaryInvoiceDesc,
     downloadInvoiceCta: labels.dialogLabels.downloadInvoiceCta,
     finishCta: labels.dialogLabels.finishCta,
+    trackOrderCta: labels.dialogLabels.trackOrderCta,
+    confirmWhatsappCta: labels.dialogLabels.confirmWhatsappCta,
+    confirmWhatsappTemplate: labels.dialogLabels.confirmWhatsappTemplate,
     packageName: selectedPackage?.title || "",
     packagePrice: selectedPackage?.price || "",
     dpPrice: selectedPackage?.dpPrice || "",
-    scheduleText: labels.summarySlotBadge,
+    scheduleText: `${selectedDateFormatted} • ${selectedTime} WIB`,
     clientName: fullName.trim() || "-",
     clientContact: `${phone.trim() || "-"} • ${email.trim() || "-"}`,
     clientLocation: location.trim() || "-",
@@ -251,143 +404,29 @@ export function PackagesBookingFlow({ packages, labels }: PackagesBookingFlowPro
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 bg-card border border-border rounded-2xl p-6 shadow-xs">
             {/* Left (5 cols): Interactive Calendar Month & Year */}
-            <div className="lg:col-span-5 flex flex-col gap-4">
-              <div className="flex items-center justify-between pb-2 border-b border-border/60">
-                <div className="flex items-center gap-2">
-                  <CalendarIcon className="size-4 text-primary" />
-                  <span className="font-serif font-bold text-sm text-foreground">
-                    {labels.monthYearSelector}
-                  </span>
-                </div>
-                <div className="flex items-center gap-1">
-                  <Button variant="ghost" size="icon" className="size-7 rounded-lg">
-                    <ChevronLeft className="size-4" />
-                  </Button>
-                  <Button variant="ghost" size="icon" className="size-7 rounded-lg">
-                    <ChevronRight className="size-4" />
-                  </Button>
-                </div>
+            <div className="lg:col-span-5 flex flex-col gap-3">
+              <div className="flex items-center gap-2 pb-2 border-b border-border/60">
+                <CalendarIcon className="size-4 text-primary" />
+                <span className="font-serif font-bold text-sm text-foreground">
+                  {labels.step2Title}
+                </span>
               </div>
-
-              {/* Day of Week Headers */}
-              <div className="grid grid-cols-7 gap-1 text-center text-xs">
-                <span className="font-semibold text-muted-foreground py-1">{labels.dayMo}</span>
-                <span className="font-semibold text-muted-foreground py-1">{labels.dayTu}</span>
-                <span className="font-semibold text-muted-foreground py-1">{labels.dayWe}</span>
-                <span className="font-semibold text-muted-foreground py-1">{labels.dayTh}</span>
-                <span className="font-semibold text-muted-foreground py-1">{labels.dayFr}</span>
-                <span className="font-semibold text-primary py-1">{labels.daySa}</span>
-                <span className="font-semibold text-primary py-1">{labels.daySu}</span>
-
-                {/* Week 1 */}
-                <span className="py-2 text-[11px] text-muted-foreground/30">{"28"}</span>
-                <span className="py-2 text-[11px] text-muted-foreground/30">{"29"}</span>
-                <span className="py-2 text-[11px] text-muted-foreground/30">{"30"}</span>
-                <span className="py-2 text-[11px] rounded-lg hover:bg-secondary cursor-pointer">
-                  {"1"}
-                </span>
-                <span className="py-2 text-[11px] rounded-lg hover:bg-secondary cursor-pointer">
-                  {"2"}
-                </span>
-                <span className="py-2 text-[11px] rounded-lg hover:bg-secondary cursor-pointer">
-                  {"3"}
-                </span>
-                <span className="py-2 text-[11px] rounded-lg hover:bg-secondary cursor-pointer">
-                  {"4"}
-                </span>
-
-                {/* Week 2 */}
-                <span className="py-2 text-[11px] rounded-lg hover:bg-secondary cursor-pointer">
-                  {"5"}
-                </span>
-                <span className="py-2 text-[11px] rounded-lg hover:bg-secondary cursor-pointer">
-                  {"6"}
-                </span>
-                <span className="py-2 text-[11px] rounded-lg hover:bg-secondary cursor-pointer">
-                  {"7"}
-                </span>
-                <span className="py-2 text-[11px] rounded-lg hover:bg-secondary cursor-pointer">
-                  {"8"}
-                </span>
-                <span className="py-2 text-[11px] rounded-lg hover:bg-secondary cursor-pointer">
-                  {"9"}
-                </span>
-                <span className="py-2 text-[11px] rounded-lg hover:bg-secondary cursor-pointer relative">
-                  {"10"}
-                  <span className="absolute bottom-0.5 left-1/2 -translate-x-1/2 size-1 rounded-full bg-primary/60" />
-                </span>
-                <span className="py-2 text-[11px] rounded-lg hover:bg-secondary cursor-pointer">
-                  {"11"}
-                </span>
-
-                {/* Week 3 */}
-                <span className="py-2 text-[11px] rounded-lg hover:bg-secondary cursor-pointer">
-                  {"12"}
-                </span>
-                <span className="py-2 text-[11px] rounded-lg hover:bg-secondary cursor-pointer">
-                  {"13"}
-                </span>
-                <span className="py-2 text-[11px] rounded-lg hover:bg-secondary cursor-pointer">
-                  {"14"}
-                </span>
-                <span className="py-2 text-[11px] rounded-lg hover:bg-secondary cursor-pointer">
-                  {"15"}
-                </span>
-                <span className="py-2 text-[11px] rounded-lg hover:bg-secondary cursor-pointer">
-                  {"16"}
-                </span>
-                {/* Selected Day: 17 May */}
-                <span className="py-2 text-[11px] font-bold rounded-lg bg-primary text-primary-foreground shadow-xs cursor-pointer">
-                  {"17"}
-                </span>
-                <span className="py-2 text-[11px] rounded-lg hover:bg-secondary cursor-pointer">
-                  {"18"}
-                </span>
-
-                {/* Week 4 */}
-                <span className="py-2 text-[11px] rounded-lg hover:bg-secondary cursor-pointer">
-                  {"19"}
-                </span>
-                <span className="py-2 text-[11px] rounded-lg hover:bg-secondary cursor-pointer">
-                  {"20"}
-                </span>
-                <span className="py-2 text-[11px] rounded-lg hover:bg-secondary cursor-pointer">
-                  {"21"}
-                </span>
-                <span className="py-2 text-[11px] rounded-lg hover:bg-secondary cursor-pointer">
-                  {"22"}
-                </span>
-                <span className="py-2 text-[11px] rounded-lg hover:bg-secondary cursor-pointer">
-                  {"23"}
-                </span>
-                <span className="py-2 text-[11px] rounded-lg hover:bg-secondary cursor-pointer relative">
-                  {"24"}
-                  <span className="absolute bottom-0.5 left-1/2 -translate-x-1/2 size-1 rounded-full bg-primary/60" />
-                </span>
-                <span className="py-2 text-[11px] rounded-lg hover:bg-secondary cursor-pointer">
-                  {"25"}
-                </span>
-
-                {/* Week 5 */}
-                <span className="py-2 text-[11px] rounded-lg hover:bg-secondary cursor-pointer">
-                  {"26"}
-                </span>
-                <span className="py-2 text-[11px] rounded-lg hover:bg-secondary cursor-pointer">
-                  {"27"}
-                </span>
-                <span className="py-2 text-[11px] rounded-lg hover:bg-secondary cursor-pointer">
-                  {"28"}
-                </span>
-                <span className="py-2 text-[11px] rounded-lg hover:bg-secondary cursor-pointer">
-                  {"29"}
-                </span>
-                <span className="py-2 text-[11px] rounded-lg hover:bg-secondary cursor-pointer">
-                  {"30"}
-                </span>
-                <span className="py-2 text-[11px] rounded-lg hover:bg-secondary cursor-pointer">
-                  {"31"}
-                </span>
-                <span className="py-2 text-[11px] text-muted-foreground/30">{"1"}</span>
+              <div className="flex justify-center bg-card rounded-xl border border-border p-2 shadow-xs">
+                <Calendar
+                  mode="single"
+                  selected={selectedDate}
+                  onSelect={(d) => {
+                    if (d) {
+                      handleDateChange(d);
+                    }
+                  }}
+                  disabled={(d) => {
+                    const today = new Date();
+                    today.setHours(0, 0, 0, 0);
+                    return d < today;
+                  }}
+                  className="w-full flex justify-center"
+                />
               </div>
             </div>
 
@@ -397,7 +436,7 @@ export function PackagesBookingFlow({ packages, labels }: PackagesBookingFlowPro
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-border/60">
                 <div className="flex flex-col">
                   <span className="font-serif font-bold text-sm text-foreground">
-                    {labels.selectedDateTitle}
+                    {selectedDateFormatted}
                   </span>
                   <span className="text-xs text-primary font-medium">
                     {labels.selectedDateSubtitle}
@@ -428,63 +467,12 @@ export function PackagesBookingFlow({ packages, labels }: PackagesBookingFlowPro
                   initialMinute="30"
                   initialHasSelected={false}
                   labels={labels.timePickerLabels}
+                  onChange={(time) => setSelectedTime(time)}
+                  operatingHoursStart={generalSettings?.orders.operatingHoursStart}
+                  operatingHoursEnd={generalSettings?.orders.operatingHoursEnd}
+                  occupiedSlots={occupiedSlots}
+                  durationMinutes={selectedPackage?.durationMinutes || 60}
                 />
-              </div>
-
-              {/* Section B: Booked Sessions on This Date */}
-              <div className="flex flex-col gap-2.5 pt-3 border-t border-border/60">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-1.5 text-muted-foreground">
-                    <Clock className="size-3.5 text-primary" />
-                    <span className="text-xs font-semibold uppercase tracking-wider font-serif text-foreground">
-                      {labels.bookedSlotsTitle}
-                    </span>
-                  </div>
-                  <span className="text-[11px] text-muted-foreground font-medium">
-                    {labels.bookedSlotsCount}
-                  </span>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {/* Booked Client 1 */}
-                  <div className="p-3 rounded-xl border border-border/80 bg-secondary/30 flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="size-8 rounded-full bg-secondary flex items-center justify-center shrink-0 text-muted-foreground">
-                        <User className="size-4" />
-                      </div>
-                      <div className="flex flex-col min-w-0">
-                        <span className="text-xs font-semibold text-foreground truncate">
-                          {labels.bookedClient1Name}
-                        </span>
-                        <span className="text-[11px] font-mono text-muted-foreground">
-                          {labels.bookedClient1Time}
-                        </span>
-                      </div>
-                    </div>
-                    <Badge variant="outline" className="text-[10px] shrink-0 border-border bg-card">
-                      {labels.bookedBadge}
-                    </Badge>
-                  </div>
-
-                  {/* Booked Client 2 */}
-                  <div className="p-3 rounded-xl border border-border/80 bg-secondary/30 flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="size-8 rounded-full bg-secondary flex items-center justify-center shrink-0 text-muted-foreground">
-                        <User className="size-4" />
-                      </div>
-                      <div className="flex flex-col min-w-0">
-                        <span className="text-xs font-semibold text-foreground truncate">
-                          {labels.bookedClient2Name}
-                        </span>
-                        <span className="text-[11px] font-mono text-muted-foreground">
-                          {labels.bookedClient2Time}
-                        </span>
-                      </div>
-                    </div>
-                    <Badge variant="outline" className="text-[10px] shrink-0 border-border bg-card">
-                      {labels.bookedBadge}
-                    </Badge>
-                  </div>
-                </div>
               </div>
             </div>
           </div>
@@ -686,7 +674,11 @@ export function PackagesBookingFlow({ packages, labels }: PackagesBookingFlowPro
                 <div className="flex justify-between items-start gap-2">
                   <span className="text-muted-foreground shrink-0">{labels.summaryIgLabel}</span>
                   <span className="font-medium text-foreground text-right truncate">
-                    {instagram || "-"}
+                    {instagram
+                      ? instagram.trim().startsWith("@")
+                        ? instagram.trim()
+                        : `@${instagram.trim()}`
+                      : "-"}
                   </span>
                 </div>
                 <div className="flex justify-between items-start gap-2">
@@ -715,8 +707,60 @@ export function PackagesBookingFlow({ packages, labels }: PackagesBookingFlowPro
             )}
           </div>
 
-          {/* Book Now Button Triggering Modal Dialog */}
-          <BookingConfirmationDialog labels={confirmationDialogLabels} />
+          {submitError && (
+            <div className="p-3 rounded-xl bg-destructive/10 border border-destructive/30 text-destructive text-xs flex items-center gap-2">
+              <AlertCircle className="size-4 shrink-0" />
+              <span>{submitError}</span>
+            </div>
+          )}
+
+          {/* Book Now Button Opening Terms Modal */}
+          <Button
+            size="lg"
+            className="gap-2 rounded-xl text-sm font-semibold shadow-md w-full"
+            disabled={isSubmitting || isTimeConflicted}
+            onClick={handleOpenTermsModal}
+          >
+            {isSubmitting ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : isTimeConflicted ? (
+              <Clock className="size-4" />
+            ) : (
+              <Sparkles className="size-4" />
+            )}
+            <span>
+              {isTimeConflicted
+                ? labels.timePickerLabels.statusConflict
+                : labels.dialogLabels.bookNowCta}
+            </span>
+          </Button>
+
+          {/* Booking Terms & Conditions Dialog */}
+          {labels.termsDialogLabels && (
+            <BookingTermsDialog
+              open={isTermsDialogOpen}
+              onOpenChange={setIsTermsDialogOpen}
+              termsText={
+                generalSettings?.orders.termsAndConditions ||
+                "1. Down Payment (DP) is non-refundable in the event of unilateral client cancellation.\n2. Photo session schedules may be rescheduled a maximum of 1 time with notification at least D-3 before the session date.\n3. Late arrival at the session location may deduct from the shooting duration without extension compensation.\n4. Remaining balance settlement is made after the photo session concludes prior to proof curation & editing."
+              }
+              onConfirm={handleConfirmBookingWithTerms}
+              isSubmitting={isSubmitting}
+              labels={labels.termsDialogLabels}
+            />
+          )}
+
+          <BookingConfirmationDialog
+            open={isDialogOpen}
+            onOpenChange={setIsDialogOpen}
+            labels={confirmationDialogLabels}
+            bookingCode={confirmedBookingCode}
+            clientEmail={email.trim()}
+            whatsappNumber={generalSettings?.footer.whatsappNumber}
+            bankInstructions={generalSettings?.orders.bankTransferInstructions}
+            qrisImageUrl={generalSettings?.orders.qrisImageUrl}
+            showQris={generalSettings?.orders.showQris}
+          />
         </Card>
       </div>
     </div>

@@ -30,6 +30,12 @@ export function SiteFooter({ footer, branding }: SiteFooterProps) {
   const ownerName = footer?.ownerName || tFoot("ownerValue");
   const waUrl = footer?.whatsappUrl || "https://wa.me";
   const igUrl = footer?.instagramUrl || "https://instagram.com";
+  const tiktokUrl = footer?.tiktokUrl || "https://tiktok.com";
+  const youtubeUrl = footer?.youtubeUrl || "https://youtube.com";
+  const showWa = footer?.showWhatsapp ?? true;
+  const showIg = footer?.showInstagram ?? true;
+  const showTiktok = footer?.showTiktok ?? false;
+  const showYoutube = footer?.showYoutube ?? false;
 
   return (
     <footer className="border-t border-border bg-card pt-14 pb-8 px-4 sm:px-6 lg:px-8 mt-auto">
@@ -73,6 +79,9 @@ export function SiteFooter({ footer, branding }: SiteFooterProps) {
             <Link href="/track-order" className="hover:text-foreground transition-colors">
               {tNav("trackOrder")}
             </Link>
+            <Link href="/contact" className="hover:text-foreground transition-colors">
+              {tNav("contact")}
+            </Link>
           </div>
         </div>
 
@@ -82,38 +91,46 @@ export function SiteFooter({ footer, branding }: SiteFooterProps) {
             {tFoot("contactTitle")}
           </span>
           <div className="flex flex-col gap-1.5 text-xs text-muted-foreground">
-            <a
-              href={igUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hover:text-primary transition-colors"
-            >
-              {tFoot("instagram")}
-            </a>
-            <a
-              href={waUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hover:text-primary transition-colors"
-            >
-              {tFoot("whatsapp")}
-            </a>
-            <a
-              href="https://tiktok.com"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hover:text-primary transition-colors"
-            >
-              {tFoot("tiktok")}
-            </a>
-            <a
-              href="https://youtube.com"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hover:text-primary transition-colors"
-            >
-              {tFoot("youtube")}
-            </a>
+            {showIg && (
+              <a
+                href={igUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hover:text-primary transition-colors"
+              >
+                {tFoot("instagram")}
+              </a>
+            )}
+            {showWa && (
+              <a
+                href={waUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hover:text-primary transition-colors"
+              >
+                {tFoot("whatsapp")}
+              </a>
+            )}
+            {showTiktok && (
+              <a
+                href={tiktokUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hover:text-primary transition-colors"
+              >
+                {tFoot("tiktok")}
+              </a>
+            )}
+            {showYoutube && (
+              <a
+                href={youtubeUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hover:text-primary transition-colors"
+              >
+                {tFoot("youtube")}
+              </a>
+            )}
           </div>
         </div>
       </div>

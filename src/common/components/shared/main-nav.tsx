@@ -8,7 +8,7 @@ import { Button } from "@/common/components/ui/button";
 
 export interface NavItem {
   href: string;
-  translationKey: "home" | "portfolio" | "packages" | "trackOrder";
+  translationKey: "home" | "portfolio" | "packages" | "trackOrder" | "contact";
 }
 
 export function getNavItems(): NavItem[] {
@@ -17,6 +17,7 @@ export function getNavItems(): NavItem[] {
     { href: "/gallery", translationKey: "portfolio" },
     { href: "/packages", translationKey: "packages" },
     { href: "/track-order", translationKey: "trackOrder" },
+    { href: "/contact", translationKey: "contact" },
   ];
 }
 

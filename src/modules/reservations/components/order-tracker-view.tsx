@@ -9,19 +9,22 @@ import {
   CheckCircle2,
   Clock,
   Copy,
-  Download,
+  ExternalLink,
   FileText,
   Mail,
   MapPin,
   MessageCircle,
   Package,
   Phone,
-  Printer,
   Search,
+  ShieldCheck,
   Sparkles,
   Truck,
   User,
 } from "lucide-react";
+import Image from "next/image";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Badge } from "@/common/components/ui/badge";
@@ -37,6 +40,8 @@ import {
 } from "@/common/components/ui/dialog";
 import { Input } from "@/common/components/ui/input";
 import { ProofingGrid, type ProofingPhoto } from "@/modules/galleries/components/proofing-grid";
+import type { GeneralSettings } from "@/modules/settings/schemas/general-settings.schema";
+import type { OrderLifecycleStatus } from "../services/order-lifecycle.service";
 
 export interface TrackedOrder {
   bookingCode: string;
@@ -51,7 +56,7 @@ export interface TrackedOrder {
   durationMinutes: number;
   location: string;
   notes: string;
-  status: "PENDING_APPROVAL" | "AWAITING_DP" | "SCHEDULED" | "SELECTING" | "DELIVERED";
+  status: OrderLifecycleStatus | "AWAITING_DP" | "SCHEDULED" | "SELECTING" | "DELIVERED";
   paymentStatus: "UNPAID" | "PENDING_VERIFICATION" | "DP_PAID" | "FULLY_PAID";
   dpAmount: number;
   balanceAmount: number;
@@ -63,162 +68,44 @@ export interface TrackedOrder {
   initialSelections?: string[];
 }
 
-const DEFAULT_SAMPLE_PHOTOS: ProofingPhoto[] = [
-  {
-    id: "sample-photo-1",
-    previewKey: "galleries/demo/previews/1.webp",
-    thumbnailKey: "galleries/demo/thumbnails/1.webp",
-    dimensions: "1200x800",
-    sequenceNumber: 1,
-  },
-  {
-    id: "sample-photo-2",
-    previewKey: "galleries/demo/previews/2.webp",
-    thumbnailKey: "galleries/demo/thumbnails/2.webp",
-    dimensions: "1200x800",
-    sequenceNumber: 2,
-  },
-  {
-    id: "sample-photo-3",
-    previewKey: "galleries/demo/previews/3.webp",
-    thumbnailKey: "galleries/demo/thumbnails/3.webp",
-    dimensions: "1200x800",
-    sequenceNumber: 3,
-  },
-  {
-    id: "sample-photo-4",
-    previewKey: "galleries/demo/previews/4.webp",
-    thumbnailKey: "galleries/demo/thumbnails/4.webp",
-    dimensions: "1200x800",
-    sequenceNumber: 4,
-  },
-];
-
-const PRESET_ORDERS: TrackedOrder[] = [
-  {
-    bookingCode: "GS-2025-0517",
-    clientName: "Najmi Al-Azhar",
-    clientPhone: "+62 812-9876-5432",
-    clientEmail: "najmi@example.com",
-    instagramHandle: "@gradsun.studio",
-    packageName: "Single Package 1",
-    packagePrice: 450000,
-    sessionDate: "17 May 2025",
-    sessionTime: "16:30 WIB",
-    durationMinutes: 90,
-    location: "Balairung, Depok",
-    notes: "Please arrive 30 minutes before session.",
-    status: "PENDING_APPROVAL",
-    paymentStatus: "UNPAID",
-    dpAmount: 225000,
-    balanceAmount: 225000,
-    createdAt: "17 May 2025, 09:30 WIB",
-    currentStepIndex: 1,
-  },
-  {
-    bookingCode: "GS-2025-0518",
-    clientName: "Adinda Prameswari",
-    clientPhone: "+62 813-1122-3344",
-    clientEmail: "adinda@example.com",
-    instagramHandle: "@adinda.prameswari",
-    packageName: "Group Package 1",
-    packagePrice: 750000,
-    sessionDate: "18 May 2025",
-    sessionTime: "09:00 WIB",
-    durationMinutes: 120,
-    location: "Rotunda, Depok",
-    notes: "Group graduation session with five classmates.",
-    status: "AWAITING_DP",
-    paymentStatus: "PENDING_VERIFICATION",
-    dpAmount: 375000,
-    balanceAmount: 375000,
-    createdAt: "16 May 2025, 14:15 WIB",
-    currentStepIndex: 2,
-  },
-  {
-    bookingCode: "GS-2025-0402",
-    clientName: "Rayhan Wicaksono",
-    clientPhone: "+62 811-5566-7788",
-    clientEmail: "rayhan@example.com",
-    instagramHandle: "@rayhan.w",
-    packageName: "Single Package 2",
-    packagePrice: 600000,
-    sessionDate: "2 May 2025",
-    sessionTime: "14:00 WIB",
-    durationMinutes: 90,
-    location: "Central Library, Depok",
-    notes: "Formal portrait and outdoor portraits.",
-    status: "SELECTING",
-    paymentStatus: "FULLY_PAID",
-    dpAmount: 300000,
-    balanceAmount: 300000,
-    createdAt: "28 April 2025, 10:00 WIB",
-    currentStepIndex: 4,
-    galleryId: "demo-gallery-rayhan",
-    photos: DEFAULT_SAMPLE_PHOTOS,
-    initialSelections: ["sample-photo-1", "sample-photo-3"],
-  },
-  {
-    bookingCode: "GS-2025-0311",
-    clientName: "Farhan Pratama",
-    clientPhone: "+62 818-4455-6677",
-    clientEmail: "farhan@example.com",
-    instagramHandle: "@farhan.pratama",
-    packageName: "Group Package 2",
-    packagePrice: 1050000,
-    sessionDate: "11 March 2025",
-    sessionTime: "10:00 WIB",
-    durationMinutes: 120,
-    location: "Rektorat, Depok",
-    notes: "Group graduation session with ten alumni.",
-    status: "DELIVERED",
-    paymentStatus: "FULLY_PAID",
-    dpAmount: 525000,
-    balanceAmount: 525000,
-    createdAt: "1 March 2025, 11:20 WIB",
-    currentStepIndex: 5,
-    shippingAwb: "PXL-GRADSUN-992104",
-  },
-];
-
 interface OrderTrackerViewProps {
   initialCode?: string;
+  initialEmail?: string;
+  hasSearched?: boolean;
   serverOrder?: TrackedOrder | null;
+  generalSettings?: GeneralSettings;
 }
 
-export function OrderTrackerView({ initialCode, serverOrder }: OrderTrackerViewProps) {
+export function OrderTrackerView({
+  initialCode = "",
+  initialEmail = "",
+  hasSearched = false,
+  serverOrder,
+  generalSettings,
+}: OrderTrackerViewProps) {
   const t = useTranslations("trackOrderPage");
+  const router = useRouter();
 
-  const [searchInput, setSearchInput] = useState<string>(initialCode ?? "GS-2025-0517");
-  const [activeCode, setActiveCode] = useState<string>(initialCode ?? "GS-2025-0517");
+  const [searchCode, setSearchCode] = useState<string>(initialCode);
+  const [searchEmail, setSearchEmail] = useState<string>(initialEmail);
   const [isCopied, setIsCopied] = useState<boolean>(false);
   const [isInvoiceOpen, setIsInvoiceOpen] = useState<boolean>(false);
 
-  // Find matching order from server or presets
-  const activeOrder: TrackedOrder | undefined = (() => {
-    if (serverOrder && serverOrder.bookingCode.toLowerCase() === activeCode.toLowerCase()) {
-      return serverOrder;
-    }
-    const cleanQuery = activeCode.trim().toLowerCase();
-    const found = PRESET_ORDERS.find(
-      (o) =>
-        o.bookingCode.toLowerCase() === cleanQuery ||
-        o.clientEmail.toLowerCase() === cleanQuery ||
-        o.clientPhone.replace(/\D/g, "") === cleanQuery.replace(/\D/g, ""),
-    );
-    return found;
-  })();
+  const activeOrder = serverOrder ?? undefined;
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (searchInput.trim()) {
-      setActiveCode(searchInput.trim());
+    const cleanCode = searchCode.trim();
+    const cleanEmail = searchEmail.trim();
+    if (cleanCode && cleanEmail) {
+      router.push(
+        `/track-order?ref=${encodeURIComponent(cleanCode)}&email=${encodeURIComponent(cleanEmail)}`,
+      );
+    } else if (cleanCode) {
+      router.push(`/track-order?ref=${encodeURIComponent(cleanCode)}`);
+    } else {
+      router.push("/track-order");
     }
-  };
-
-  const handleSelectPreset = (code: string) => {
-    setSearchInput(code);
-    setActiveCode(code);
   };
 
   const handleCopyCode = async () => {
@@ -253,15 +140,7 @@ export function OrderTrackerView({ initialCode, serverOrder }: OrderTrackerViewP
           </Badge>
         );
       case "AWAITING_DP":
-        return (
-          <Badge
-            variant="outline"
-            className="border-blue-500/40 bg-blue-500/10 text-blue-700 dark:text-blue-400 gap-1.5 px-3 py-1 text-xs font-medium"
-          >
-            <AlertCircle className="size-3.5" />
-            <span>{t("statusAwaitingDp")}</span>
-          </Badge>
-        );
+      case "CONFIRMED":
       case "SCHEDULED":
         return (
           <Badge
@@ -272,16 +151,38 @@ export function OrderTrackerView({ initialCode, serverOrder }: OrderTrackerViewP
             <span>{t("statusScheduled")}</span>
           </Badge>
         );
+      case "IN_SESSION":
+        return (
+          <Badge
+            variant="outline"
+            className="border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-400 gap-1.5 px-3 py-1 text-xs font-medium"
+          >
+            <Camera className="size-3.5 animate-pulse" />
+            <span>{t("statusInSession")}</span>
+          </Badge>
+        );
+      case "SHOOTING_COMPLETED":
+        return (
+          <Badge
+            variant="outline"
+            className="border-blue-500/40 bg-blue-500/10 text-blue-700 dark:text-blue-400 gap-1.5 px-3 py-1 text-xs font-medium"
+          >
+            <Check className="size-3.5" />
+            <span>{t("statusShootingCompleted")}</span>
+          </Badge>
+        );
+      case "IN_EDITING":
       case "SELECTING":
         return (
           <Badge
             variant="outline"
-            className="border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 gap-1.5 px-3 py-1 text-xs font-medium"
+            className="border-purple-500/40 bg-purple-500/10 text-purple-700 dark:text-purple-400 gap-1.5 px-3 py-1 text-xs font-medium"
           >
             <Sparkles className="size-3.5 animate-spin" />
-            <span>{t("statusProofing")}</span>
+            <span>{t("statusInEditing")}</span>
           </Badge>
         );
+      case "COMPLETED":
       case "DELIVERED":
         return (
           <Badge
@@ -292,6 +193,16 @@ export function OrderTrackerView({ initialCode, serverOrder }: OrderTrackerViewP
             <span>{t("statusCompleted")}</span>
           </Badge>
         );
+      case "CANCELLED":
+        return (
+          <Badge
+            variant="outline"
+            className="border-destructive/40 bg-destructive/10 text-destructive gap-1.5 px-3 py-1 text-xs font-medium"
+          >
+            <AlertCircle className="size-3.5" />
+            <span>{t("statusCancelled")}</span>
+          </Badge>
+        );
     }
   };
 
@@ -300,13 +211,21 @@ export function OrderTrackerView({ initialCode, serverOrder }: OrderTrackerViewP
       case "PENDING_APPROVAL":
         return t("statusPendingApprovalDesc");
       case "AWAITING_DP":
-        return t("statusAwaitingDpDesc");
+      case "CONFIRMED":
       case "SCHEDULED":
         return t("statusScheduledDesc");
+      case "IN_SESSION":
+        return t("statusInSessionDesc");
+      case "SHOOTING_COMPLETED":
+        return t("statusShootingCompletedDesc");
+      case "IN_EDITING":
       case "SELECTING":
-        return t("statusProofingDesc");
+        return t("statusInEditingDesc");
+      case "COMPLETED":
       case "DELIVERED":
         return t("statusCompletedDesc");
+      case "CANCELLED":
+        return t("statusCancelledDesc");
     }
   };
 
@@ -327,14 +246,14 @@ export function OrderTrackerView({ initialCode, serverOrder }: OrderTrackerViewP
     },
     {
       title: t("step3"),
-      date: t("step3Date"),
+      date: `${order.sessionDate} • ${order.sessionTime}`,
       desc: t("step3Desc"),
       isDone: order.currentStepIndex >= 3,
       isActive: order.currentStepIndex === 2,
     },
     {
       title: t("step4"),
-      date: `${order.sessionDate} • ${order.sessionTime}`,
+      date: t("step4Date"),
       desc: t("step4Desc"),
       isDone: order.currentStepIndex >= 4,
       isActive: order.currentStepIndex === 3,
@@ -350,10 +269,19 @@ export function OrderTrackerView({ initialCode, serverOrder }: OrderTrackerViewP
       title: t("step6"),
       date: t("step6Date"),
       desc: t("step6Desc"),
-      isDone: order.currentStepIndex >= 5 && order.status === "DELIVERED",
-      isActive: order.currentStepIndex === 5 && order.status !== "DELIVERED",
+      isDone:
+        order.currentStepIndex >= 5 &&
+        (order.status === "COMPLETED" || order.status === "DELIVERED"),
+      isActive:
+        order.currentStepIndex === 5 &&
+        order.status !== "COMPLETED" &&
+        order.status !== "DELIVERED",
     },
   ];
+
+  const adminPhone = generalSettings?.footer.whatsappNumber || "6281234567890";
+  const cleanPhone = adminPhone.replace(/\D/g, "");
+  const formattedPhone = cleanPhone.startsWith("0") ? `62${cleanPhone.slice(1)}` : cleanPhone;
 
   const whatsappMessage = activeOrder
     ? encodeURIComponent(`${t("chatAdminMessage")}${activeOrder.bookingCode}`)
@@ -361,87 +289,77 @@ export function OrderTrackerView({ initialCode, serverOrder }: OrderTrackerViewP
 
   return (
     <div className="flex flex-col gap-10 w-full">
-      {/* Search & Sample Presets Card */}
-      <Card className="border-border bg-card p-6 rounded-3xl shadow-xs">
+      {/* Search Input Card */}
+      <Card className="border-border bg-card p-6 sm:p-8 rounded-3xl shadow-xs">
         <CardContent className="p-0 flex flex-col gap-5">
           <div className="flex flex-col gap-1">
-            <label
-              htmlFor="orderTrackerSearchInput"
-              className="text-xs font-semibold text-foreground uppercase tracking-wider font-serif"
-            >
+            <h2 className="text-sm font-semibold text-foreground uppercase tracking-wider font-serif">
               {t("searchBoxTitle")}
-            </label>
-            <p className="text-xs text-muted-foreground">{t("headerSubtitle")}</p>
+            </h2>
+            <p className="text-xs text-muted-foreground">{t("searchBoxHint")}</p>
           </div>
 
-          <form
-            onSubmit={handleSearchSubmit}
-            className="flex flex-col sm:flex-row items-center gap-3"
-          >
-            <div className="relative flex-1 w-full">
-              <Search className="size-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
-              <Input
-                id="orderTrackerSearchInput"
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
-                placeholder={t("searchBoxPlaceholder")}
-                className="pl-9 h-10 font-mono text-xs sm:text-sm"
-              />
+          <form onSubmit={handleSearchSubmit} className="flex flex-col gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {/* Field 1: Booking Reference Code or Phone */}
+              <div className="flex flex-col gap-1.5">
+                <label
+                  htmlFor="orderTrackerCodeInput"
+                  className="text-xs font-serif font-medium text-foreground"
+                >
+                  {t("bookingCodeLabel")}
+                </label>
+                <div className="relative">
+                  <Search className="size-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
+                  <Input
+                    id="orderTrackerCodeInput"
+                    value={searchCode}
+                    onChange={(e) => setSearchCode(e.target.value)}
+                    placeholder={t("bookingCodePlaceholder")}
+                    className="pl-9 h-10 font-mono text-xs sm:text-sm"
+                    required
+                  />
+                </div>
+              </div>
+
+              {/* Field 2: Registered Email */}
+              <div className="flex flex-col gap-1.5">
+                <label
+                  htmlFor="orderTrackerEmailInput"
+                  className="text-xs font-serif font-medium text-foreground"
+                >
+                  {t("emailInputLabel")}
+                </label>
+                <div className="relative">
+                  <Mail className="size-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
+                  <Input
+                    id="orderTrackerEmailInput"
+                    type="email"
+                    value={searchEmail}
+                    onChange={(e) => setSearchEmail(e.target.value)}
+                    placeholder={t("emailInputPlaceholder")}
+                    className="pl-9 h-10 font-mono text-xs sm:text-sm"
+                    required
+                  />
+                </div>
+              </div>
             </div>
-            <Button
-              type="submit"
-              size="default"
-              className="w-full sm:w-auto px-6 h-10 rounded-lg gap-2 shadow-xs"
-            >
-              <span>{t("searchCta")}</span>
-              <ArrowRight className="size-4" />
-            </Button>
+
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-1">
+              <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                <ShieldCheck className="size-4 text-primary shrink-0" />
+                <span>{t("securityNotice")}</span>
+              </div>
+              <Button
+                type="submit"
+                size="default"
+                className="w-full sm:w-auto px-6 h-10 rounded-lg gap-2 shadow-xs ml-auto"
+              >
+                <span>{t("searchCta")}</span>
+                <ArrowRight className="size-4" />
+              </Button>
+            </div>
           </form>
-
-          {/* Quick Preset Selector Chips */}
-          <div className="flex flex-col sm:flex-row sm:items-center gap-2 pt-2 border-t border-border/60">
-            <span className="text-[11px] font-medium text-muted-foreground shrink-0 font-serif">
-              {t("quickPresetsTitle")}
-            </span>
-            <div className="flex flex-wrap items-center gap-1.5">
-              <Button
-                type="button"
-                variant={activeCode === "GS-2025-0517" ? "secondary" : "outline"}
-                size="sm"
-                onClick={() => handleSelectPreset("GS-2025-0517")}
-                className="h-7 text-[11px] px-2.5 rounded-full"
-              >
-                <span>{t("presetPending")}</span>
-              </Button>
-              <Button
-                type="button"
-                variant={activeCode === "GS-2025-0518" ? "secondary" : "outline"}
-                size="sm"
-                onClick={() => handleSelectPreset("GS-2025-0518")}
-                className="h-7 text-[11px] px-2.5 rounded-full"
-              >
-                <span>{t("presetAwaitingDp")}</span>
-              </Button>
-              <Button
-                type="button"
-                variant={activeCode === "GS-2025-0402" ? "secondary" : "outline"}
-                size="sm"
-                onClick={() => handleSelectPreset("GS-2025-0402")}
-                className="h-7 text-[11px] px-2.5 rounded-full"
-              >
-                <span>{t("presetProofing")}</span>
-              </Button>
-              <Button
-                type="button"
-                variant={activeCode === "GS-2025-0311" ? "secondary" : "outline"}
-                size="sm"
-                onClick={() => handleSelectPreset("GS-2025-0311")}
-                className="h-7 text-[11px] px-2.5 rounded-full"
-              >
-                <span>{t("presetCompleted")}</span>
-              </Button>
-            </div>
-          </div>
         </CardContent>
       </Card>
 
@@ -592,15 +510,18 @@ export function OrderTrackerView({ initialCode, serverOrder }: OrderTrackerViewP
                   </span>
                 </div>
 
-                {/* Client Name */}
+                {/* Location */}
                 <div className="flex items-start justify-between py-1.5 border-b border-border/40 gap-3">
-                  <span className="text-muted-foreground">{t("clientLabel")}</span>
-                  <span className="font-medium text-foreground text-right">
-                    {activeOrder.clientName}
+                  <span className="text-muted-foreground flex items-center gap-1.5">
+                    <MapPin className="size-3.5 text-primary" />
+                    <span>{t("locationLabel")}</span>
+                  </span>
+                  <span className="font-medium text-foreground text-right line-clamp-2">
+                    {activeOrder.location}
                   </span>
                 </div>
 
-                {/* WhatsApp */}
+                {/* Client Contact */}
                 <div className="flex items-start justify-between py-1.5 border-b border-border/40 gap-3">
                   <span className="text-muted-foreground flex items-center gap-1.5">
                     <Phone className="size-3.5 text-primary" />
@@ -611,35 +532,28 @@ export function OrderTrackerView({ initialCode, serverOrder }: OrderTrackerViewP
                   </span>
                 </div>
 
-                {/* Email */}
-                <div className="flex items-start justify-between py-1.5 border-b border-border/40 gap-3">
-                  <span className="text-muted-foreground flex items-center gap-1.5">
-                    <Mail className="size-3.5 text-primary" />
-                    <span>{t("emailLabel")}</span>
-                  </span>
-                  <span className="font-mono text-foreground text-right">
-                    {activeOrder.clientEmail}
-                  </span>
-                </div>
+                {/* Instagram Handle */}
+                {activeOrder.instagramHandle && (
+                  <div className="flex items-start justify-between py-1.5 border-b border-border/40 gap-3">
+                    <span className="text-muted-foreground flex items-center gap-1.5">
+                      <Camera className="size-3.5 text-primary" />
+                      <span>{t("instagramLabel")}</span>
+                    </span>
+                    <span className="font-mono text-foreground text-right">
+                      {activeOrder.instagramHandle}
+                    </span>
+                  </div>
+                )}
 
-                {/* Location */}
-                <div className="flex flex-col gap-1 py-1.5 border-b border-border/40">
-                  <span className="text-muted-foreground flex items-center gap-1.5">
-                    <MapPin className="size-3.5 text-primary" />
-                    <span>{t("locationLabel")}</span>
-                  </span>
-                  <span className="font-medium text-foreground text-xs leading-relaxed pl-5">
-                    {activeOrder.location}
-                  </span>
-                </div>
-
-                {/* Photographer Notes */}
-                <div className="flex flex-col gap-1 py-1.5">
-                  <span className="text-muted-foreground text-xs">{t("notesLabel")}</span>
-                  <span className="text-xs text-foreground italic bg-secondary/30 p-2.5 rounded-xl border border-border/60">
-                    {activeOrder.notes || t("noNotes")}
-                  </span>
-                </div>
+                {/* Special Notes */}
+                {activeOrder.notes && (
+                  <div className="flex flex-col gap-1.5 py-1 text-xs">
+                    <span className="text-muted-foreground font-serif">{t("notesLabel")}</span>
+                    <p className="p-3 rounded-2xl bg-secondary/40 border border-border/60 text-foreground italic">
+                      {activeOrder.notes}
+                    </p>
+                  </div>
+                )}
               </CardContent>
             </Card>
 
@@ -653,7 +567,7 @@ export function OrderTrackerView({ initialCode, serverOrder }: OrderTrackerViewP
                   </CardTitle>
                 </CardHeader>
 
-                <CardContent className="p-0 flex flex-col gap-3.5 text-xs sm:text-sm">
+                <CardContent className="p-0 flex flex-col gap-3 text-xs sm:text-sm">
                   {/* Total Price */}
                   <div className="flex items-center justify-between py-1 border-b border-border/40">
                     <span className="text-muted-foreground">{t("totalPackagePrice")}</span>
@@ -662,7 +576,7 @@ export function OrderTrackerView({ initialCode, serverOrder }: OrderTrackerViewP
                     </span>
                   </div>
 
-                  {/* DP 50% */}
+                  {/* DP Amount */}
                   <div className="flex items-center justify-between py-1 border-b border-border/40">
                     <span className="text-muted-foreground">{t("dpAmount")}</span>
                     <span className="font-mono font-bold text-primary">
@@ -673,7 +587,7 @@ export function OrderTrackerView({ initialCode, serverOrder }: OrderTrackerViewP
                   {/* Remaining Balance */}
                   <div className="flex items-center justify-between py-1 border-b border-border/40">
                     <span className="text-muted-foreground">{t("remainingBalance")}</span>
-                    <span className="font-mono font-medium text-muted-foreground">
+                    <span className="font-mono font-medium text-foreground">
                       {formatCurrency(activeOrder.balanceAmount)}
                     </span>
                   </div>
@@ -682,14 +596,14 @@ export function OrderTrackerView({ initialCode, serverOrder }: OrderTrackerViewP
                   <div className="flex items-center justify-between py-1">
                     <span className="text-muted-foreground">{t("paymentStatusLabel")}</span>
                     <Badge
-                      variant="outline"
-                      className={`text-xs ${
+                      variant={
                         activeOrder.paymentStatus === "FULLY_PAID"
-                          ? "border-emerald-600/40 bg-emerald-600/10 text-emerald-700 dark:text-emerald-400"
+                          ? "default"
                           : activeOrder.paymentStatus === "DP_PAID"
-                            ? "border-primary/40 bg-primary/10 text-primary"
-                            : "border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-400"
-                      }`}
+                            ? "secondary"
+                            : "outline"
+                      }
+                      className="text-xs px-2.5 py-0.5"
                     >
                       {activeOrder.paymentStatus === "FULLY_PAID"
                         ? t("paymentStatusFullyPaid")
@@ -707,11 +621,13 @@ export function OrderTrackerView({ initialCode, serverOrder }: OrderTrackerViewP
                   type="button"
                   variant="outline"
                   size="default"
-                  onClick={() => setIsInvoiceOpen(true)}
+                  asChild
                   className="w-full h-9 rounded-xl gap-2 font-serif text-xs font-semibold shadow-xs"
                 >
-                  <Download className="size-3.5 text-primary" />
-                  <span>{t("downloadInvoiceCta")}</span>
+                  <Link href={`/invoice/${activeOrder.bookingCode}`} target="_blank">
+                    <FileText className="size-3.5 text-primary" />
+                    <span>{t("downloadInvoiceCta")}</span>
+                  </Link>
                 </Button>
 
                 <Button
@@ -721,7 +637,7 @@ export function OrderTrackerView({ initialCode, serverOrder }: OrderTrackerViewP
                   className="w-full h-9 rounded-xl gap-2 font-serif text-xs font-semibold shadow-xs"
                 >
                   <a
-                    href={`https://wa.me/6281234567890?text=${whatsappMessage}`}
+                    href={`https://wa.me/${formattedPhone}?text=${whatsappMessage}`}
                     target="_blank"
                     rel="noopener noreferrer"
                   >
@@ -733,8 +649,8 @@ export function OrderTrackerView({ initialCode, serverOrder }: OrderTrackerViewP
             </Card>
           </div>
 
-          {/* Photo Proofing Gallery Section (Active if status is SELECTING or photos present) */}
-          {activeOrder.status === "SELECTING" || activeOrder.status === "DELIVERED" ? (
+          {/* Photo Proofing Gallery Section (Active if real photos exist) */}
+          {activeOrder.photos && activeOrder.photos.length > 0 ? (
             <Card className="border-border bg-card p-6 sm:p-8 rounded-3xl shadow-sm flex flex-col gap-6">
               <div className="flex flex-col gap-1 pb-4 border-b border-border">
                 <div className="flex items-center gap-2">
@@ -747,9 +663,9 @@ export function OrderTrackerView({ initialCode, serverOrder }: OrderTrackerViewP
               </div>
 
               <ProofingGrid
-                galleryId={activeOrder.galleryId ?? "demo-gallery-id"}
+                galleryId={activeOrder.galleryId ?? "gallery-id"}
                 bookingCode={activeOrder.bookingCode}
-                photos={activeOrder.photos ?? DEFAULT_SAMPLE_PHOTOS}
+                photos={activeOrder.photos}
                 initialSelections={activeOrder.initialSelections ?? []}
                 galleryStatus={activeOrder.status}
               />
@@ -770,8 +686,8 @@ export function OrderTrackerView({ initialCode, serverOrder }: OrderTrackerViewP
             </Card>
           )}
         </div>
-      ) : (
-        /* Empty State when order not found */
+      ) : hasSearched ? (
+        /* Empty State when order not found or email mismatch */
         <Card className="border-border bg-card p-10 rounded-3xl text-center flex flex-col items-center justify-center gap-4">
           <div className="size-12 rounded-full bg-destructive/10 text-destructive flex items-center justify-center">
             <AlertCircle className="size-6" />
@@ -781,17 +697,27 @@ export function OrderTrackerView({ initialCode, serverOrder }: OrderTrackerViewP
               {t("orderNotFoundTitle")}
             </h3>
             <p className="text-xs text-muted-foreground leading-relaxed">
-              {t("orderNotFoundDesc")}
+              {t("orderNotFoundDesc", {
+                code: searchCode || initialCode,
+                email: searchEmail || initialEmail,
+              })}
             </p>
           </div>
-          <Button
-            type="button"
-            size="default"
-            onClick={() => handleSelectPreset("GS-2025-0517")}
-            className="rounded-full px-6 h-9 text-xs shadow-xs"
-          >
-            {t("trySampleCta")}
-          </Button>
+        </Card>
+      ) : (
+        /* Initial State before searching */
+        <Card className="border-border bg-card p-10 rounded-3xl text-center flex flex-col items-center justify-center gap-4">
+          <div className="size-12 rounded-full bg-primary/10 text-primary flex items-center justify-center">
+            <ShieldCheck className="size-6" />
+          </div>
+          <div className="flex flex-col gap-1 max-w-md">
+            <h3 className="font-serif text-lg font-bold text-foreground">
+              {t("initialPromptTitle")}
+            </h3>
+            <p className="text-xs text-muted-foreground leading-relaxed">
+              {t("initialPromptDesc")}
+            </p>
+          </div>
         </Card>
       )}
 
@@ -844,9 +770,17 @@ export function OrderTrackerView({ initialCode, serverOrder }: OrderTrackerViewP
                 </div>
               </div>
 
-              <div className="rounded-2xl p-3.5 bg-primary/5 border border-primary/20 flex flex-col gap-1.5 text-xs">
-                <span className="font-serif font-bold text-foreground">{t("bankName")}</span>
-                <span className="font-mono text-muted-foreground">{t("bankAccount")}</span>
+              <div className="rounded-2xl p-3.5 bg-primary/5 border border-primary/20 flex flex-col gap-2 text-xs">
+                {generalSettings?.orders.bankTransferInstructions ? (
+                  <div className="whitespace-pre-line font-mono text-muted-foreground text-xs leading-relaxed">
+                    {generalSettings.orders.bankTransferInstructions}
+                  </div>
+                ) : (
+                  <>
+                    <span className="font-serif font-bold text-foreground">{t("bankName")}</span>
+                    <span className="font-mono text-muted-foreground">{t("bankAccount")}</span>
+                  </>
+                )}
                 <span className="text-[11px] text-muted-foreground italic">
                   {"* "}
                   {t("transferNote")}
@@ -855,28 +789,44 @@ export function OrderTrackerView({ initialCode, serverOrder }: OrderTrackerViewP
                   {")"}
                 </span>
               </div>
+
+              {generalSettings?.orders.showQris && generalSettings.orders.qrisImageUrl && (
+                <div className="rounded-2xl p-4 bg-muted/40 border border-border flex flex-col items-center text-center gap-2">
+                  <span className="font-serif font-bold text-foreground text-xs">
+                    {t("qrisTitle")}
+                  </span>
+                  <div className="relative size-44 rounded-xl overflow-hidden border border-border bg-white p-2">
+                    <Image
+                      src={generalSettings.orders.qrisImageUrl}
+                      alt={t("qrisAlt")}
+                      fill
+                      className="object-contain p-1"
+                      unoptimized
+                    />
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
-          <DialogFooter className="flex flex-col sm:flex-row gap-2 pt-2 border-t border-border">
+          <DialogFooter className="border-t border-border/60 pt-4 flex sm:justify-between items-center gap-2">
             <Button
               type="button"
               variant="outline"
-              size="default"
-              onClick={() => window.print()}
-              className="h-9 rounded-xl gap-2 text-xs"
-            >
-              <Printer className="size-3.5" />
-              <span>{t("printInvoice")}</span>
-            </Button>
-            <Button
-              type="button"
-              size="default"
+              size="sm"
               onClick={() => setIsInvoiceOpen(false)}
-              className="h-9 rounded-xl text-xs"
+              className="h-8 text-xs font-serif"
             >
               <span>{t("closeInvoice")}</span>
             </Button>
+            {activeOrder && (
+              <Button type="button" size="sm" asChild className="h-8 text-xs font-serif gap-2">
+                <Link href={`/invoice/${activeOrder.bookingCode}`} target="_blank">
+                  <ExternalLink className="size-3.5" />
+                  <span>{t("printInvoice")}</span>
+                </Link>
+              </Button>
+            )}
           </DialogFooter>
         </DialogContent>
       </Dialog>

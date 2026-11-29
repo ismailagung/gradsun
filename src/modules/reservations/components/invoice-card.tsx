@@ -52,11 +52,20 @@ export interface InvoiceData {
 
 interface InvoiceCardProps {
   invoice: InvoiceData;
+  dpPercent?: number;
+  whatsappNumber?: string;
 }
 
-export function InvoiceCard({ invoice }: InvoiceCardProps) {
+export function InvoiceCard({ invoice, dpPercent, whatsappNumber }: InvoiceCardProps) {
   const t = useTranslations("invoice");
   const [copied, setCopied] = useState(false);
+
+  const effectiveDpPercent = dpPercent ?? 30;
+  const dpAmount = Math.round((invoice.packagePrice * effectiveDpPercent) / 100);
+  const remainingBalance =
+    invoice.paymentStatus === "DP_PAID" || invoice.paymentStatus === "PAID_FULL"
+      ? 0
+      : invoice.grandTotal - dpAmount;
 
   const handleCopyAccount = async () => {
     try {
@@ -230,9 +239,36 @@ export function InvoiceCard({ invoice }: InvoiceCardProps) {
                   {formatCurrency(invoice.grandTotal)}
                 </TableCell>
               </TableRow>
+              {invoice.paymentStatus !== "PAID_FULL" && (
+                <>
+                  <TableRow className="border-t border-primary/20 bg-primary/5 hover:bg-primary/5 font-semibold text-xs text-primary">
+                    <TableCell colSpan={3} className="text-right">
+                      {t("downPaymentTag", { percent: effectiveDpPercent })}
+                    </TableCell>
+                    <TableCell className="text-right font-mono font-bold">
+                      {formatCurrency(dpAmount)}
+                    </TableCell>
+                  </TableRow>
+                  <TableRow className="border-t border-border/40 hover:bg-transparent text-xs text-muted-foreground">
+                    <TableCell colSpan={3} className="text-right">
+                      {t("remainingBalanceTag")}
+                    </TableCell>
+                    <TableCell className="text-right font-mono">
+                      {formatCurrency(remainingBalance)}
+                    </TableCell>
+                  </TableRow>
+                </>
+              )}
             </TableBody>
           </Table>
         </div>
+
+        {/* Down Payment Instruction Notice */}
+        {invoice.paymentStatus !== "PAID_FULL" && (
+          <div className="rounded-lg border border-primary/30 bg-primary/5 p-3 text-xs text-foreground">
+            <p className="leading-relaxed">{t("dpInstructionNotice")}</p>
+          </div>
+        )}
 
         {/* Bank Transfer Instructions */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
@@ -306,6 +342,9 @@ export function InvoiceCard({ invoice }: InvoiceCardProps) {
           bookingCode={invoice.code}
           clientName={invoice.clientName}
           grandTotal={invoice.grandTotal}
+          dpAmount={dpAmount}
+          adminPhone={whatsappNumber}
+          paymentStatus={invoice.paymentStatus}
         />
       </CardFooter>
     </Card>
