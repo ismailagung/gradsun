@@ -17,25 +17,29 @@ Dokumen ini merangkum roadmap teknis dan operasional untuk platform reservasi fo
 
 ## Ringkasan Status & Rencana Rilis Menuju v1.0.0
 
-| Milestone  | Target Fitur Utama                                   | Strategi Teknis                                                                                           | Status     |
-| :--------- | :--------------------------------------------------- | :-------------------------------------------------------------------------------------------------------- | :--------- |
-| **v0.6.0** | **Core Booking, Slot Availability, CMS & Editorial** | Dynamic slot locks, Terms consent dialog, `/contact`, `/terms`, CMS toggles, real Prisma data             | ✅ Selesai |
-| **v0.7.0** | **Payment Verification & Invoicing Polish**          | Konfirmasi manual via WhatsApp tanpa upload form, tombol `[Confirm Payment]` di Admin, polish invoice PDF | ⏳ Next    |
-| **v0.8.0** | **Google Drive Integration & Penyerahan Foto**       | Input link GDrive di admin pesanan, tombol GDrive di `/track-order`, 1-klik share link ke WA klien        | ⏳ Planned |
-| **v0.9.0** | **Telegram Bot Alert & Blackout Dates UI**           | Bot Telegram kirim notifikasi instan ke HP admin saat ada booking baru; Kalender hari libur di CMS        | ⏳ Planned |
-| **v1.0.0** | **Official Production Launch**                       | Custom domain, zero mock, verifikasi alur operasional live                                                | 🎯 Target  |
+| Milestone  | Target Fitur Utama                                   | Strategi Teknis                                                                                                                                           | Status     |
+| :--------- | :--------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------- | :--------- |
+| **v0.6.0** | **Core Booking, Slot Availability, CMS & Editorial** | Dynamic slot locks, Terms consent dialog, `/contact`, `/terms`, CMS toggles, real Prisma data                                                             | ✅ Selesai |
+| **v0.7.0** | **Payment Verification & Telegram Proof Relay**      | Upload bukti transfer di web di-relay langsung ke Telegram admin (Zero Storage & Zero CPU bloat), tombol `[Confirm Payment]` di Admin, polish invoice PDF | ⏳ Next    |
+| **v0.8.0** | **Google Drive Integration & Penyerahan Foto**       | Input link GDrive di admin pesanan, tombol GDrive di `/track-order`, 1-klik share link ke WA klien                                                        | ⏳ Planned |
+| **v0.9.0** | **Telegram Bot Alert & Blackout Dates UI**           | Bot Telegram kirim notifikasi instan ke HP admin saat ada booking baru; Kalender hari libur di CMS                                                        | ⏳ Planned |
+| **v1.0.0** | **Official Production Launch**                       | Custom domain, zero mock, verifikasi alur operasional live                                                                                                | 🎯 Target  |
 
 ---
 
 ## Rincian Spesifikasi Teknis
 
-### Milestone v0.7.0 — Payment Verification & Invoicing Polish
+### Milestone v0.7.0 — Payment Verification & Zero-Storage Telegram Proof Relay
 
 - **Konteks & Keputusan Desain:**
-  - Menghindari penyimpanan bukti transfer di web agar database dan cloud storage Supabase tidak jebol.
-  - Alur pembayaran: Klien transfer DP/pelunasan $\rightarrow$ kirim bukti via WhatsApp langsung dari tombol di web $\rightarrow$ Admin mengecek mutasi rekening.
+  - **Zero-Storage Cloud Architecture:** Bukti transfer klien **TIDAK DISIMPAN** ke Supabase database maupun Supabase Storage agar hemat kuota 0 Rupiah (0 MB server storage bloat).
+  - **Telegram Relay Mechanism:** Server Action Next.js menerima file gambar (dibatasi max 4 MB di frontend), menampung buffer di RAM sementara (< 1 detik, I/O-bound murni dengan dampak CPU Vercel mendekati 0%), lalu langsung mem-forward via `POST https://api.telegram.org/bot<TOKEN>/sendPhoto` ke Grup Telegram Admin Gradsun.
+  - **Instant Visual Alert di HP Admin:** Grup Telegram admin langsung menerima foto struk fisik/m-banking lengkap dengan caption Nama Klien, Kode Booking, Paket, Tanggal Sesi, Nominal DP, dan tautan langsung ke dashboard admin.
+  - **Dual Action (Web Upload + Fallback WhatsApp):** Klien bisa upload langsung di web atau memilih kirim manual via tombol chat WhatsApp.
 - **Daftar Pekerjaan:**
-  - [ ] Pastikan modal booking (`ReservationSentDialog`) dan halaman `/invoice/[code]` menyediakan tombol terstruktur **[Kirim Bukti Pembayaran via WhatsApp]**.
+  - [ ] Sediakan form upload foto struk bukti bayar di `/invoice/[code]` dan modal konfirmasi pemesanan (dengan validasi frontend maksimal 4 MB).
+  - [ ] Implementasikan utilitas Server Action `sendPaymentProofToTelegramAction` menggunakan native `fetch` (zero library bloat) yang mem-forward foto langsung ke Bot Telegram Admin.
+  - [ ] Sediakan tombol alternatif terstruktur **[Kirim Bukti Pembayaran via WhatsApp]**.
   - [ ] Tombol tindakan cepat di `/admin/bookings` (Tabel 1): Admin klik `[Verifikasi Pembayaran]` / `[Terima DP]` yang langsung mengubah status transaksi ke `CONFIRMED`.
   - [ ] Polish tampilan cetak/download Invoice digital agar rapi dalam format PDF standar saat dicetak klien/admin.
 
