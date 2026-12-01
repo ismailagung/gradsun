@@ -216,4 +216,52 @@ describe("CreateReservationUseCase (TDD)", () => {
       }),
     );
   });
+
+  it("triggers Telegram booking alert with client, schedule, and DP metadata after creation", async () => {
+    const repository = createMockRepo();
+    const mockSettingsRepo: IGeneralSettingsRepository = {
+      getSettings: vi.fn().mockResolvedValue({
+        ...DEFAULT_GENERAL_SETTINGS,
+        orders: { ...DEFAULT_GENERAL_SETTINGS.orders, downPaymentPercent: 50 },
+      }),
+      updateSettings: vi.fn(),
+    };
+    const telegramNotifier = vi.fn().mockResolvedValue({ ok: true, skipped: false, messageId: 12 });
+    const useCase = new CreateReservationUseCase(repository, mockSettingsRepo, telegramNotifier);
+
+    const result = await useCase.execute({
+      ...validInput,
+      clientEmail: "jane.doe@example.com",
+    });
+
+    expect(telegramNotifier).toHaveBeenCalledTimes(1);
+    expect(telegramNotifier).toHaveBeenCalledWith(
+      expect.objectContaining({
+        code: result.code,
+        clientName: "Jane Doe",
+        clientPhone: "+6281200000001",
+        clientEmail: "jane.doe@example.com",
+        instagramHandle: "@adindaprm",
+        campusName: "Universitas Indonesia",
+        packageTitle: "Solo Commencement",
+        sessionDate: "2026-12-01",
+        startTime: "10:00",
+        endTime: "10:45",
+        grandTotal: 1950000,
+        dpPercent: 50,
+        dpAmount: 750000,
+      }),
+    );
+  });
+
+  it("does not fail reservation creation if Telegram notification throws an error", async () => {
+    const repository = createMockRepo();
+    const telegramNotifier = vi.fn().mockRejectedValue(new Error("Telegram timeout"));
+    const useCase = new CreateReservationUseCase(repository, undefined, telegramNotifier);
+
+    const result = await useCase.execute(validInput);
+
+    expect(result.status).toBe("PENDING_CONFIRMATION");
+    expect(telegramNotifier).toHaveBeenCalledTimes(1);
+  });
 });

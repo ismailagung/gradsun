@@ -111,3 +111,17 @@ body {
 .font-sans {
   font-family: var(--font-sans);
 }
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+
+  body {
+    background: #ffffff;
+    color: #09090b;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

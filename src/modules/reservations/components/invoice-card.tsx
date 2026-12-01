@@ -21,6 +21,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/common/components/ui/table";
+import { PaymentProofUpload } from "./payment-proof-upload";
 import { WhatsAppDispatchButton } from "./whatsapp-dispatch-button";
 
 export interface InvoiceAddon {
@@ -103,7 +104,7 @@ export function InvoiceCard({ invoice, dpPercent, whatsappNumber }: InvoiceCardP
   });
 
   return (
-    <Card className="border border-border/80 shadow-xs bg-card print:border-none print:shadow-none print:bg-white text-card-foreground">
+    <Card className="border border-border/80 shadow-xs bg-card print:border print:border-border/40 print:shadow-none print:bg-white print:text-black text-card-foreground">
       {/* Invoice Header */}
       <CardHeader className="border-b border-border/60 pb-6 print:pb-4">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
@@ -324,6 +325,12 @@ export function InvoiceCard({ invoice, dpPercent, whatsappNumber }: InvoiceCardP
             </div>
           </div>
         </div>
+        {/* Zero-Storage Payment Proof Upload Relay */}
+        <PaymentProofUpload
+          bookingCode={invoice.code}
+          paymentStatus={invoice.paymentStatus}
+          status={invoice.status}
+        />
       </CardContent>
 
       {/* Action Footer */}
