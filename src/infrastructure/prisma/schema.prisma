@@ -66,6 +66,7 @@ model Reservation {
   status          String             @default("PENDING_CONFIRMATION")
   paymentStatus   String             @default("UNPAID")
   paymentProofUrl String?
+  gdriveUrl       String?
   sessionDate     DateTime
   startTime       String?
   endTime         String?

@@ -21,6 +21,7 @@ describe("Order Tracker Secure Email Verification (Unit Tests)", () => {
     status: "CONFIRMED",
     paymentStatus: "DP_PAID",
     paymentProofUrl: null,
+    gdriveUrl: null,
     sessionDate: new Date("2026-12-01"),
     startTime: "10:00",
     endTime: "11:00",
