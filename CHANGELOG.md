@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.7.0](https://github.com/ismailagung/gradsun/compare/gradsun-v0.6.0...gradsun-v0.7.0) (2026-12-01)
+
+
+### Features
+
+* **schema:** add optional gdriveUrl column to Reservation ([#144](https://github.com/ismailagung/gradsun/issues/144)) ([2b02ecc](https://github.com/ismailagung/gradsun/commit/2b02eccf9f611d1dfbb0c35dd873fa50326a21d1))
+
+
+### Documentation
+
+* **changelog:** enrich v0.6.0 release notes with granular deliverables ([#135](https://github.com/ismailagung/gradsun/issues/135)) ([5ab5667](https://github.com/ismailagung/gradsun/commit/5ab56674599f021c07adfbc456d5a87b7886cc6a))
+* **roadmap:** align TODO.md with zero-cost free-tier architecture for v1.0.0 ([#138](https://github.com/ismailagung/gradsun/issues/138)) ([17e4d9e](https://github.com/ismailagung/gradsun/commit/17e4d9e6e8899b2d1c056846863c257c5ef93362))
+* **roadmap:** include zero-storage Telegram proof-of-payment relay in TODO.md ([#140](https://github.com/ismailagung/gradsun/issues/140)) ([2b94eab](https://github.com/ismailagung/gradsun/commit/2b94eab0409e2a29bce00d6f03c7f02a415c1033))
+
+
+### Miscellaneous Chores
+
+* **env:** add Telegram Bot API environment variables ([#142](https://github.com/ismailagung/gradsun/issues/142)) ([e02c9f1](https://github.com/ismailagung/gradsun/commit/e02c9f169dfc40da3f1952fb5b1de8c16807e128))
+
 ## [0.6.0](https://github.com/ismailagung/gradsun/compare/gradsun-v0.5.0...gradsun-v0.6.0) (2026-11-29)
 
 ### Features
