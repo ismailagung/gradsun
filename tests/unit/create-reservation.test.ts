@@ -36,6 +36,7 @@ describe("CreateReservationUseCase (TDD)", () => {
     status: "PENDING_CONFIRMATION",
     paymentStatus: "UNPAID",
     paymentProofUrl: null,
+    gdriveUrl: null,
     sessionDate: new Date("2026-12-01T00:00:00.000Z"),
     startTime: "10:00",
     endTime: "10:45",

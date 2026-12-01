@@ -106,7 +106,8 @@
     "softboxes",
     "Jawa",
     "Agung",
-    "photoshoot"
+    "photoshoot",
+    "gdrive"
   ],
   "ignorePaths": [
     "node_modules/**",
