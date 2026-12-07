@@ -350,8 +350,8 @@ export function AdminTestimonialsManager({ initialTestimonials }: AdminTestimoni
       <Card className="bg-card shadow-xs">
         <CardHeader className="pb-4 border-b space-y-4">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-            <Tabs value={activeTab} onValueChange={handleTabChange}>
-              <TabsList className="h-8">
+            <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full lg:w-auto">
+              <TabsList className="h-8 w-full sm:w-auto max-w-full overflow-x-auto">
                 <TabsTrigger value="PENDING" className="text-xs gap-1.5 h-7">
                   <span>{t("tabPending")}</span>
                   <Badge variant="secondary" className="h-4 px-1.5 text-[10px] tabular-nums">

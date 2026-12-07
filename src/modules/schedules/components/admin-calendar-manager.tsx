@@ -535,11 +535,11 @@ export function AdminCalendarManager({
 
           <CardContent className="pt-4 space-y-4">
             {/* Weekday Headers */}
-            <div className="grid grid-cols-7 gap-1.5 text-center">
+            <div className="grid grid-cols-7 gap-1 sm:gap-1.5 text-center">
               {weekdayLabels.map((label, idx) => (
                 <div
                   key={label}
-                  className={`py-1.5 text-[11px] font-semibold tracking-wider ${
+                  className={`py-1.5 text-[10px] sm:text-[11px] font-semibold tracking-wider ${
                     idx === 0 ? "text-destructive" : "text-muted-foreground"
                   }`}
                 >
@@ -549,7 +549,7 @@ export function AdminCalendarManager({
             </div>
 
             {/* Calendar Day Grid */}
-            <div className="grid grid-cols-7 gap-1.5">
+            <div className="grid grid-cols-7 gap-1 sm:gap-1.5">
               {calendarCells.map((cell) => {
                 const dayBookings = bookingsByDate[cell.dateStr] ?? [];
                 const blackout = findBlackoutForDate(cell.dateStr, blackoutDates);
@@ -568,7 +568,7 @@ export function AdminCalendarManager({
                     type="button"
                     variant="ghost"
                     onClick={() => handleDayClick(cell.dateStr, cell.isCurrentMonth)}
-                    className={`h-20 sm:h-24 w-full flex flex-col items-start justify-between p-1.5 sm:p-2 rounded-xl border text-left transition-all ${
+                    className={`h-14 sm:h-20 md:h-24 w-full flex flex-col items-start justify-between p-1 sm:p-2 rounded-lg sm:rounded-xl border text-left transition-all overflow-hidden ${
                       isSelectedSingle
                         ? "bg-foreground text-background border-foreground hover:bg-foreground/90 hover:text-background shadow-sm"
                         : isMultiSelected
@@ -596,7 +596,7 @@ export function AdminCalendarManager({
                         {cell.dayNumber}
                       </span>
 
-                      <div className="flex items-center gap-1">
+                      <div className="flex flex-wrap items-center justify-end gap-0.5 sm:gap-1">
                         {hasPending && (
                           <span className="size-1.5 rounded-full bg-amber-500 shrink-0" />
                         )}
@@ -620,7 +620,7 @@ export function AdminCalendarManager({
                     <div className="w-full">
                       {blackout ? (
                         <span
-                          className={`inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-medium truncate max-w-full ${
+                          className={`hidden sm:inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-medium truncate max-w-full ${
                             isSelectedSingle
                               ? "bg-background/20 text-background"
                               : "bg-destructive/15 text-destructive"
@@ -629,17 +629,28 @@ export function AdminCalendarManager({
                           {t("blockedBadge")}
                         </span>
                       ) : dayBookings.length > 0 ? (
-                        <span
-                          className={`inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-semibold truncate max-w-full ${
-                            isSelectedSingle
-                              ? "bg-background/20 text-background"
-                              : "bg-primary/10 text-primary"
-                          }`}
-                        >
-                          {dayBookings.length === 1
-                            ? t("singleSessionCount")
-                            : t("sessionsCount", { count: dayBookings.length })}
-                        </span>
+                        <>
+                          <span
+                            className={`sm:hidden inline-flex items-center rounded px-1 py-0.5 text-[9px] font-bold leading-none ${
+                              isSelectedSingle
+                                ? "bg-background/20 text-background"
+                                : "bg-primary/10 text-primary"
+                            }`}
+                          >
+                            {dayBookings.length}
+                          </span>
+                          <span
+                            className={`hidden sm:inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-semibold truncate max-w-full ${
+                              isSelectedSingle
+                                ? "bg-background/20 text-background"
+                                : "bg-primary/10 text-primary"
+                            }`}
+                          >
+                            {dayBookings.length === 1
+                              ? t("singleSessionCount")
+                              : t("sessionsCount", { count: dayBookings.length })}
+                          </span>
+                        </>
                       ) : null}
                     </div>
                   </Button>

@@ -390,7 +390,7 @@ export function CmsGalleryEditor({ initialContent }: CmsGalleryEditorProps) {
 
           {/* 2. PORTFOLIO SHOWCASE COLLECTION CARD */}
           <Card className="bg-card shadow-xs">
-            <CardHeader className="pb-3 flex flex-row items-center justify-between space-y-0">
+            <CardHeader className="pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 space-y-0">
               <div>
                 <CardTitle className="text-sm font-semibold">
                   {tCms("sectionGalleryPortfolio")}
@@ -402,7 +402,7 @@ export function CmsGalleryEditor({ initialContent }: CmsGalleryEditorProps) {
               <Button
                 type="button"
                 size="sm"
-                className="h-7 text-xs gap-1 shadow-xs"
+                className="w-full sm:w-auto h-9 sm:h-7 text-xs gap-1 shadow-xs"
                 onClick={openAddItemModal}
               >
                 <Plus className="size-3.5" />

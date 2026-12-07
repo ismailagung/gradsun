@@ -171,14 +171,14 @@ export default async function ContactPage() {
   }
 
   return (
-    <div className="flex-1 bg-background text-foreground py-16 sm:py-24 px-4 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-xl space-y-12">
+    <div className="flex-1 bg-background text-foreground py-10 sm:py-24 px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-xl space-y-8 sm:space-y-12">
         {/* Editorial Header Section */}
         <div className="space-y-4">
           <span className="text-[11px] font-mono uppercase tracking-[0.2em] text-muted-foreground font-semibold">
             {t("eyebrow")}
           </span>
-          <h1 className="font-serif text-4xl sm:text-5xl lg:text-6xl font-semibold tracking-tight text-foreground leading-[1.1]">
+          <h1 className="font-serif text-3xl sm:text-5xl lg:text-6xl font-semibold tracking-tight text-foreground leading-[1.1]">
             {t("title")}
           </h1>
           <p className="text-sm sm:text-base text-muted-foreground leading-relaxed pt-1">
@@ -195,27 +195,27 @@ export default async function ContactPage() {
                 href={channel.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group relative flex items-center justify-between p-4 sm:p-4.5 rounded-xl border border-border bg-card hover:bg-muted/40 hover:border-border/80 transition-all duration-200"
+                className="group relative flex items-center justify-between gap-3 p-3.5 sm:p-4.5 rounded-xl border border-border bg-card hover:bg-muted/40 hover:border-border/80 transition-all duration-200"
               >
-                <div className="flex items-center gap-4">
+                <div className="flex items-center gap-3.5 sm:gap-4 min-w-0 flex-1">
                   {/* Boxed Icon */}
-                  <div className="size-12 rounded-lg border border-border bg-muted/30 flex items-center justify-center shrink-0 text-foreground group-hover:text-primary group-hover:border-primary/40 transition-colors">
+                  <div className="size-11 sm:size-12 rounded-lg border border-border bg-muted/30 flex items-center justify-center shrink-0 text-foreground group-hover:text-primary group-hover:border-primary/40 transition-colors">
                     {channel.icon}
                   </div>
 
                   {/* Channel Meta */}
-                  <div className="space-y-0.5">
+                  <div className="space-y-0.5 min-w-0">
                     <span className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground block font-medium group-hover:text-primary transition-colors">
                       {channel.category}
                     </span>
-                    <span className="text-sm sm:text-base font-semibold text-foreground tracking-tight block">
+                    <span className="text-sm sm:text-base font-semibold text-foreground tracking-tight block break-words">
                       {channel.title}
                     </span>
                   </div>
                 </div>
 
                 {/* External Action Cue */}
-                <div className="flex items-center gap-1.5 text-xs text-muted-foreground group-hover:text-foreground transition-colors pr-1">
+                <div className="flex items-center gap-1.5 text-xs text-muted-foreground group-hover:text-foreground transition-colors pr-1 shrink-0">
                   <span className="hidden sm:inline text-[11px] font-mono">
                     {channel.actionLabel}
                   </span>

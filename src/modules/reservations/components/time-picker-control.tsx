@@ -151,7 +151,7 @@ export function TimePickerControl({
             variant="outline"
             onClick={() => setIsOpen((prev) => !prev)}
             className={cn(
-              "relative flex items-center justify-between h-10 w-full px-3.5 rounded-xl border border-border bg-card cursor-pointer select-none transition-all shadow-2xs hover:border-primary/50 text-foreground font-normal",
+              "relative flex items-center justify-between h-11 md:h-10 w-full px-3.5 rounded-xl border border-border bg-card cursor-pointer select-none transition-all shadow-2xs hover:border-primary/50 text-foreground font-normal",
               isOpen && "border-primary ring-2 ring-primary/20",
               isCurrentConflict &&
                 "border-destructive text-destructive ring-1 ring-destructive/40 bg-destructive/5 hover:border-destructive/60",
@@ -182,7 +182,7 @@ export function TimePickerControl({
 
           {/* Floating 2-Column 24-Hour Time Picker (ONLY opens when clicked!) */}
           {isOpen && (
-            <div className="absolute z-50 top-full mt-2 left-0 w-64 rounded-2xl border border-border bg-card/95 backdrop-blur-md p-3 shadow-xl animate-in fade-in zoom-in-95">
+            <div className="absolute z-50 top-full mt-2 left-0 w-64 max-w-[calc(100vw-3rem)] rounded-2xl border border-border bg-card/95 backdrop-blur-md p-3 shadow-xl animate-in fade-in zoom-in-95">
               <div className="flex items-center justify-between pb-2 mb-2 border-b border-border/60">
                 <span className="text-[11px] font-semibold text-foreground font-serif">
                   {labels.sessionStartTimeLabel}

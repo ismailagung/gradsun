@@ -25,9 +25,9 @@ export default async function GalleryPage() {
   return (
     <div className="flex flex-col flex-1 bg-background text-foreground">
       {/* Main Gallery Content */}
-      <main className="flex-1 py-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full">
+      <main className="flex-1 py-8 sm:py-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full">
         {/* Page Header */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-8 border-b border-border">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-5 sm:gap-6 pb-6 sm:pb-8 border-b border-border">
           <div className="flex flex-col gap-2 max-w-2xl">
             {settings.gallery?.tag && (
               <span className="text-xs font-semibold uppercase tracking-wider text-primary">
@@ -40,8 +40,12 @@ export default async function GalleryPage() {
             <p className="text-sm sm:text-base text-muted-foreground mt-1">{gallerySubtitle}</p>
           </div>
 
-          <div className="flex items-center gap-2">
-            <Button size="default" asChild className="rounded-full shadow-xs">
+          <div className="flex items-center gap-2 w-full md:w-auto">
+            <Button
+              size="default"
+              asChild
+              className="w-full sm:w-auto h-11 sm:h-8 rounded-full shadow-xs"
+            >
               <Link href="/packages">
                 <Sparkles className="size-3.5" />
                 <span>{tNav("bookSession")}</span>
@@ -51,7 +55,7 @@ export default async function GalleryPage() {
         </div>
 
         {/* Filter Navigation Chips */}
-        <div className="py-8 flex flex-wrap items-center gap-2">
+        <div className="py-5 sm:py-8 flex flex-wrap items-center gap-2">
           <Button variant="default" size="default" className="rounded-full px-4 text-xs shadow-xs">
             <Filter className="size-3" />
             <span>{tPort("filterAll")}</span>

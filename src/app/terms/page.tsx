@@ -27,7 +27,7 @@ export default async function TermsPage() {
   const paragraphs = termsContent.split("\n").filter((p) => p.trim().length > 0);
 
   return (
-    <div className="flex-1 bg-background text-foreground py-12 sm:py-16 px-4 sm:px-6 lg:px-8">
+    <div className="flex-1 bg-background text-foreground py-8 sm:py-16 px-4 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-4xl space-y-10">
         {/* Header Section */}
         <div className="space-y-4 text-center sm:text-left border-b border-border pb-8">
@@ -54,7 +54,7 @@ export default async function TermsPage() {
               <CardTitle className="text-sm font-semibold">{t("officialPolicyTitle")}</CardTitle>
             </div>
           </CardHeader>
-          <CardContent className="p-6 sm:p-8 space-y-4">
+          <CardContent className="p-4 sm:p-8 space-y-4">
             {paragraphs.map((paragraph) => (
               <p
                 key={paragraph.slice(0, 32)}
@@ -67,7 +67,7 @@ export default async function TermsPage() {
         </Card>
 
         {/* Contact Concierge Callout */}
-        <div className="rounded-2xl border border-border bg-muted/30 p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+        <div className="rounded-2xl border border-border bg-muted/30 p-4 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-5 sm:gap-6">
           <div className="space-y-1.5 max-w-xl">
             <div className="flex items-center gap-2">
               <MessageSquare className="size-4 text-primary" />
@@ -80,7 +80,11 @@ export default async function TermsPage() {
             </p>
           </div>
 
-          <Button asChild size="default" className="rounded-full shrink-0">
+          <Button
+            asChild
+            size="default"
+            className="w-full sm:w-auto h-11 sm:h-8 rounded-full shrink-0"
+          >
             <Link href="/contact">
               <span>{t("contactCta")}</span>
             </Link>

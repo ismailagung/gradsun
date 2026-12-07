@@ -91,8 +91,8 @@ export default async function HomePage() {
       {/* MAIN CONTENT BODY */}
       <main className="flex-1 flex flex-col">
         {/* HERO SECTION */}
-        <section className="relative px-4 sm:px-6 lg:px-8 pt-10 pb-16 lg:py-20 overflow-hidden bg-background">
-          <div className="mx-auto max-w-7xl grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+        <section className="relative px-4 sm:px-6 lg:px-8 pt-8 pb-12 sm:pt-10 sm:pb-16 lg:py-20 overflow-hidden bg-background">
+          <div className="mx-auto max-w-7xl grid grid-cols-1 lg:grid-cols-12 gap-8 sm:gap-12 items-center">
             {/* Left Column (7 cols) */}
             <div className="lg:col-span-7 flex flex-col items-start gap-6">
               <h1 className="font-serif text-4xl sm:text-5xl lg:text-6xl tracking-tight leading-[1.1] text-foreground">
@@ -112,8 +112,12 @@ export default async function HomePage() {
                 {homeContent.hero.subtitle || tHero("subtitle")}
               </p>
 
-              <div className="flex flex-wrap items-center gap-4 pt-2 w-full sm:w-auto">
-                <Button size="lg" asChild className="gap-2 rounded-xl shadow-sm text-sm">
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-4 pt-2 w-full sm:w-auto">
+                <Button
+                  size="lg"
+                  asChild
+                  className="w-full sm:w-auto gap-2 rounded-xl shadow-sm text-sm"
+                >
                   <Link href="/packages">
                     <Sparkles className="size-4" />
                     <span>{homeContent.hero.primaryCta || tHero("primaryCta")}</span>
@@ -123,7 +127,7 @@ export default async function HomePage() {
                   variant="outline"
                   size="lg"
                   asChild
-                  className="gap-2 rounded-xl text-sm border-border"
+                  className="w-full sm:w-auto gap-2 rounded-xl text-sm border-border"
                 >
                   <Link href="/gallery">
                     <span>{homeContent.hero.secondaryCta || tHero("secondaryCta")}</span>
@@ -156,7 +160,7 @@ export default async function HomePage() {
                 </ImageLightboxTrigger>
 
                 {/* Floating Polaroid Offset Card */}
-                <div className="absolute -bottom-6 -left-6 sm:-left-8 w-44 sm:w-52 p-2.5 rounded-2xl bg-white border-2 border-border shadow-2xl rotate-[-3deg] transition-transform duration-300 hover:rotate-0">
+                <div className="absolute -bottom-4 left-2 sm:-bottom-6 sm:-left-8 w-40 sm:w-52 p-2.5 rounded-2xl bg-white border-2 border-border shadow-2xl rotate-[-3deg] transition-transform duration-300 hover:rotate-0">
                   <ImageLightboxTrigger
                     src={homeContent.hero.polaroidImageUrl || "/logo-bg.jpg"}
                     alt={tHero("imageAlt")}
@@ -186,9 +190,9 @@ export default async function HomePage() {
         </section>
 
         {/* RECENT GALLERY SHOWCASE */}
-        <section className="py-16 sm:py-24 px-4 sm:px-6 lg:px-8 border-t border-border bg-secondary/20 w-full">
+        <section className="py-12 sm:py-24 px-4 sm:px-6 lg:px-8 border-t border-border bg-secondary/20 w-full">
           <div className="max-w-7xl mx-auto">
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-12">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8 sm:mb-12">
               <div className="flex flex-col gap-2 max-w-xl">
                 <span className="text-xs font-semibold uppercase tracking-widest text-primary">
                   {homeContent.gallerySection?.tag || tPortfolio("tag")}
@@ -248,8 +252,8 @@ export default async function HomePage() {
         </section>
 
         {/* CURATED PACKAGE TIERS (4 ARCHED CARDS) */}
-        <section className="py-16 sm:py-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-12">
+        <section className="py-12 sm:py-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8 sm:mb-12">
             <div className="flex flex-col gap-2 max-w-xl">
               <span className="text-xs font-semibold uppercase tracking-widest text-primary">
                 {homeContent.packagesSection?.tag || tPkg("tag")}
@@ -292,8 +296,8 @@ export default async function HomePage() {
         />
 
         {/* 6. MASTER BOOKING MANIFESTO BANNER */}
-        <section className="py-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full">
-          <div className="relative rounded-3xl overflow-hidden border border-border bg-foreground text-background p-8 sm:p-14 shadow-xl">
+        <section className="py-12 sm:py-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full">
+          <div className="relative rounded-3xl overflow-hidden border border-border bg-foreground text-background p-6 sm:p-14 shadow-xl">
             <div className="relative z-10 max-w-2xl flex flex-col gap-4">
               <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl tracking-tight leading-tight">
                 {homeContent.manifesto.title || tMani("title")}
@@ -301,11 +305,11 @@ export default async function HomePage() {
               <p className="text-sm sm:text-base text-background/80 leading-relaxed max-w-xl">
                 {homeContent.manifesto.subtitle || tMani("subtitle")}
               </p>
-              <div className="flex flex-wrap items-center gap-4 pt-4">
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-4 pt-4">
                 <Button
                   size="lg"
                   asChild
-                  className="gap-2 rounded-xl text-sm shadow-md bg-background text-foreground hover:bg-background/90 font-medium"
+                  className="w-full sm:w-auto gap-2 rounded-xl text-sm shadow-md bg-background text-foreground hover:bg-background/90 font-medium"
                 >
                   <Link href="/packages">
                     <span>{homeContent.manifesto.primaryCta || tMani("primaryCta")}</span>
@@ -316,7 +320,7 @@ export default async function HomePage() {
                   variant="outline"
                   size="lg"
                   asChild
-                  className="gap-2 rounded-xl text-sm border-background/30 bg-transparent text-background hover:bg-background/10 hover:text-background"
+                  className="w-full sm:w-auto gap-2 rounded-xl text-sm border-background/30 bg-transparent text-background hover:bg-background/10 hover:text-background"
                 >
                   <Link href="/packages">
                     <span>{homeContent.manifesto.secondaryCta || tMani("secondaryCta")}</span>

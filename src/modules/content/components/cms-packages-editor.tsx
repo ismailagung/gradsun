@@ -301,7 +301,7 @@ export function CmsPackagesEditor({
         </div>
 
         {/* Viewport Switcher */}
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Badge
             variant="outline"
             className="gap-1 border-primary/40 bg-primary/5 text-primary font-sans text-xs"

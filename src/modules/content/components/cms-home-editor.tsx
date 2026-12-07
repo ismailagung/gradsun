@@ -188,7 +188,7 @@ export function CmsHomeEditor({ initialContent, recentGalleryItems }: CmsHomeEdi
           <p className="mt-1 text-sm text-muted-foreground font-sans">{tCms("homeDesc")}</p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {errorMessage && (
             <Badge
               variant="outline"
@@ -319,7 +319,7 @@ export function CmsHomeEditor({ initialContent, recentGalleryItems }: CmsHomeEdi
                 <RotateCcw className="size-3" />
                 <span>{tCms("btnResetHero")}</span>
               </Button>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 {savedSection === "hero" && (
                   <span className="text-[11px] text-emerald-600 font-medium">
                     {tCms("sectionSavedSuccess")}
@@ -398,7 +398,7 @@ export function CmsHomeEditor({ initialContent, recentGalleryItems }: CmsHomeEdi
                 <RotateCcw className="size-3" />
                 <span>{tCms("btnResetGallery")}</span>
               </Button>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 {savedSection === "gallerySection" && (
                   <span className="text-[11px] text-emerald-600 font-medium">
                     {tCms("sectionSavedSuccess")}
@@ -481,7 +481,7 @@ export function CmsHomeEditor({ initialContent, recentGalleryItems }: CmsHomeEdi
                 <RotateCcw className="size-3" />
                 <span>{tCms("btnResetPackages")}</span>
               </Button>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 {savedSection === "packagesSection" && (
                   <span className="text-[11px] text-emerald-600 font-medium">
                     {tCms("sectionSavedSuccess")}
@@ -568,7 +568,7 @@ export function CmsHomeEditor({ initialContent, recentGalleryItems }: CmsHomeEdi
                 <RotateCcw className="size-3" />
                 <span>{tCms("btnResetTestimonials")}</span>
               </Button>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 {savedSection === "testimonialsSection" && (
                   <span className="text-[11px] text-emerald-600 font-medium">
                     {tCms("sectionSavedSuccess")}
@@ -661,7 +661,7 @@ export function CmsHomeEditor({ initialContent, recentGalleryItems }: CmsHomeEdi
                 <RotateCcw className="size-3" />
                 <span>{tCms("btnResetManifesto")}</span>
               </Button>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 {savedSection === "manifesto" && (
                   <span className="text-[11px] text-emerald-600 font-medium">
                     {tCms("sectionSavedSuccess")}

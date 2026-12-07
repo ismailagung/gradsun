@@ -224,7 +224,7 @@ export function AdminDashboardView({ initialData }: AdminDashboardViewProps) {
             </div>
 
             {/* Breakdown with specific required colors */}
-            <div className="grid grid-cols-4 gap-2 border-t pt-3">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-2 border-t pt-3">
               {/* Pending: Yellow (amber) */}
               <div className="flex flex-col">
                 <span className="text-[11px] font-medium text-muted-foreground">

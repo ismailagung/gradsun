@@ -238,9 +238,9 @@ export default async function PackagesBookingPage({ searchParams }: PackagesBook
   return (
     <div className="flex flex-col flex-1 bg-background text-foreground">
       {/* Main Reservation Flow */}
-      <main className="flex-1 py-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full">
+      <main className="flex-1 py-8 sm:py-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full">
         {/* Page Header */}
-        <div className="pb-10 border-b border-border">
+        <div className="pb-6 sm:pb-10 border-b border-border">
           <div className="flex flex-col gap-2 max-w-2xl">
             <h1 className="font-serif text-3xl sm:text-4xl lg:text-5xl text-foreground tracking-tight">
               {cmsPackages?.title || tPkg("headerTitle")}

@@ -175,7 +175,7 @@ export function ProofingGrid({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder={tGallery("retouchNotesPlaceholder")}
-              className="text-xs h-9 bg-background"
+              className="text-xs h-11 sm:h-9 bg-background"
               maxLength={500}
             />
           </div>
@@ -194,7 +194,7 @@ export function ProofingGrid({
             size="default"
             disabled={selectedIds.length === 0 || isPending}
             onClick={handleSubmit}
-            className="w-full sm:w-auto h-8 text-xs gap-1.5"
+            className="w-full sm:w-auto h-11 sm:h-8 text-xs gap-1.5"
           >
             <Send className="size-3.5" />
             <span>{isPending ? tCommon("loading") : tGallery("submitSelection")}</span>
