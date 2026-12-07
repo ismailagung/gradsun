@@ -25,6 +25,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/common/components/ui/dialog";
+import { PaymentProofUpload } from "./payment-proof-upload";
 
 export interface BookingConfirmationLabels {
   bookNowCta: string;
@@ -209,6 +210,9 @@ export function BookingConfirmationDialog({
             <span className="text-[10px] text-muted-foreground font-mono">{tPage("qrisHint")}</span>
           </div>
         )}
+
+        {/* Zero-Storage Payment Proof Relay */}
+        <PaymentProofUpload bookingCode={bookingCode} compact />
 
         {/* Action Buttons */}
         <DialogFooter className="flex flex-col gap-2.5 pt-3 border-t border-border mx-0 mb-0 bg-transparent p-0 w-full">

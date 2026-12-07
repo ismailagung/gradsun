@@ -10,6 +10,14 @@ import {
   isDateBlackedOut,
   isMinuteWithinOperatingHours,
 } from "../services/slot-calculator.service";
+import type {
+  TelegramBookingAlertPayload,
+  TelegramSendResult,
+} from "../services/telegram-bot.service";
+
+export type TelegramBookingNotifier = (
+  payload: TelegramBookingAlertPayload,
+) => Promise<TelegramSendResult | undefined>;
 
 export interface CreateReservationResult {
   id: string;
@@ -34,6 +42,7 @@ export class CreateReservationUseCase {
   constructor(
     private readonly repository: IReservationRepository,
     private readonly settingsRepo?: IGeneralSettingsRepository,
+    private readonly telegramNotifier?: TelegramBookingNotifier,
   ) {}
 
   async execute(input: CreateReservationInput): Promise<CreateReservationResult> {
@@ -131,6 +140,30 @@ export class CreateReservationUseCase {
     };
 
     const reservation = await this.repository.create(createPayload);
+
+    if (this.telegramNotifier) {
+      const dpPercent = settings?.orders.downPaymentPercent ?? 50;
+      const dpAmount = Math.round((pricing.packagePrice * dpPercent) / 100);
+      try {
+        await this.telegramNotifier({
+          code: reservation.code,
+          clientName: createPayload.clientName,
+          clientPhone: createPayload.clientPhone,
+          clientEmail: createPayload.clientEmail,
+          instagramHandle: createPayload.instagramHandle,
+          campusName: createPayload.campusName,
+          packageTitle: pkg.title,
+          sessionDate: dateStr,
+          startTime: createPayload.startTime,
+          endTime: createPayload.endTime,
+          grandTotal: reservation.grandTotal,
+          dpAmount,
+          dpPercent,
+        });
+      } catch (err) {
+        console.error("Failed to send Telegram booking alert:", err);
+      }
+    }
 
     return {
       id: reservation.id,

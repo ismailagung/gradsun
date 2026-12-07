@@ -38,7 +38,7 @@ export function SiteFooter({ footer, branding }: SiteFooterProps) {
   const showYoutube = footer?.showYoutube ?? false;
 
   return (
-    <footer className="border-t border-border bg-card pt-14 pb-8 px-4 sm:px-6 lg:px-8 mt-auto">
+    <footer className="border-t border-border bg-card pt-14 pb-8 px-4 sm:px-6 lg:px-8 mt-auto print:hidden">
       <div className="mx-auto max-w-7xl grid grid-cols-1 md:grid-cols-3 gap-8 pb-10 border-b border-border">
         {/* Col 1: Brand & Owner */}
         <div className="flex flex-col gap-3">

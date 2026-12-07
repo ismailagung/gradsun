@@ -45,7 +45,7 @@ export default async function InvoicePage({ params }: InvoicePageProps) {
   }
 
   return (
-    <div className="min-h-screen bg-muted/20 py-8 px-4 sm:px-6 lg:px-8 print:bg-background print:p-0">
+    <div className="min-h-screen bg-muted/20 py-8 px-4 sm:px-6 lg:px-8 print:min-h-0 print:bg-white print:p-0">
       <div className="mx-auto max-w-3xl">
         <InvoiceCard
           invoice={reservation}
