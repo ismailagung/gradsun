@@ -31,6 +31,7 @@ import {
   hasIntroChanges,
   normalizeCardOrders,
   resolvePackageShowcaseCards,
+  syncPackageCardsWithMaster,
 } from "@/modules/content/services/package-showcase.service";
 import { UpdatePackagesContentUseCase } from "@/modules/content/use-cases/update-packages-content.use-case";
 import type {
@@ -405,6 +406,86 @@ describe("Packages CMS & Master Data Use Cases", () => {
       ]);
 
       expect(normalized.map((c) => c.order)).toEqual([1, 2]);
+    });
+  });
+
+  describe("syncPackageCardsWithMaster", () => {
+    const seededPkg: PackageWithAddons = {
+      ...mockPackage,
+      id: "uuid-single-1",
+      slug: "single-package-1",
+      title: "Single Package 1",
+      basePrice: 450000,
+      durationMinutes: 60,
+      editQuota: 25,
+      isActive: true,
+    };
+
+    const customPkg: PackageWithAddons = {
+      ...mockPackage,
+      id: "uuid-custom-1",
+      slug: "family-graduation",
+      title: "Family Graduation",
+      basePrice: 1200000,
+      durationMinutes: 90,
+      editQuota: 50,
+      isActive: true,
+    };
+
+    const inactivePkg: PackageWithAddons = {
+      ...mockPackage,
+      id: "uuid-inactive-1",
+      slug: "archived-tier",
+      title: "Archived Tier",
+      isActive: false,
+    };
+
+    it("hydrates default cards for active master packages when CMS cards are empty", () => {
+      const synced = syncPackageCardsWithMaster([], [seededPkg, customPkg, inactivePkg]);
+
+      expect(synced).toHaveLength(2);
+      expect(synced[0]).toMatchObject({
+        packageId: "uuid-single-1",
+        thumbnailUrl: "/logo-bg.jpg",
+        badge: "Classic Solo",
+        order: 1,
+      });
+      expect(synced[1]).toMatchObject({
+        packageId: "uuid-custom-1",
+        thumbnailUrl: "/logo-bg.jpg",
+        badge: "",
+        customFeatures: [],
+        order: 2,
+      });
+    });
+
+    it("preserves existing customized cards and appends newly added active master packages without duplicates", () => {
+      const existing = [
+        {
+          id: "custom-card-1",
+          packageId: "uuid-single-1",
+          thumbnailUrl: "https://storage.example.com/custom.webp",
+          badge: "Studio Pick",
+          customFeatures: ["Custom bullet"],
+          order: 1,
+        },
+      ];
+
+      const synced = syncPackageCardsWithMaster(existing, [seededPkg, customPkg]);
+
+      expect(synced).toHaveLength(2);
+      expect(synced[0]).toMatchObject({
+        id: "custom-card-1",
+        packageId: "uuid-single-1",
+        thumbnailUrl: "https://storage.example.com/custom.webp",
+        badge: "Studio Pick",
+        customFeatures: ["Custom bullet"],
+        order: 1,
+      });
+      expect(synced[1]).toMatchObject({
+        packageId: "uuid-custom-1",
+        order: 2,
+      });
     });
   });
 

@@ -689,6 +689,7 @@
     "dialogResetPackagesCardsTitle": "Reset showcase cards to defaults?",
     "dialogResetPackagesCardsDesc": "This will restore the original 3 default showcase cards linked to master packages.",
     "btnAddPackageCard": "Add Presentation Card",
+    "btnSyncMasterPackages": "Sync Master Packages",
     "btnEditCard": "Edit",
     "btnDeleteCard": "Delete",
     "dialogAddCardTitle": "Add Presentation Card",

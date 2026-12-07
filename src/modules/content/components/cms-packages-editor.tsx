@@ -8,6 +8,7 @@ import {
   Laptop,
   Loader2,
   Plus,
+  RefreshCw,
   RotateCcw,
   Save,
   Smartphone,
@@ -58,22 +59,31 @@ import {
   hasCardsChanges,
   hasIntroChanges,
   normalizeCardOrders,
+  syncPackageCardsWithMaster,
 } from "../services/package-showcase.service";
 import { ImageUploaderField } from "./image-uploader-field";
 import { PackageShowcaseCard } from "./package-showcase-card";
 
 interface CmsPackagesEditorProps {
   initialContent: PackagesCms;
+  syncedInitialCards?: PackageCardPresentation[];
   availablePackages: PackageWithAddons[];
 }
 
-export function CmsPackagesEditor({ initialContent, availablePackages }: CmsPackagesEditorProps) {
+export function CmsPackagesEditor({
+  initialContent,
+  syncedInitialCards,
+  availablePackages,
+}: CmsPackagesEditorProps) {
   const tCms = useTranslations("adminCms");
   const tPackages = useTranslations("adminPackages");
   const tPkgSummary = useTranslations("packagesSummary");
 
   const [persistedContent, setPersistedContent] = useState<PackagesCms>(initialContent);
-  const [content, setContent] = useState<PackagesCms>(initialContent);
+  const [content, setContent] = useState<PackagesCms>(() => ({
+    ...initialContent,
+    cards: syncedInitialCards ?? initialContent.cards,
+  }));
   const [device, setDevice] = useState<"desktop" | "mobile">("desktop");
 
   // Section 1: Intro state
@@ -181,9 +191,17 @@ export function CmsPackagesEditor({ initialContent, availablePackages }: CmsPack
   const handleResetCards = () => {
     setContent((prev) => ({
       ...prev,
-      cards: normalizeCardOrders(DEFAULT_PACKAGES_CONTENT.cards),
+      cards: syncPackageCardsWithMaster([], availablePackages),
     }));
     setIsResetCardsDialogOpen(false);
+    setSavedCards(false);
+  };
+
+  const handleSyncFromMaster = () => {
+    setContent((prev) => ({
+      ...prev,
+      cards: syncPackageCardsWithMaster(prev.cards, availablePackages),
+    }));
     setSavedCards(false);
   };
 
@@ -468,14 +486,26 @@ export function CmsPackagesEditor({ initialContent, availablePackages }: CmsPack
                   </div>
                   <CardDescription className="text-xs">{tCms("dialogCardDesc")}</CardDescription>
                 </div>
-                <Button
-                  size="sm"
-                  className="h-8 text-xs gap-1.5 shrink-0"
-                  onClick={openAddCardDialog}
-                >
-                  <Plus className="size-3.5" />
-                  <span>{tCms("btnAddPackageCard")}</span>
-                </Button>
+                <div className="flex items-center gap-2 shrink-0">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="h-8 text-xs gap-1.5 shrink-0"
+                    onClick={handleSyncFromMaster}
+                  >
+                    <RefreshCw className="size-3.5" />
+                    <span>{tCms("btnSyncMasterPackages")}</span>
+                  </Button>
+                  <Button
+                    size="sm"
+                    className="h-8 text-xs gap-1.5 shrink-0"
+                    onClick={openAddCardDialog}
+                  >
+                    <Plus className="size-3.5" />
+                    <span>{tCms("btnAddPackageCard")}</span>
+                  </Button>
+                </div>
               </div>
             </CardHeader>
             <CardContent className="space-y-3 pt-4">

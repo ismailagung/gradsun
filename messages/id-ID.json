@@ -689,6 +689,7 @@
     "dialogResetPackagesCardsTitle": "Reset kartu tampilan ke default?",
     "dialogResetPackagesCardsDesc": "Ini akan mengembalikan 3 kartu tampilan bawaan yang terhubung ke master paket.",
     "btnAddPackageCard": "Tambah Kartu Tampilan",
+    "btnSyncMasterPackages": "Sinkronkan Master Paket",
     "btnEditCard": "Ubah",
     "btnDeleteCard": "Hapus",
     "dialogAddCardTitle": "Tambah Kartu Tampilan",
