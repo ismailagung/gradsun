@@ -22,7 +22,7 @@ import {
 } from "@/common/components/ui/sidebar";
 import { authClient } from "@/infrastructure/auth/auth-client";
 
-function getInitials(name: string): string {
+export function getUserInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return "GS";
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
@@ -42,7 +42,7 @@ export function NavUser({
   const router = useRouter();
   const [isSigningOut, setIsSigningOut] = useState(false);
 
-  const initials = getInitials(user.name);
+  const initials = getUserInitials(user.name);
 
   const handleSignOut = async () => {
     setIsSigningOut(true);

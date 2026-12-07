@@ -1,5 +1,7 @@
 "use client";
 
+import Image from "next/image";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import type * as React from "react";
@@ -30,6 +32,7 @@ export function AdminShell({
   currentUser: AdminShellUser;
 }) {
   const tNav = useTranslations("adminNav");
+  const tBrand = useTranslations("nav");
   const pathname = usePathname();
 
   const getPageTitle = () => {
@@ -56,9 +59,18 @@ export function AdminShell({
         <AppSidebar currentUser={currentUser} />
         <SidebarInset className="min-w-0">
           <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between border-b border-border bg-card/80 px-4 backdrop-blur-md">
-            <div className="flex items-center gap-2 min-w-0">
-              <SidebarTrigger className="-ml-1 shrink-0" />
-              <Separator orientation="vertical" className="mr-2 h-4 shrink-0" />
+            <div className="flex items-center gap-2.5 min-w-0">
+              <SidebarTrigger className="hidden md:inline-flex -ml-1 shrink-0" />
+              <Separator orientation="vertical" className="hidden md:block mr-2 h-4 shrink-0" />
+              <Link href="/admin" className="md:hidden shrink-0">
+                <Image
+                  src="/gradsun-no-bg.png"
+                  alt={tBrand("brand")}
+                  width={28}
+                  height={28}
+                  className="size-7 object-contain"
+                />
+              </Link>
               <Breadcrumb className="min-w-0">
                 <BreadcrumbList>
                   <BreadcrumbItem className="hidden sm:block">
@@ -66,7 +78,9 @@ export function AdminShell({
                   </BreadcrumbItem>
                   <BreadcrumbSeparator className="hidden sm:block" />
                   <BreadcrumbItem className="min-w-0">
-                    <BreadcrumbPage className="truncate">{getPageTitle()}</BreadcrumbPage>
+                    <BreadcrumbPage className="truncate font-serif md:font-sans">
+                      {getPageTitle()}
+                    </BreadcrumbPage>
                   </BreadcrumbItem>
                 </BreadcrumbList>
               </Breadcrumb>
@@ -74,7 +88,7 @@ export function AdminShell({
           </header>
 
           <main className="flex-1 min-w-0 p-4 pb-24 md:pb-4 lg:p-8">{children}</main>
-          <AdminMobileDock />
+          <AdminMobileDock currentUser={currentUser} />
         </SidebarInset>
       </SidebarProvider>
     </TooltipProvider>

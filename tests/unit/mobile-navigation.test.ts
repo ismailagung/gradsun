@@ -89,14 +89,25 @@ describe("Mobile Floating Pill Navigation Dock", () => {
       expect(footerSource).toContain("pb-24 md:pb-8");
     });
 
-    it("mounts AdminMobileDock in AdminShell and adds main mobile bottom clearance", () => {
+    it("mounts complete AdminMobileDock bottom hub in AdminShell and hides desktop SidebarTrigger on mobile", () => {
       const adminShellSource = fs.readFileSync(
         path.join(ROOT, "src/common/components/admin-shell.tsx"),
         "utf8",
       );
+      const adminDockSource = fs.readFileSync(
+        path.join(ROOT, "src/common/components/admin-mobile-dock.tsx"),
+        "utf8",
+      );
 
-      expect(adminShellSource).toContain("AdminMobileDock");
+      expect(adminShellSource).toContain("AdminMobileDock currentUser={currentUser}");
       expect(adminShellSource).toContain("pb-24 md:pb-4");
+      expect(adminShellSource).toContain("hidden md:inline-flex");
+
+      expect(adminDockSource).toContain("getAdminNavGroups");
+      expect(adminDockSource).toContain('side="bottom"');
+      expect(adminDockSource).toContain("/admin/password");
+      expect(adminDockSource).toContain("authClient.signOut");
+      expect(adminDockSource).toContain("md:hidden");
     });
   });
 });
