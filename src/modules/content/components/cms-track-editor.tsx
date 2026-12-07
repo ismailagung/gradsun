@@ -1,19 +1,9 @@
 "use client";
 
-import {
-  Check,
-  Eye,
-  Info,
-  Laptop,
-  MessageCircle,
-  RotateCcw,
-  Save,
-  Search,
-  Smartphone,
-  Sparkles,
-} from "lucide-react";
+import { Info, Mail, MessageCircle, RotateCcw, Save, Search, ShieldCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
+import { toast } from "sonner";
 import { Badge } from "@/common/components/ui/badge";
 import { Button } from "@/common/components/ui/button";
 import {
@@ -25,18 +15,21 @@ import {
 } from "@/common/components/ui/card";
 import { Input } from "@/common/components/ui/input";
 import { Label } from "@/common/components/ui/label";
+import type { GeneralSettings } from "@/modules/settings/schemas/general-settings.schema";
 import type { TrackOrderCms } from "../schemas/content-settings.schema";
+import { LivePreviewFrame } from "./live-preview-frame";
 
 interface CmsTrackEditorProps {
   initialContent: TrackOrderCms;
+  generalSettings?: GeneralSettings;
 }
 
-export function CmsTrackEditor({ initialContent }: CmsTrackEditorProps) {
+export function CmsTrackEditor({ initialContent, generalSettings }: CmsTrackEditorProps) {
   const tCms = useTranslations("adminCms");
+  const tTrack = useTranslations("trackOrderPage");
 
   const [content, setContent] = useState<TrackOrderCms>(initialContent);
   const [device, setDevice] = useState<"desktop" | "mobile">("desktop");
-  const [isSaved, setIsSaved] = useState(false);
 
   const isMobile = device === "mobile";
 
@@ -45,17 +38,14 @@ export function CmsTrackEditor({ initialContent }: CmsTrackEditorProps) {
       ...prev,
       [field]: value,
     }));
-    setIsSaved(false);
   };
 
   const handleSave = () => {
-    setIsSaved(true);
-    setTimeout(() => setIsSaved(false), 3000);
+    toast.success(tCms("savedSuccess"));
   };
 
   const handleReset = () => {
     setContent(initialContent);
-    setIsSaved(false);
   };
 
   return (
@@ -70,16 +60,6 @@ export function CmsTrackEditor({ initialContent }: CmsTrackEditorProps) {
         </div>
 
         <div className="flex items-center gap-2">
-          {isSaved && (
-            <Badge
-              variant="outline"
-              className="gap-1 border-emerald-500/50 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-mono text-xs"
-            >
-              <Check className="size-3" />
-              <span>{tCms("savedSuccess")}</span>
-            </Badge>
-          )}
-
           <Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs" onClick={handleReset}>
             <RotateCcw className="size-3.5" />
             <span>{tCms("btnReset")}</span>
@@ -173,108 +153,105 @@ export function CmsTrackEditor({ initialContent }: CmsTrackEditorProps) {
           </Card>
         </div>
 
-        {/* Right Column: Live Preview */}
-        <div className="lg:col-span-6 sticky top-20 space-y-3">
-          <div className="flex items-center justify-between p-2 rounded-xl border bg-card shadow-xs">
-            <div className="flex items-center gap-1.5">
-              <Badge
-                variant="outline"
-                className="gap-1 border-primary/40 text-primary font-mono text-[10px] uppercase tracking-wider"
-              >
-                <Eye className="size-3 text-primary animate-pulse" />
-                <span>{tCms("previewBadge")}</span>
-              </Badge>
-              <span className="hidden sm:inline text-[11px] text-muted-foreground">
-                {tCms("liveSyncActive")}
-              </span>
-            </div>
-
-            <div className="flex items-center gap-1">
-              <Button
-                variant={device === "desktop" ? "secondary" : "ghost"}
-                size="sm"
-                className="h-7 px-2 gap-1 text-xs"
-                onClick={() => setDevice("desktop")}
-              >
-                <Laptop className="size-3.5" />
-                <span>{tCms("previewDesktop")}</span>
-              </Button>
-              <Button
-                variant={device === "mobile" ? "secondary" : "ghost"}
-                size="sm"
-                className="h-7 px-2 gap-1 text-xs"
-                onClick={() => setDevice("mobile")}
-              >
-                <Smartphone className="size-3.5" />
-                <span>{tCms("previewMobile")}</span>
-              </Button>
-            </div>
-          </div>
-
-          {/* Interactive Live View */}
-          <div
-            className={`mx-auto transition-all duration-300 rounded-2xl border-2 border-border shadow-lg bg-background overflow-hidden ${
-              isMobile ? "max-w-[340px]" : "w-full"
-            }`}
+        {/* Right Column: Live Preview matching /track-order */}
+        <div className="lg:col-span-6 sticky top-20">
+          <LivePreviewFrame
+            url="gradsun.studio/track-order"
+            device={device}
+            onDeviceChange={setDevice}
+            activeNav="track"
+            branding={generalSettings?.branding}
+            footer={generalSettings?.footer}
           >
-            {/* Device Browser Bar */}
-            <div className="flex items-center justify-between px-3 py-2 border-b bg-muted/60 text-[11px] text-muted-foreground select-none">
-              <div className="flex items-center gap-1.5">
-                <div className="size-2 rounded-full bg-rose-400" />
-                <div className="size-2 rounded-full bg-amber-400" />
-                <div className="size-2 rounded-full bg-emerald-400" />
-              </div>
-              <div className="font-mono text-[10px] px-2 py-0.5 rounded bg-background/80 border text-muted-foreground">
-                {isMobile ? "gradsun.studio/track-order (mobile)" : "gradsun.studio/track-order"}
-              </div>
-              <div className="size-2" />
-            </div>
-
-            {/* Live Track Order Header & Search Input */}
-            <div className="p-4 sm:p-6 space-y-6 max-h-[640px] overflow-y-auto">
-              <div className="space-y-3">
+            <div className="p-4 sm:p-6 space-y-6">
+              {/* Centered Page Header matching /track-order */}
+              <div className="flex flex-col items-center text-center gap-2.5">
                 <Badge
-                  variant="outline"
-                  className="gap-1.5 px-2.5 py-0.5 text-[10px] uppercase font-mono tracking-wider border-border"
+                  variant="secondary"
+                  className="gap-2 px-3.5 py-1 text-xs font-normal border border-border"
                 >
-                  <Sparkles className="size-3 text-primary" />
                   <span>{content.tag}</span>
                 </Badge>
 
-                <h1 className="font-serif text-2xl sm:text-3xl tracking-tight text-foreground">
+                <h1 className="font-serif text-2xl sm:text-3xl text-foreground tracking-tight">
                   {content.title}
                 </h1>
 
-                <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                <p className="text-xs sm:text-sm text-muted-foreground max-w-md leading-relaxed">
                   {content.subtitle}
                 </p>
               </div>
 
-              {/* Sample Search Box Card */}
-              <div className="p-3.5 rounded-xl border bg-card shadow-xs space-y-2">
-                <div className="flex items-center gap-2">
-                  <Input
-                    className="h-8 text-xs font-mono"
-                    readOnly
-                    placeholder={content.searchPlaceholder}
-                  />
-                  <Button size="sm" className="h-8 text-xs gap-1">
-                    <Search className="size-3" />
-                    <span>{tCms("btnTrack")}</span>
-                  </Button>
-                </div>
-              </div>
+              {/* 2-Field Search Input Card matching OrderTrackerView */}
+              <Card className="border-border bg-card p-4 sm:p-5 rounded-3xl shadow-xs">
+                <CardContent className="p-0 flex flex-col gap-4">
+                  <div className="flex flex-col gap-1">
+                    <h2 className="text-xs font-semibold text-foreground uppercase tracking-wider font-serif">
+                      {tTrack("searchBoxTitle")}
+                    </h2>
+                    <p className="text-[11px] text-muted-foreground">{tTrack("searchBoxHint")}</p>
+                  </div>
+
+                  <div
+                    className={`grid gap-3 ${
+                      isMobile ? "grid-cols-1" : "grid-cols-1 md:grid-cols-2"
+                    }`}
+                  >
+                    <div className="flex flex-col gap-1.5">
+                      <span className="text-xs font-serif font-medium text-foreground">
+                        {tTrack("bookingCodeLabel")}
+                      </span>
+                      <div className="relative">
+                        <Search className="size-3.5 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
+                        <Input
+                          className="pl-8 h-9 font-mono text-xs"
+                          readOnly
+                          placeholder={content.searchPlaceholder}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="flex flex-col gap-1.5">
+                      <span className="text-xs font-serif font-medium text-foreground">
+                        {tTrack("emailInputLabel")}
+                      </span>
+                      <div className="relative">
+                        <Mail className="size-3.5 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
+                        <Input
+                          className="pl-8 h-9 font-mono text-xs"
+                          readOnly
+                          placeholder={tTrack("emailInputPlaceholder")}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div
+                    className={`flex items-center justify-between gap-2 pt-1 ${
+                      isMobile ? "flex-col items-stretch" : "flex-col sm:flex-row"
+                    }`}
+                  >
+                    <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                      <ShieldCheck className="size-3.5 text-primary shrink-0" />
+                      <span>{tTrack("securityNotice")}</span>
+                    </div>
+                    <Button size="sm" className="h-8 px-4 rounded-lg text-xs shrink-0">
+                      <span>{tTrack("searchCta")}</span>
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
 
               {/* Support Notice */}
-              <div className="p-3 rounded-lg border bg-muted/20 flex items-center justify-between gap-2">
+              <div className="p-3 rounded-2xl border border-border bg-muted/20 flex items-center justify-between gap-2">
                 <p className="text-[11px] text-muted-foreground">{content.supportNote}</p>
-                <Button variant="outline" size="sm" className="h-7 text-xs gap-1 shrink-0">
-                  <MessageCircle className="size-3 text-emerald-500" />
+                <Button variant="outline" size="sm" className="h-8 text-xs gap-1 shrink-0">
+                  <MessageCircle className="size-3.5 text-emerald-500" />
                   <span>{tCms("btnWhatsApp")}</span>
                 </Button>
               </div>
             </div>
-          </div>
+          </LivePreviewFrame>
         </div>
       </div>
     </div>

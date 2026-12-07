@@ -3,6 +3,7 @@
 import { Edit, Layers, Loader2, Plus, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
+import { toast } from "sonner";
 import { ConfirmDeleteDialog } from "@/common/components/shared/confirm-delete-dialog";
 import { Badge } from "@/common/components/ui/badge";
 import { Button } from "@/common/components/ui/button";
@@ -145,8 +146,11 @@ export function AdminPackagesManager({ initialPackages }: AdminPackagesManagerPr
         if (res?.data) {
           setPackages((prev) => prev.map((p) => (p.id === editingPackageId ? res.data : p)));
           setIsDialogOpen(false);
-        } else if (res?.serverError) {
-          setErrorMessage(res.serverError);
+          toast.success(tPackages("saveSuccess"));
+        } else {
+          const msg = res?.serverError || tPackages("actionError");
+          setErrorMessage(msg);
+          toast.error(msg);
         }
       } else {
         const res = await createPackageAction({
@@ -165,13 +169,17 @@ export function AdminPackagesManager({ initialPackages }: AdminPackagesManagerPr
         if (res?.data) {
           setPackages((prev) => [...prev, res.data]);
           setIsDialogOpen(false);
-        } else if (res?.serverError) {
-          setErrorMessage(res.serverError);
+          toast.success(tPackages("saveSuccess"));
+        } else {
+          const msg = res?.serverError || tPackages("actionError");
+          setErrorMessage(msg);
+          toast.error(msg);
         }
       }
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : String(err);
+      const msg = err instanceof Error ? err.message : tPackages("actionError");
       setErrorMessage(msg);
+      toast.error(msg);
     } finally {
       setIsSaving(false);
     }
@@ -202,12 +210,16 @@ export function AdminPackagesManager({ initialPackages }: AdminPackagesManagerPr
         setPackages((prev) => prev.filter((p) => !deletedSet.has(p.id)));
         setSelectedIds((prev) => prev.filter((id) => !deletedSet.has(id)));
         setPackagesToDelete(null);
-      } else if (res?.serverError) {
-        setDeleteError(res.serverError);
+        toast.success(tPackages("deleteSuccess", { count: deletedSet.size }));
+      } else {
+        const msg = res?.serverError || tPackages("actionError");
+        setDeleteError(msg);
+        toast.error(msg);
       }
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : String(err);
+      const msg = err instanceof Error ? err.message : tPackages("actionError");
       setDeleteError(msg);
+      toast.error(msg);
     } finally {
       setIsDeleting(false);
     }
@@ -423,7 +435,7 @@ export function AdminPackagesManager({ initialPackages }: AdminPackagesManagerPr
           )}
 
           <div className="grid gap-4 py-2">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
                 <Label htmlFor="pkg-title" className="text-xs font-medium">
                   {tPackages("fieldTitle")}

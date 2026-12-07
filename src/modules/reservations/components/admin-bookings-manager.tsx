@@ -29,6 +29,7 @@ import {
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
+import { toast } from "sonner";
 import { ConfirmDeleteDialog } from "@/common/components/shared/confirm-delete-dialog";
 import { Badge } from "@/common/components/ui/badge";
 import { Button } from "@/common/components/ui/button";
@@ -152,7 +153,6 @@ export function AdminBookingsManager({
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [gdriveUrlInput, setGdriveUrlInput] = useState<string>("");
   const [gdriveError, setGdriveError] = useState<string | null>(null);
-  const [actionSuccess, setActionSuccess] = useState<string | null>(null);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
@@ -160,13 +160,12 @@ export function AdminBookingsManager({
     try {
       await navigator.clipboard.writeText(code);
       setCopiedCode(code);
-      setActionSuccess(tBookings("bookingIdCopied", { code }));
+      toast.success(tBookings("bookingIdCopied", { code }));
       setTimeout(() => {
         setCopiedCode((prev) => (prev === code ? null : prev));
-        setActionSuccess((prev) => (prev === tBookings("bookingIdCopied", { code }) ? null : prev));
       }, 2000);
     } catch {
-      // Ignore clipboard permission errors in unsupported browser contexts
+      toast.error(tBookings("actionFailedError"));
     }
   };
 
@@ -233,7 +232,9 @@ export function AdminBookingsManager({
         });
 
         if (res?.serverError || !res?.data) {
-          setDeleteError(res?.serverError || tBookings("deleteFailedError"));
+          const message = res?.serverError || tBookings("deleteFailedError");
+          setDeleteError(message);
+          toast.error(message);
           return;
         }
 
@@ -244,10 +245,11 @@ export function AdminBookingsManager({
           setSelectedBooking(null);
         }
         setBookingsPendingDelete(null);
-        setActionSuccess(tBookings("deleteSuccess", { count: res.data.deletedCount }));
-        setTimeout(() => setActionSuccess(null), 3000);
+        toast.success(tBookings("deleteSuccess", { count: res.data.deletedCount }));
       } catch (err: unknown) {
-        setDeleteError(err instanceof Error ? err.message : tBookings("deleteFailedError"));
+        const message = err instanceof Error ? err.message : tBookings("deleteFailedError");
+        setDeleteError(message);
+        toast.error(message);
       }
     });
   };
@@ -276,11 +278,15 @@ export function AdminBookingsManager({
   const handleVerifyDP = (code: string) => {
     startTransition(async () => {
       try {
-        await verifyPaymentAction({ code, paymentStatus: "DP_PAID" });
-        setActionSuccess(tBookings("statusUpdated"));
-        setTimeout(() => setActionSuccess(null), 3000);
+        const res = await verifyPaymentAction({ code, paymentStatus: "DP_PAID" });
+        if (res?.serverError || res?.validationErrors) {
+          toast.error(res.serverError || tBookings("actionFailedError"));
+          return;
+        }
+        toast.success(tBookings("statusUpdated"));
       } catch {
-        // optimistically update view for staff
+        toast.error(tBookings("actionFailedError"));
+        return;
       }
       setBookings((prev) =>
         prev.map((b) =>
@@ -314,11 +320,15 @@ export function AdminBookingsManager({
   const handleMarkPaidFull = (code: string) => {
     startTransition(async () => {
       try {
-        await verifyPaymentAction({ code, paymentStatus: "PAID_FULL" });
-        setActionSuccess(tBookings("paidFullSuccess"));
-        setTimeout(() => setActionSuccess(null), 3000);
+        const res = await verifyPaymentAction({ code, paymentStatus: "PAID_FULL" });
+        if (res?.serverError || res?.validationErrors) {
+          toast.error(res.serverError || tBookings("actionFailedError"));
+          return;
+        }
+        toast.success(tBookings("paidFullSuccess"));
       } catch {
-        // optimistically update view for staff
+        toast.error(tBookings("actionFailedError"));
+        return;
       }
       setBookings((prev) =>
         prev.map((b) =>
@@ -481,11 +491,15 @@ export function AdminBookingsManager({
   const handleStartEditing = (code: string) => {
     startTransition(async () => {
       try {
-        await updateReservationStatusAction({ code, status: "EDITING" });
-        setActionSuccess(tBookings("statusEditingSuccess"));
-        setTimeout(() => setActionSuccess(null), 3000);
+        const res = await updateReservationStatusAction({ code, status: "EDITING" });
+        if (res?.serverError || res?.validationErrors) {
+          toast.error(res.serverError || tBookings("actionFailedError"));
+          return;
+        }
+        toast.success(tBookings("statusEditingSuccess"));
       } catch {
-        // optimistically update view for staff
+        toast.error(tBookings("actionFailedError"));
+        return;
       }
       setBookings((prev) =>
         prev.map((b) =>
@@ -515,22 +529,28 @@ export function AdminBookingsManager({
   const handleMarkCompleted = (code: string, rawGdriveUrl: string) => {
     const trimmedUrl = rawGdriveUrl.trim();
     if (trimmedUrl.length > 0 && !/^https?:\/\/\S+$/i.test(trimmedUrl)) {
-      setGdriveError(tBookings("gdriveInvalidUrl"));
+      const invalidMsg = tBookings("gdriveInvalidUrl");
+      setGdriveError(invalidMsg);
+      toast.error(invalidMsg);
       return;
     }
 
     setGdriveError(null);
     startTransition(async () => {
       try {
-        await updateReservationStatusAction({
+        const res = await updateReservationStatusAction({
           code,
           status: "COMPLETED",
           gdriveUrl: trimmedUrl,
         });
-        setActionSuccess(tBookings("statusCompletedSuccess"));
-        setTimeout(() => setActionSuccess(null), 3000);
+        if (res?.serverError || res?.validationErrors) {
+          toast.error(res.serverError || tBookings("actionFailedError"));
+          return;
+        }
+        toast.success(tBookings("statusCompletedSuccess"));
       } catch {
-        // optimistically update view for staff
+        toast.error(tBookings("actionFailedError"));
+        return;
       }
       const normalizedUrl = trimmedUrl === "" ? null : trimmedUrl;
       setBookings((prev) =>
@@ -564,11 +584,15 @@ export function AdminBookingsManager({
   const handleRejectBooking = (code: string) => {
     startTransition(async () => {
       try {
-        await rejectReservationAction({ code, reason: "Cancelled by studio admin" });
-        setActionSuccess(tBookings("statusUpdated"));
-        setTimeout(() => setActionSuccess(null), 3000);
+        const res = await rejectReservationAction({ code, reason: "Cancelled by studio admin" });
+        if (res?.serverError || res?.validationErrors) {
+          toast.error(res.serverError || tBookings("actionFailedError"));
+          return;
+        }
+        toast.success(tBookings("statusUpdated"));
       } catch {
-        // optimistically update view for staff
+        toast.error(tBookings("actionFailedError"));
+        return;
       }
       setBookings((prev) =>
         prev.map((b) =>
@@ -670,13 +694,6 @@ export function AdminBookingsManager({
           />
         </div>
       </div>
-
-      {actionSuccess && (
-        <div className="flex items-center gap-2 rounded-lg bg-emerald-500/10 border border-emerald-500/30 p-3 text-xs text-emerald-600 dark:text-emerald-400">
-          <Check className="size-4 shrink-0 text-emerald-500" />
-          <span>{actionSuccess}</span>
-        </div>
-      )}
 
       {/* ============================================================== */}
       {/* TABLE 1: PRIORITY ACTION / PENDING ADMIN APPROVAL             */}

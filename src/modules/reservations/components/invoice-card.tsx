@@ -22,13 +22,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/common/components/ui/table";
-import {
-  buildInvoicePdfBytes,
-  buildInvoicePdfFilename,
-  loadLogoAsJpeg,
-  triggerPdfDownload,
-} from "../services/invoice-pdf.service";
 import { PaymentProofUpload } from "./payment-proof-upload";
+import { QrisDownloadButton } from "./qris-download-button";
 import { WhatsAppDispatchButton } from "./whatsapp-dispatch-button";
 
 export interface InvoiceAddon {
@@ -64,6 +59,8 @@ interface InvoiceCardProps {
   whatsappNumber?: string;
   logoUrl?: string;
   brandName?: string;
+  showQris?: boolean;
+  qrisImageUrl?: string;
 }
 
 export function InvoiceCard({
@@ -72,6 +69,8 @@ export function InvoiceCard({
   whatsappNumber,
   logoUrl,
   brandName,
+  showQris,
+  qrisImageUrl,
 }: InvoiceCardProps) {
   const t = useTranslations("invoice");
   const [copied, setCopied] = useState(false);
@@ -101,6 +100,9 @@ export function InvoiceCard({
   };
 
   const handleDownloadPdf = async () => {
+    const { buildInvoicePdfBytes, buildInvoicePdfFilename, loadLogoAsJpeg, triggerPdfDownload } =
+      await import("../services/invoice-pdf.service");
+
     const paymentStatusLabel =
       invoice.paymentStatus === "PAID_FULL"
         ? t("paidFull")
@@ -400,14 +402,34 @@ export function InvoiceCard({
           </div>
 
           <div className="p-4 rounded-lg border border-border/60 bg-muted/15 space-y-2.5 text-xs flex flex-col justify-between">
-            <div>
-              <div className="flex items-center gap-1.5 font-semibold text-foreground text-xs mb-1">
-                <QrCode className="size-3.5 text-muted-foreground" />
-                <span>{t("qrisTitle")}</span>
+            <div className="space-y-2.5">
+              <div>
+                <div className="flex items-center gap-1.5 font-semibold text-foreground text-xs mb-1">
+                  <QrCode className="size-3.5 text-muted-foreground" />
+                  <span>{t("qrisTitle")}</span>
+                </div>
+                <p className="text-muted-foreground text-[11px] leading-relaxed">
+                  {t("qrisSubtitle")}
+                </p>
               </div>
-              <p className="text-muted-foreground text-[11px] leading-relaxed">
-                {t("qrisSubtitle")}
-              </p>
+              {showQris && qrisImageUrl && (
+                <div className="flex flex-col items-start gap-2 pt-1">
+                  <div className="relative size-36 rounded-lg overflow-hidden border border-border bg-white p-1.5 shadow-2xs">
+                    <Image
+                      src={qrisImageUrl}
+                      alt={t("qrisAlt")}
+                      fill
+                      className="object-contain p-1"
+                      unoptimized
+                    />
+                  </div>
+                  <QrisDownloadButton
+                    qrisImageUrl={qrisImageUrl}
+                    bookingCode={invoice.code}
+                    label={t("downloadQris")}
+                  />
+                </div>
+              )}
             </div>
             <div className="flex items-center gap-2 pt-2">
               <Badge variant="outline" className="text-[10px] uppercase font-mono">

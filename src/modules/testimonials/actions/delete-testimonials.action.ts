@@ -1,7 +1,8 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { createSafeActionClient } from "next-safe-action";
+import { CACHE_TAGS } from "@/common/lib/server-cache";
 import { TestimonialRepository } from "../repositories/testimonial.repository";
 import { deleteTestimonialsSchema } from "../schemas/moderate-testimonial.schema";
 import { DeleteTestimonialsUseCase } from "../use-cases/delete-testimonials.use-case";
@@ -15,6 +16,7 @@ export const deleteTestimonialsAction = actionClient
     const useCase = new DeleteTestimonialsUseCase(repository);
     const result = await useCase.execute(parsedInput);
 
+    revalidateTag(CACHE_TAGS.testimonials);
     revalidatePath("/");
     revalidatePath("/admin/content/testimonials");
 

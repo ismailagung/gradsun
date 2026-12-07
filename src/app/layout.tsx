@@ -3,12 +3,13 @@ import { Playfair_Display, Plus_Jakarta_Sans } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages, getTranslations } from "next-intl/server";
 import { JsonLd } from "@/common/components/json-ld";
+import { NavigationProgress } from "@/common/components/shared/navigation-progress";
 import { SiteFooter } from "@/common/components/shared/site-footer";
 import { SiteHeader } from "@/common/components/shared/site-header";
+import { Toaster } from "@/common/components/ui/sonner";
 import { TooltipProvider } from "@/common/components/ui/tooltip";
 import { env } from "@/env";
-import { GeneralSettingsRepository } from "@/modules/settings/repositories/general-settings.repository";
-import { GetGeneralSettingsUseCase } from "@/modules/settings/use-cases/get-general-settings.use-case";
+import { getCachedGeneralSettings } from "@/modules/settings/services/general-settings-cache.service";
 import "./globals.css";
 
 const playfair = Playfair_Display({
@@ -55,20 +56,23 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const [locale, messages] = await Promise.all([getLocale(), getMessages()]);
-  const settingsRepo = new GeneralSettingsRepository();
-  const settingsUseCase = new GetGeneralSettingsUseCase(settingsRepo);
-  const settings = await settingsUseCase.execute();
+  const [locale, messages, settings] = await Promise.all([
+    getLocale(),
+    getMessages(),
+    getCachedGeneralSettings(),
+  ]);
 
   return (
     <html lang={locale.split("-")[0]} className={`${plusJakarta.variable} ${playfair.variable}`}>
       <body className="font-sans antialiased bg-background text-foreground min-h-screen flex flex-col">
         <NextIntlClientProvider messages={messages}>
           <TooltipProvider>
+            <NavigationProgress />
             <JsonLd />
             <SiteHeader branding={settings.branding} />
             <div className="flex-1 flex flex-col">{children}</div>
             <SiteFooter footer={settings.footer} branding={settings.branding} />
+            <Toaster />
           </TooltipProvider>
         </NextIntlClientProvider>
       </body>

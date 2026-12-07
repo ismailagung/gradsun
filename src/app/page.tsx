@@ -2,45 +2,66 @@ import { ArrowRight, Heart, Sparkles } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
+import { Badge } from "@/common/components/ui/badge";
 import { Button } from "@/common/components/ui/button";
 import { Card, CardContent } from "@/common/components/ui/card";
+import { CACHE_TAGS, createSafeTaggedCache } from "@/common/lib/server-cache";
 import { ImageLightboxTrigger } from "@/modules/content/components/image-lightbox-trigger";
+import { LoopingGalleryShowcase } from "@/modules/content/components/looping-gallery-showcase";
+import { MobileSwipeShowcase } from "@/modules/content/components/mobile-swipe-showcase";
 import { PackageShowcaseCard } from "@/modules/content/components/package-showcase-card";
-import { ContentRepository } from "@/modules/content/repositories/content.repository";
+import { getCachedContentSettings } from "@/modules/content/services/content-cache.service";
+import { resolveRecentGalleryHighlights } from "@/modules/content/services/gallery-highlights.service";
 import { parseHeroHeadlineSegments } from "@/modules/content/services/hero-headline.service";
 import { resolvePackageShowcaseCards } from "@/modules/content/services/package-showcase.service";
-import { GetContentSettingsUseCase } from "@/modules/content/use-cases/get-content-settings.use-case";
 import { PackageRepository } from "@/modules/packages/repositories/package.repository";
-import { GeneralSettingsRepository } from "@/modules/settings/repositories/general-settings.repository";
-import { GetGeneralSettingsUseCase } from "@/modules/settings/use-cases/get-general-settings.use-case";
+import { getCachedGeneralSettings } from "@/modules/settings/services/general-settings-cache.service";
 import { HomeTestimonialsSection } from "@/modules/testimonials/components/home-testimonials-section";
 import { TestimonialRepository } from "@/modules/testimonials/repositories/testimonial.repository";
 import { GetApprovedTestimonialsUseCase } from "@/modules/testimonials/use-cases/get-approved-testimonials.use-case";
 
 export const dynamic = "force-dynamic";
 
+const getCachedHomePackages = createSafeTaggedCache(
+  () => new PackageRepository().findActivePackages(),
+  ["public-active-packages"],
+  [CACHE_TAGS.packages],
+  1800,
+);
+
+const getCachedHomeTestimonials = createSafeTaggedCache(
+  () => new GetApprovedTestimonialsUseCase(new TestimonialRepository()).execute(),
+  ["public-approved-testimonials"],
+  [CACHE_TAGS.testimonials],
+  1800,
+);
+
 export default async function HomePage() {
-  const contentRepo = new ContentRepository();
-  const getContentUseCase = new GetContentSettingsUseCase(contentRepo);
-  const settings = await getContentUseCase.execute();
+  const [
+    settings,
+    activePackages,
+    generalSettings,
+    approvedTestimonials,
+    tHero,
+    tPortfolio,
+    tPkg,
+    tTesti,
+    tMani,
+  ] = await Promise.all([
+    getCachedContentSettings(),
+    getCachedHomePackages(),
+    getCachedGeneralSettings(),
+    getCachedHomeTestimonials(),
+    getTranslations("hero"),
+    getTranslations("landingPortfolio"),
+    getTranslations("packagesSummary"),
+    getTranslations("testimonials"),
+    getTranslations("manifesto"),
+  ]);
+
   const homeContent = settings.home;
 
-  const packageRepo = new PackageRepository();
-  const activePackages = await packageRepo.findActivePackages();
-
-  const settingsRepo = new GeneralSettingsRepository();
-  const getGeneralSettings = new GetGeneralSettingsUseCase(settingsRepo);
-  const generalSettings = await getGeneralSettings.execute();
-
-  const testimonialRepo = new TestimonialRepository();
-  const getApprovedTestimonials = new GetApprovedTestimonialsUseCase(testimonialRepo);
-  const approvedTestimonials = await getApprovedTestimonials.execute();
-
-  const tHero = await getTranslations("hero");
-  const tPortfolio = await getTranslations("landingPortfolio");
-  const tPkg = await getTranslations("packagesSummary");
-  const tTesti = await getTranslations("testimonials");
-  const tMani = await getTranslations("manifesto");
+  const recentGalleryHighlights = resolveRecentGalleryHighlights(settings.gallery?.items);
 
   const resolvedPackages = resolvePackageShowcaseCards(
     settings.packages?.cards ?? [],
@@ -85,8 +106,8 @@ export default async function HomePage() {
       {/* MAIN CONTENT BODY */}
       <main className="flex-1 flex flex-col">
         {/* HERO SECTION */}
-        <section className="relative px-4 sm:px-6 lg:px-8 pt-10 pb-16 lg:py-20 overflow-hidden bg-background">
-          <div className="mx-auto max-w-7xl grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+        <section className="relative px-4 sm:px-6 lg:px-8 pt-8 pb-12 sm:pt-10 sm:pb-16 lg:py-20 overflow-hidden bg-background">
+          <div className="mx-auto max-w-7xl grid grid-cols-1 lg:grid-cols-12 gap-8 sm:gap-12 items-center">
             {/* Left Column (7 cols) */}
             <div className="lg:col-span-7 flex flex-col items-start gap-6">
               <h1 className="font-serif text-4xl sm:text-5xl lg:text-6xl tracking-tight leading-[1.1] text-foreground">
@@ -106,8 +127,12 @@ export default async function HomePage() {
                 {homeContent.hero.subtitle || tHero("subtitle")}
               </p>
 
-              <div className="flex flex-wrap items-center gap-4 pt-2 w-full sm:w-auto">
-                <Button size="lg" asChild className="gap-2 rounded-xl shadow-sm text-sm">
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-4 pt-2 w-full sm:w-auto">
+                <Button
+                  size="lg"
+                  asChild
+                  className="w-full sm:w-auto gap-2 rounded-xl shadow-sm text-sm"
+                >
                   <Link href="/packages">
                     <Sparkles className="size-4" />
                     <span>{homeContent.hero.primaryCta || tHero("primaryCta")}</span>
@@ -117,7 +142,7 @@ export default async function HomePage() {
                   variant="outline"
                   size="lg"
                   asChild
-                  className="gap-2 rounded-xl text-sm border-border"
+                  className="w-full sm:w-auto gap-2 rounded-xl text-sm border-border"
                 >
                   <Link href="/gallery">
                     <span>{homeContent.hero.secondaryCta || tHero("secondaryCta")}</span>
@@ -150,7 +175,7 @@ export default async function HomePage() {
                 </ImageLightboxTrigger>
 
                 {/* Floating Polaroid Offset Card */}
-                <div className="absolute -bottom-6 -left-6 sm:-left-8 w-44 sm:w-52 p-2.5 rounded-2xl bg-white border-2 border-border shadow-2xl rotate-[-3deg] transition-transform duration-300 hover:rotate-0">
+                <div className="absolute -bottom-4 left-2 sm:-bottom-6 sm:-left-8 w-40 sm:w-52 p-2.5 rounded-2xl bg-white border-2 border-border shadow-2xl rotate-[-3deg] transition-transform duration-300 hover:rotate-0">
                   <ImageLightboxTrigger
                     src={homeContent.hero.polaroidImageUrl || "/logo-bg.jpg"}
                     alt={tHero("imageAlt")}
@@ -180,9 +205,9 @@ export default async function HomePage() {
         </section>
 
         {/* RECENT GALLERY SHOWCASE */}
-        <section className="py-16 sm:py-24 px-4 sm:px-6 lg:px-8 border-t border-border bg-secondary/20 w-full">
+        <section className="py-12 sm:py-24 px-4 sm:px-6 lg:px-8 border-t border-border bg-secondary/20 w-full">
           <div className="max-w-7xl mx-auto">
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-12">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8 sm:mb-12">
               <div className="flex flex-col gap-2 max-w-xl">
                 <span className="text-xs font-semibold uppercase tracking-widest text-primary">
                   {homeContent.gallerySection?.tag || tPortfolio("tag")}
@@ -196,117 +221,54 @@ export default async function HomePage() {
               </p>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-              {/* Portfolio Card 1 */}
-              <Card className="group border-border bg-card p-3 rounded-3xl shadow-xs hover:shadow-lg transition-all">
-                <ImageLightboxTrigger
-                  src="/logo-bg.jpg"
-                  alt={tPortfolio("item1Alt")}
-                  title={tPortfolio("item1Title")}
-                  subtitle={tPortfolio("item1Desc")}
-                  className="aspect-[4/5] w-full rounded-2xl overflow-hidden bg-muted mb-3"
+            <LoopingGalleryShowcase>
+              {recentGalleryHighlights.map((item) => (
+                <Card
+                  key={item.id}
+                  className="group border-border bg-card p-3 rounded-3xl shadow-xs hover:shadow-lg transition-all"
                 >
-                  <Image
-                    src="/logo-bg.jpg"
-                    alt={tPortfolio("item1Alt")}
-                    fill
-                    className="object-cover group-hover:scale-105 transition-transform duration-500"
-                  />
-                </ImageLightboxTrigger>
-                <CardContent className="p-2 flex flex-col gap-1.5">
-                  <h3 className="font-serif text-base sm:text-lg font-bold text-foreground group-hover:text-primary transition-colors">
-                    {tPortfolio("item1Title")}
-                  </h3>
-                  <p className="text-xs text-muted-foreground leading-relaxed">
-                    {tPortfolio("item1Desc")}
-                  </p>
-                </CardContent>
-              </Card>
-
-              {/* Portfolio Card 2 */}
-              <Card className="group border-border bg-card p-3 rounded-3xl shadow-xs hover:shadow-lg transition-all lg:translate-y-4">
-                <ImageLightboxTrigger
-                  src="/logo-bg.jpg"
-                  alt={tPortfolio("item2Alt")}
-                  title={tPortfolio("item2Title")}
-                  subtitle={tPortfolio("item2Desc")}
-                  className="aspect-[4/5] w-full rounded-2xl overflow-hidden bg-muted mb-3"
-                >
-                  <Image
-                    src="/logo-bg.jpg"
-                    alt={tPortfolio("item2Alt")}
-                    fill
-                    className="object-cover group-hover:scale-105 transition-transform duration-500"
-                  />
-                </ImageLightboxTrigger>
-                <CardContent className="p-2 flex flex-col gap-1.5">
-                  <h3 className="font-serif text-base sm:text-lg font-bold text-foreground group-hover:text-primary transition-colors">
-                    {tPortfolio("item2Title")}
-                  </h3>
-                  <p className="text-xs text-muted-foreground leading-relaxed">
-                    {tPortfolio("item2Desc")}
-                  </p>
-                </CardContent>
-              </Card>
-
-              {/* Portfolio Card 3 */}
-              <Card className="group border-border bg-card p-3 rounded-3xl shadow-xs hover:shadow-lg transition-all">
-                <ImageLightboxTrigger
-                  src="/logo-bg.jpg"
-                  alt={tPortfolio("item3Alt")}
-                  title={tPortfolio("item3Title")}
-                  subtitle={tPortfolio("item3Desc")}
-                  className="aspect-[4/5] w-full rounded-2xl overflow-hidden bg-muted mb-3"
-                >
-                  <Image
-                    src="/logo-bg.jpg"
-                    alt={tPortfolio("item3Alt")}
-                    fill
-                    className="object-cover group-hover:scale-105 transition-transform duration-500"
-                  />
-                </ImageLightboxTrigger>
-                <CardContent className="p-2 flex flex-col gap-1.5">
-                  <h3 className="font-serif text-base sm:text-lg font-bold text-foreground group-hover:text-primary transition-colors">
-                    {tPortfolio("item3Title")}
-                  </h3>
-                  <p className="text-xs text-muted-foreground leading-relaxed">
-                    {tPortfolio("item3Desc")}
-                  </p>
-                </CardContent>
-              </Card>
-
-              {/* Portfolio Card 4 */}
-              <Card className="group border-border bg-card p-3 rounded-3xl shadow-xs hover:shadow-lg transition-all lg:translate-y-4">
-                <ImageLightboxTrigger
-                  src="/logo-bg.jpg"
-                  alt={tPortfolio("item4Alt")}
-                  title={tPortfolio("item4Title")}
-                  subtitle={tPortfolio("item4Desc")}
-                  className="aspect-[4/5] w-full rounded-2xl overflow-hidden bg-muted mb-3"
-                >
-                  <Image
-                    src="/logo-bg.jpg"
-                    alt={tPortfolio("item4Alt")}
-                    fill
-                    className="object-cover group-hover:scale-105 transition-transform duration-500"
-                  />
-                </ImageLightboxTrigger>
-                <CardContent className="p-2 flex flex-col gap-1.5">
-                  <h3 className="font-serif text-base sm:text-lg font-bold text-foreground group-hover:text-primary transition-colors">
-                    {tPortfolio("item4Title")}
-                  </h3>
-                  <p className="text-xs text-muted-foreground leading-relaxed">
-                    {tPortfolio("item4Desc")}
-                  </p>
-                </CardContent>
-              </Card>
-            </div>
+                  <ImageLightboxTrigger
+                    src={item.imageUrl || "/logo-bg.jpg"}
+                    alt={item.title}
+                    title={item.title}
+                    subtitle={item.description || item.category}
+                    className="aspect-[4/5] w-full rounded-2xl overflow-hidden bg-muted mb-3"
+                  >
+                    <Image
+                      src={item.imageUrl || "/logo-bg.jpg"}
+                      alt={item.title}
+                      fill
+                      unoptimized
+                      referrerPolicy="no-referrer"
+                      className="object-cover group-hover:scale-105 transition-transform duration-500"
+                    />
+                  </ImageLightboxTrigger>
+                  <CardContent className="p-2 flex flex-col gap-1.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <h3 className="font-serif text-base sm:text-lg font-bold text-foreground group-hover:text-primary transition-colors line-clamp-1">
+                        {item.title}
+                      </h3>
+                      {item.category ? (
+                        <Badge variant="secondary" className="shrink-0 text-[10px] font-medium">
+                          {item.category}
+                        </Badge>
+                      ) : null}
+                    </div>
+                    {item.description ? (
+                      <p className="text-xs text-muted-foreground leading-relaxed line-clamp-2">
+                        {item.description}
+                      </p>
+                    ) : null}
+                  </CardContent>
+                </Card>
+              ))}
+            </LoopingGalleryShowcase>
           </div>
         </section>
 
         {/* CURATED PACKAGE TIERS (4 ARCHED CARDS) */}
-        <section className="py-16 sm:py-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-12">
+        <section className="py-12 sm:py-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8 sm:mb-12">
             <div className="flex flex-col gap-2 max-w-xl">
               <span className="text-xs font-semibold uppercase tracking-widest text-primary">
                 {homeContent.packagesSection?.tag || tPkg("tag")}
@@ -320,7 +282,7 @@ export default async function HomePage() {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <MobileSwipeShowcase desktopGridClassName="md:grid md:grid-cols-2 lg:grid-cols-4 md:gap-6">
             {showcaseCards.map((card, index) => (
               <PackageShowcaseCard
                 key={card.key}
@@ -337,7 +299,7 @@ export default async function HomePage() {
                 stagger={index % 2 === 1}
               />
             ))}
-          </div>
+          </MobileSwipeShowcase>
         </section>
 
         {/* 4. WALL OF LOVE / TESTIMONIALS */}
@@ -349,8 +311,8 @@ export default async function HomePage() {
         />
 
         {/* 6. MASTER BOOKING MANIFESTO BANNER */}
-        <section className="py-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full">
-          <div className="relative rounded-3xl overflow-hidden border border-border bg-foreground text-background p-8 sm:p-14 shadow-xl">
+        <section className="py-12 sm:py-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full">
+          <div className="relative rounded-3xl overflow-hidden border border-border bg-foreground text-background p-6 sm:p-14 shadow-xl">
             <div className="relative z-10 max-w-2xl flex flex-col gap-4">
               <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl tracking-tight leading-tight">
                 {homeContent.manifesto.title || tMani("title")}
@@ -358,11 +320,11 @@ export default async function HomePage() {
               <p className="text-sm sm:text-base text-background/80 leading-relaxed max-w-xl">
                 {homeContent.manifesto.subtitle || tMani("subtitle")}
               </p>
-              <div className="flex flex-wrap items-center gap-4 pt-4">
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-4 pt-4">
                 <Button
                   size="lg"
                   asChild
-                  className="gap-2 rounded-xl text-sm shadow-md bg-background text-foreground hover:bg-background/90 font-medium"
+                  className="w-full sm:w-auto gap-2 rounded-xl text-sm shadow-md bg-background text-foreground hover:bg-background/90 font-medium"
                 >
                   <Link href="/packages">
                     <span>{homeContent.manifesto.primaryCta || tMani("primaryCta")}</span>
@@ -373,7 +335,7 @@ export default async function HomePage() {
                   variant="outline"
                   size="lg"
                   asChild
-                  className="gap-2 rounded-xl text-sm border-background/30 bg-transparent text-background hover:bg-background/10 hover:text-background"
+                  className="w-full sm:w-auto gap-2 rounded-xl text-sm border-background/30 bg-transparent text-background hover:bg-background/10 hover:text-background"
                 >
                   <Link href="/packages">
                     <span>{homeContent.manifesto.secondaryCta || tMani("secondaryCta")}</span>

@@ -22,4 +22,12 @@ describe("TimePickerControl Booked Slot Interaction (TDD)", () => {
     expect(content).toContain("{isCurrentConflict &&");
     expect(content).toContain("labels.conflictDetail");
   });
+
+  it("does not render the 15-minute arrival buffer warning box inside TimePickerControl", () => {
+    const content = fs.readFileSync(controlPath, "utf-8");
+
+    expect(content).not.toContain("bufferTitle");
+    expect(content).not.toContain("bufferDesc");
+    expect(content).not.toContain("bg-amber-500/10");
+  });
 });

@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  AlertCircle,
   Calendar,
   Camera,
   Check,
@@ -23,9 +22,9 @@ import {
   Sparkles,
   Video,
 } from "lucide-react";
-import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
+import { toast } from "sonner";
 import { Badge } from "@/common/components/ui/badge";
 import { Button } from "@/common/components/ui/button";
 import {
@@ -56,6 +55,10 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/common/components/ui/tabs";
 import { Textarea } from "@/common/components/ui/textarea";
 import { ImageUploaderField } from "@/modules/content/components/image-uploader-field";
+import {
+  StorefrontFooterPreview,
+  StorefrontHeaderPreview,
+} from "@/modules/content/components/live-preview-frame";
 import { normalizeCodeSegment } from "@/modules/reservations/services/booking-code.service";
 import { updateGeneralSettingsAction } from "../actions/update-general-settings.action";
 import { DEFAULT_GENERAL_SETTINGS, type GeneralSettings } from "../schemas/general-settings.schema";
@@ -139,8 +142,6 @@ export function GeneralSettingsManager({ initialSettings }: GeneralSettingsManag
     sanitizeSettings(initialSettings),
   );
   const [isSaving, setIsSaving] = useState(false);
-  const [saveSuccess, setSaveSuccess] = useState(false);
-  const [saveError, setSaveError] = useState<string | null>(null);
   const [isResetDialogOpen, setIsResetDialogOpen] = useState(false);
 
   const formatPrice = (amount: number) => {
@@ -159,7 +160,6 @@ export function GeneralSettingsManager({ initialSettings }: GeneralSettingsManag
       ...prev,
       branding: { ...prev.branding, [field]: value },
     }));
-    setSaveSuccess(false);
   };
 
   const handleFooterChange = <K extends keyof GeneralSettings["footer"]>(
@@ -170,7 +170,6 @@ export function GeneralSettingsManager({ initialSettings }: GeneralSettingsManag
       ...prev,
       footer: { ...prev.footer, [field]: value },
     }));
-    setSaveSuccess(false);
   };
 
   const handleOrdersChange = <K extends keyof GeneralSettings["orders"]>(
@@ -181,23 +180,20 @@ export function GeneralSettingsManager({ initialSettings }: GeneralSettingsManag
       ...prev,
       orders: { ...prev.orders, [field]: value },
     }));
-    setSaveSuccess(false);
   };
 
   const handleSave = async () => {
     setIsSaving(true);
-    setSaveError(null);
     try {
       const result = await updateGeneralSettingsAction(settings);
       if (result?.data) {
         setSettings(sanitizeSettings(result.data));
-        setSaveSuccess(true);
-        setTimeout(() => setSaveSuccess(false), 4000);
+        toast.success(t("saveSuccess"));
       } else {
-        setSaveError(t("saveError"));
+        toast.error(result?.serverError || t("saveError"));
       }
     } catch {
-      setSaveError(t("saveError"));
+      toast.error(t("saveError"));
     } finally {
       setIsSaving(false);
     }
@@ -206,7 +202,6 @@ export function GeneralSettingsManager({ initialSettings }: GeneralSettingsManag
   const handleConfirmReset = () => {
     setSettings(JSON.parse(JSON.stringify(DEFAULT_GENERAL_SETTINGS)));
     setIsResetDialogOpen(false);
-    setSaveSuccess(false);
   };
 
   const currentDp = settings.orders.downPaymentPercent;
@@ -254,21 +249,6 @@ export function GeneralSettingsManager({ initialSettings }: GeneralSettingsManag
           </Button>
         </div>
       </div>
-
-      {/* Notifications */}
-      {saveSuccess && (
-        <div className="flex items-center gap-2 rounded-lg bg-emerald-500/10 border border-emerald-500/30 p-3 text-xs text-emerald-600 dark:text-emerald-400">
-          <Check className="size-4 shrink-0 text-emerald-500" />
-          <span>{t("saveSuccess")}</span>
-        </div>
-      )}
-
-      {saveError && (
-        <div className="flex items-center gap-2 rounded-lg bg-destructive/10 border border-destructive/30 p-3 text-xs text-destructive">
-          <AlertCircle className="size-4 shrink-0" />
-          <span>{saveError}</span>
-        </div>
-      )}
 
       {/* Grouped Tabs */}
       <Tabs defaultValue="branding" className="w-full space-y-6">
@@ -394,50 +374,8 @@ export function GeneralSettingsManager({ initialSettings }: GeneralSettingsManag
               </div>
             </CardHeader>
             <CardContent className="pt-4">
-              <div className="rounded-xl border border-border bg-background p-4 shadow-xs space-y-4">
-                <div className="flex items-center justify-between border-b pb-3">
-                  <div className="flex items-center gap-3">
-                    <div className="relative size-9 shrink-0 overflow-hidden rounded-md border border-border bg-muted/40 p-1">
-                      {settings.branding.logoUrl ? (
-                        <Image
-                          src={settings.branding.logoUrl}
-                          alt={t("altBrandLogo")}
-                          fill
-                          className="object-contain"
-                          unoptimized
-                        />
-                      ) : (
-                        <Sparkles className="size-4 text-primary m-auto" />
-                      )}
-                    </div>
-                    {settings.branding.showBrandText ? (
-                      <div>
-                        <span className="font-serif text-base font-semibold text-foreground tracking-tight block">
-                          {settings.branding.brandName ||
-                            DEFAULT_GENERAL_SETTINGS.branding.brandName}
-                        </span>
-                        <span className="text-[11px] text-muted-foreground block -mt-0.5">
-                          {settings.branding.brandTagline ||
-                            DEFAULT_GENERAL_SETTINGS.branding.brandTagline}
-                        </span>
-                      </div>
-                    ) : null}
-                  </div>
-
-                  <div className="hidden sm:flex items-center gap-6 text-xs text-muted-foreground">
-                    <span>{t("previewNavGallery")}</span>
-                    <span className="text-foreground font-medium">{t("previewNavPackages")}</span>
-                    <span>{t("previewNavTrack")}</span>
-                  </div>
-
-                  <Button size="sm" className="h-8 text-xs px-4 rounded-full">
-                    {t("previewNavBook")}
-                  </Button>
-                </div>
-
-                <div className="p-3 rounded-md bg-muted/30 text-center text-xs text-muted-foreground">
-                  <span>{t("previewNavSilhouette")}</span>
-                </div>
+              <div className="rounded-xl border border-border bg-background overflow-hidden shadow-xs">
+                <StorefrontHeaderPreview branding={settings.branding} />
               </div>
             </CardContent>
           </Card>
@@ -862,6 +800,24 @@ export function GeneralSettingsManager({ initialSettings }: GeneralSettingsManag
                 placeholder={t("placeholderTermsOfService")}
               />
               <p className="text-[11px] text-muted-foreground">{t("hintTermsOfService")}</p>
+            </CardContent>
+          </Card>
+
+          {/* Full-Width Live Footer Preview matching SiteFooter */}
+          <Card className="bg-card shadow-xs border-border">
+            <CardHeader className="pb-3 border-b">
+              <div className="flex items-center gap-2">
+                <Laptop className="size-4 text-muted-foreground" />
+                <div>
+                  <CardTitle className="text-sm font-semibold">{t("previewFooterTitle")}</CardTitle>
+                  <CardDescription className="text-xs">{t("previewFooterDesc")}</CardDescription>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent className="pt-4">
+              <div className="rounded-xl border border-border bg-background overflow-hidden shadow-xs">
+                <StorefrontFooterPreview footer={settings.footer} branding={settings.branding} />
+              </div>
             </CardContent>
           </Card>
         </TabsContent>

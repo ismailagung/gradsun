@@ -7,11 +7,11 @@ describe("Site Branding & Logo Presentation Governance", () => {
   const headerPath = path.join(repoRoot, "src/common/components/shared/site-header.tsx");
   const footerPath = path.join(repoRoot, "src/common/components/shared/site-footer.tsx");
 
-  it("SiteHeader: renders PNG logo directly with original size-9 dimensions", () => {
+  it("SiteHeader: renders PNG logo prominently without circular border container", () => {
     const content = fs.readFileSync(headerPath, "utf-8");
     expect(content).not.toContain("rounded-full border border-border bg-card");
     expect(content).toContain('"/gradsun-no-bg.png"');
-    expect(content).toContain('className="size-9 object-contain"');
+    expect(content).toContain('className="size-12 sm:size-14 object-contain"');
   });
 
   it("SiteHeader: displays brand name only without secondary tagline subtitle", () => {

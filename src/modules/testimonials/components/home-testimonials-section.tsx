@@ -1,8 +1,10 @@
 "use client";
 
-import { CheckCircle2, Loader2, MessageSquarePlus, Quote, Send } from "lucide-react";
+import { Loader2, MessageSquarePlus, Quote, Send } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type FormEvent, useState } from "react";
+import { toast } from "sonner";
+import { SingleStepSwipeTrack } from "@/common/components/shared/single-step-swipe-track";
 import { Button } from "@/common/components/ui/button";
 import {
   Card,
@@ -17,6 +19,11 @@ import { Textarea } from "@/common/components/ui/textarea";
 import { submitTestimonialAction } from "../actions/submit-testimonial.action";
 import type { TestimonialRecord } from "../repositories/testimonial.repository";
 import { submitTestimonialSchema } from "../schemas/submit-testimonial.schema";
+import {
+  chunkTestimonialsIntoPages,
+  TESTIMONIAL_DESKTOP_PAGE_SIZE,
+  TESTIMONIAL_MOBILE_PAGE_SIZE,
+} from "../services/testimonial-pagination.service";
 
 interface HomeTestimonialsSectionProps {
   sectionTag: string;
@@ -44,13 +51,9 @@ export function HomeTestimonialsSection({
   const [comment, setComment] = useState("");
 
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [submittedSuccess, setSubmittedSuccess] = useState(false);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setErrorMessage(null);
-    setSubmittedSuccess(false);
 
     const parsed = submitTestimonialSchema.safeParse({
       authorName,
@@ -59,7 +62,7 @@ export function HomeTestimonialsSection({
     });
 
     if (!parsed.success) {
-      setErrorMessage(tTesti("formValidationError"));
+      toast.error(tTesti("formValidationError"));
       return;
     }
 
@@ -67,20 +70,55 @@ export function HomeTestimonialsSection({
     try {
       const result = await submitTestimonialAction(parsed.data);
       if (result?.serverError || result?.validationErrors) {
-        setErrorMessage(result.serverError ?? tTesti("formSubmitError"));
+        toast.error(result.serverError ?? tTesti("formSubmitError"));
         return;
       }
 
       setAuthorName("");
       setUniversity("");
       setComment("");
-      setSubmittedSuccess(true);
+      toast.success(tTesti("formSubmitSuccess"));
     } catch {
-      setErrorMessage(tTesti("formSubmitError"));
+      toast.error(tTesti("formSubmitError"));
     } finally {
       setIsSubmitting(false);
     }
   };
+
+  const mobilePages = chunkTestimonialsIntoPages(
+    approvedTestimonials,
+    TESTIMONIAL_MOBILE_PAGE_SIZE,
+  );
+  const desktopPages = chunkTestimonialsIntoPages(
+    approvedTestimonials,
+    TESTIMONIAL_DESKTOP_PAGE_SIZE,
+  );
+
+  const renderTestimonialCard = (item: TestimonialRecord) => (
+    <Card
+      key={item.id}
+      className="h-full border-border bg-card p-6 rounded-2xl shadow-xs flex flex-col justify-between gap-6 relative"
+    >
+      <Quote className="size-8 text-primary/20 absolute top-6 right-6" />
+      <CardContent className="p-0 pr-10 flex flex-col gap-4">
+        <p className="text-sm text-foreground/90 leading-relaxed italic whitespace-pre-wrap break-words">
+          {item.comment}
+        </p>
+      </CardContent>
+      <div className="pt-4 border-t border-border">
+        <div className="flex flex-col min-w-0 gap-0.5">
+          <span className="text-sm font-semibold text-foreground font-serif truncate">
+            {item.authorName}
+          </span>
+          <div className="flex items-center gap-1.5 text-xs text-muted-foreground flex-wrap">
+            <span className="truncate">{item.university}</span>
+            <span className="size-1 rounded-full bg-muted-foreground/60 shrink-0" />
+            <span>{resolveReviewYear(item)}</span>
+          </div>
+        </div>
+      </div>
+    </Card>
+  );
 
   return (
     <section
@@ -113,33 +151,29 @@ export function HomeTestimonialsSection({
           </div>
         </Card>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {approvedTestimonials.map((item) => (
-            <Card
-              key={item.id}
-              className="border-border bg-card p-6 rounded-2xl shadow-xs flex flex-col justify-between gap-6 relative"
-            >
-              <Quote className="size-8 text-primary/20 absolute top-6 right-6" />
-              <CardContent className="p-0 pr-10 flex flex-col gap-4">
-                <p className="text-sm text-foreground/90 leading-relaxed italic whitespace-pre-wrap break-words">
-                  {item.comment}
-                </p>
-              </CardContent>
-              <div className="pt-4 border-t border-border">
-                <div className="flex flex-col min-w-0 gap-0.5">
-                  <span className="text-sm font-semibold text-foreground font-serif truncate">
-                    {item.authorName}
-                  </span>
-                  <div className="flex items-center gap-1.5 text-xs text-muted-foreground flex-wrap">
-                    <span className="truncate">{item.university}</span>
-                    <span className="size-1 rounded-full bg-muted-foreground/60 shrink-0" />
-                    <span>{resolveReviewYear(item)}</span>
-                  </div>
-                </div>
+        <>
+          <SingleStepSwipeTrack className="md:hidden">
+            {mobilePages.map((page) => (
+              <div
+                key={`mobile-page-${page.map((item) => item.id).join("-")}`}
+                className="grid grid-cols-1 gap-4"
+              >
+                {page.map(renderTestimonialCard)}
               </div>
-            </Card>
-          ))}
-        </div>
+            ))}
+          </SingleStepSwipeTrack>
+
+          <SingleStepSwipeTrack className="hidden md:block">
+            {desktopPages.map((page) => (
+              <div
+                key={`desktop-page-${page.map((item) => item.id).join("-")}`}
+                className="grid grid-cols-3 gap-6"
+              >
+                {page.map(renderTestimonialCard)}
+              </div>
+            ))}
+          </SingleStepSwipeTrack>
+        </>
       )}
 
       {/* Open Client Testimonial Submission Form */}
@@ -213,19 +247,6 @@ export function HomeTestimonialsSection({
                 required
               />
             </div>
-
-            {errorMessage && (
-              <div className="rounded-lg border border-destructive/40 bg-destructive/5 px-3.5 py-2.5 text-xs text-destructive">
-                {errorMessage}
-              </div>
-            )}
-
-            {submittedSuccess && (
-              <div className="rounded-lg border border-border bg-muted/40 px-3.5 py-2.5 text-xs text-foreground flex items-start gap-2">
-                <CheckCircle2 className="size-4 text-primary shrink-0 mt-0.5" />
-                <span>{tTesti("formSubmitSuccess")}</span>
-              </div>
-            )}
 
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
               <p className="text-[11px] text-muted-foreground">{tTesti("formModerationNote")}</p>

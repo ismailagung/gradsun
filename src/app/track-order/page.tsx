@@ -112,7 +112,7 @@ export default async function TrackOrderPage(props: TrackOrderPageProps) {
   return (
     <div className="flex flex-col flex-1 bg-background text-foreground">
       {/* Main Track Order Flow */}
-      <main className="flex-1 py-12 px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto w-full flex flex-col gap-10">
+      <main className="flex-1 py-8 sm:py-12 px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto w-full flex flex-col gap-8 sm:gap-10">
         {/* Page Header */}
         <div className="flex flex-col items-center text-center gap-3">
           <Badge

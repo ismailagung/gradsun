@@ -4,6 +4,7 @@ import { CheckCircle2, FileImage, Loader2, Send, Upload, X } from "lucide-react"
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 import { Button } from "@/common/components/ui/button";
 import { Input } from "@/common/components/ui/input";
 import { sendPaymentProofToTelegramAction } from "../actions/send-payment-proof.action";
@@ -69,13 +70,17 @@ export function PaymentProofUpload({
     setIsUploaded(false);
 
     if (!ALLOWED_PAYMENT_PROOF_MIME_TYPES.has(file.type)) {
-      setErrorMessage(t("proofInvalidType"));
+      const msg = t("proofInvalidType");
+      setErrorMessage(msg);
+      toast.error(msg);
       clearSelection();
       return;
     }
 
     if (file.size <= 0 || file.size > MAX_PAYMENT_PROOF_BYTES) {
-      setErrorMessage(t("proofTooLarge"));
+      const msg = t("proofTooLarge");
+      setErrorMessage(msg);
+      toast.error(msg);
       clearSelection();
       return;
     }
@@ -102,11 +107,16 @@ export function PaymentProofUpload({
       if (response?.data?.sent) {
         setIsUploaded(true);
         clearSelection();
+        toast.success(t("proofUploadSuccess"));
       } else {
-        setErrorMessage(response?.serverError || t("proofUploadError"));
+        const msg = response?.serverError || t("proofUploadError");
+        setErrorMessage(msg);
+        toast.error(msg);
       }
     } catch {
-      setErrorMessage(t("proofUploadError"));
+      const msg = t("proofUploadError");
+      setErrorMessage(msg);
+      toast.error(msg);
     } finally {
       setIsUploading(false);
     }

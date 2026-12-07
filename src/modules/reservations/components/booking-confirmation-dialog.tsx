@@ -26,6 +26,7 @@ import {
   DialogTitle,
 } from "@/common/components/ui/dialog";
 import { PaymentProofUpload } from "./payment-proof-upload";
+import { QrisDownloadButton } from "./qris-download-button";
 
 export interface BookingConfirmationLabels {
   bookNowCta: string;
@@ -210,6 +211,11 @@ export function BookingConfirmationDialog({
               />
             </div>
             <span className="text-[10px] text-muted-foreground font-mono">{tPage("qrisHint")}</span>
+            <QrisDownloadButton
+              qrisImageUrl={qrisImageUrl}
+              bookingCode={bookingCode}
+              label={tPage("downloadQris")}
+            />
           </div>
         )}
 

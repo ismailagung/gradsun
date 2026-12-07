@@ -1,8 +1,9 @@
 "use client";
 
-import { Check, MapPin, MessageCircle, Phone, Search, Trash2, Users } from "lucide-react";
+import { MapPin, MessageCircle, Phone, Search, Trash2, Users } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
+import { toast } from "sonner";
 import { ConfirmDeleteDialog } from "@/common/components/shared/confirm-delete-dialog";
 import { Badge } from "@/common/components/ui/badge";
 import { Button } from "@/common/components/ui/button";
@@ -39,7 +40,6 @@ export function AdminCustomersManager({ initialCustomers }: AdminCustomersManage
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [targetsToDelete, setTargetsToDelete] = useState<CustomerDirectoryItem[] | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
-  const [actionSuccess, setActionSuccess] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
   const filteredCustomers = customers.filter((client) => {
@@ -74,7 +74,9 @@ export function AdminCustomersManager({ initialCustomers }: AdminCustomersManage
       try {
         const res = await deleteCustomersAction({ customerIds, confirmationText });
         if (res?.serverError || !res?.data) {
-          setDeleteError(res?.serverError || tCustomers("deleteError"));
+          const message = res?.serverError || tCustomers("deleteError");
+          setDeleteError(message);
+          toast.error(message);
           return;
         }
 
@@ -82,12 +84,11 @@ export function AdminCustomersManager({ initialCustomers }: AdminCustomersManage
         setCustomers((prev) => prev.filter((c) => !deletedSet.has(c.id)));
         setSelectedIds((prev) => prev.filter((id) => !deletedSet.has(id)));
         setTargetsToDelete(null);
-        setActionSuccess(
-          tCustomers("deleteSuccess", { count: res.data.deletedCustomerIds.length }),
-        );
-        setTimeout(() => setActionSuccess(null), 3000);
+        toast.success(tCustomers("deleteSuccess", { count: res.data.deletedCustomerIds.length }));
       } catch (err: unknown) {
-        setDeleteError(err instanceof Error ? err.message : tCustomers("deleteError"));
+        const message = err instanceof Error ? err.message : tCustomers("deleteError");
+        setDeleteError(message);
+        toast.error(message);
       }
     });
   };
@@ -101,13 +102,6 @@ export function AdminCustomersManager({ initialCustomers }: AdminCustomersManage
         </h1>
         <p className="mt-1 text-sm text-muted-foreground font-sans">{tCustomers("subtitle")}</p>
       </div>
-
-      {actionSuccess ? (
-        <div className="flex items-center gap-2 rounded-lg bg-emerald-500/10 border border-emerald-500/30 p-3 text-xs text-emerald-600 dark:text-emerald-400">
-          <Check className="size-4 shrink-0 text-emerald-500" />
-          <span>{actionSuccess}</span>
-        </div>
-      ) : null}
 
       {/* Search Input Bar */}
       <Card className="bg-card shadow-xs">

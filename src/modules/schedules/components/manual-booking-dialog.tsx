@@ -3,6 +3,7 @@
 import { AlertCircle, CalendarPlus, Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { Button } from "@/common/components/ui/button";
 import {
   Dialog,
@@ -71,7 +72,9 @@ export function ManualBookingDialog({
 
   const handleSubmit = async () => {
     if (!packageId || !clientName.trim() || !clientPhone.trim() || !startTime) {
-      setErrorMsg(t("actionError"));
+      const msg = t("actionError");
+      setErrorMsg(msg);
+      toast.error(msg);
       return;
     }
 
@@ -93,6 +96,7 @@ export function ManualBookingDialog({
       });
 
       if (res?.data) {
+        toast.success(t("manualCreatedSuccess"));
         onCreated(res.data);
         setClientName("");
         setClientPhone("");
@@ -101,10 +105,14 @@ export function ManualBookingDialog({
         setCampusName("");
         onOpenChange(false);
       } else {
-        setErrorMsg(res?.serverError || t("actionError"));
+        const msg = res?.serverError || t("actionError");
+        setErrorMsg(msg);
+        toast.error(msg);
       }
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : t("actionError"));
+      const msg = err instanceof Error ? err.message : t("actionError");
+      setErrorMsg(msg);
+      toast.error(msg);
     } finally {
       setIsSubmitting(false);
     }

@@ -49,7 +49,7 @@ export function BookingTermsDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg rounded-2xl p-6">
+      <DialogContent className="max-w-lg rounded-2xl p-4 sm:p-6">
         <DialogHeader className="pb-3 border-b border-border/60">
           <div className="flex items-center gap-2">
             <div className="size-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
@@ -89,12 +89,12 @@ export function BookingTermsDialog({
           </Label>
         </div>
 
-        <DialogFooter className="flex flex-col sm:flex-row gap-2 pt-3 border-t border-border/60 mx-0 mb-0 bg-transparent p-0">
+        <DialogFooter className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-3 border-t border-border/60 mx-0 mb-0 bg-transparent p-0">
           <Button
             type="button"
             variant="outline"
             size="sm"
-            className="h-8 text-xs"
+            className="w-full sm:w-auto h-11 sm:h-8 text-xs"
             onClick={() => onOpenChange(false)}
             disabled={isSubmitting}
           >
@@ -104,7 +104,7 @@ export function BookingTermsDialog({
           <Button
             type="button"
             size="sm"
-            className="h-8 gap-1.5 text-xs font-semibold"
+            className="w-full sm:w-auto h-11 sm:h-8 gap-1.5 text-xs font-semibold"
             disabled={!agreed || isSubmitting}
             onClick={onConfirm}
           >

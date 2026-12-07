@@ -1,8 +1,7 @@
 import { getTranslations } from "next-intl/server";
-import { ContentRepository } from "@/modules/content/repositories/content.repository";
+import { getCachedContentSettings } from "@/modules/content/services/content-cache.service";
 import { resolvePackageShowcaseCards } from "@/modules/content/services/package-showcase.service";
-import { GetContentSettingsUseCase } from "@/modules/content/use-cases/get-content-settings.use-case";
-import { PackageRepository } from "@/modules/packages/repositories/package.repository";
+import { getCachedActivePackages } from "@/modules/packages/services/package-cache.service";
 import {
   PackagesBookingFlow,
   type PackagesBookingFlowLabels,
@@ -12,8 +11,7 @@ import { ReservationRepository } from "@/modules/reservations/repositories/reser
 import { findNextAvailableDateStr } from "@/modules/reservations/services/slot-calculator.service";
 import { BlackoutDateRepository } from "@/modules/schedules/repositories/blackout-date.repository";
 import { GetBlackoutDatesUseCase } from "@/modules/schedules/use-cases/get-blackout-dates.use-case";
-import { GeneralSettingsRepository } from "@/modules/settings/repositories/general-settings.repository";
-import { GetGeneralSettingsUseCase } from "@/modules/settings/use-cases/get-general-settings.use-case";
+import { getCachedGeneralSettings } from "@/modules/settings/services/general-settings-cache.service";
 
 export const dynamic = "force-dynamic";
 
@@ -22,27 +20,29 @@ interface PackagesBookingPageProps {
 }
 
 export default async function PackagesBookingPage({ searchParams }: PackagesBookingPageProps) {
-  const resolvedSearchParams = searchParams ? await searchParams : {};
-  const tPkg = await getTranslations("packagesPage");
-  const tPkgSummary = await getTranslations("packagesSummary");
-
-  // Fetch dynamic CMS content settings and master packages
-  const contentRepository = new ContentRepository();
-  const getContentUseCase = new GetContentSettingsUseCase(contentRepository);
-  const content = await getContentUseCase.execute();
-  const cmsPackages = content.packages;
-
-  const packageRepository = new PackageRepository();
-  const activePackages = await packageRepository.findActivePackages();
-
-  const settingsRepository = new GeneralSettingsRepository();
-  const getSettingsUseCase = new GetGeneralSettingsUseCase(settingsRepository);
-  const generalSettings = await getSettingsUseCase.execute();
-  const globalDpPercent = generalSettings.orders.downPaymentPercent;
-
   const blackoutRepository = new BlackoutDateRepository();
   const getBlackoutDatesUseCase = new GetBlackoutDatesUseCase(blackoutRepository);
-  const blackoutDates = await getBlackoutDatesUseCase.execute();
+
+  const [
+    resolvedSearchParams,
+    tPkg,
+    tPkgSummary,
+    content,
+    activePackages,
+    generalSettings,
+    blackoutDates,
+  ] = await Promise.all([
+    searchParams ? searchParams : Promise.resolve({} as { package?: string }),
+    getTranslations("packagesPage"),
+    getTranslations("packagesSummary"),
+    getCachedContentSettings(),
+    getCachedActivePackages(),
+    getCachedGeneralSettings(),
+    getBlackoutDatesUseCase.execute(),
+  ]);
+
+  const cmsPackages = content.packages;
+  const globalDpPercent = generalSettings.orders.downPaymentPercent;
 
   const reservationRepo = new ReservationRepository();
   const tomorrow = new Date();
@@ -196,8 +196,6 @@ export default async function PackagesBookingPage({ searchParams }: PackagesBook
       sessionStartTimeLabel: tPkg("sessionStartTimeLabel"),
       hour: tPkg("timePickerHour"),
       minute: tPkg("timePickerMinute"),
-      bufferTitle: tPkg("bufferNoticeTitle"),
-      bufferDesc: tPkg("bufferNoticeDesc"),
       statusAvailable: tPkg("timeStatusAvailable"),
       statusConflict: tPkg("timeStatusConflict"),
       statusDetail: tPkg("timeStatusDetail"),
@@ -238,9 +236,9 @@ export default async function PackagesBookingPage({ searchParams }: PackagesBook
   return (
     <div className="flex flex-col flex-1 bg-background text-foreground">
       {/* Main Reservation Flow */}
-      <main className="flex-1 py-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full">
+      <main className="flex-1 py-8 sm:py-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full">
         {/* Page Header */}
-        <div className="pb-10 border-b border-border">
+        <div className="pb-6 sm:pb-10 border-b border-border">
           <div className="flex flex-col gap-2 max-w-2xl">
             <h1 className="font-serif text-3xl sm:text-4xl lg:text-5xl text-foreground tracking-tight">
               {cmsPackages?.title || tPkg("headerTitle")}

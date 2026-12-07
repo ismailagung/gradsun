@@ -206,7 +206,9 @@ export function AdminTestimonialsManager({ initialTestimonials }: AdminTestimoni
       });
 
       if (result?.serverError || !result?.data) {
-        setDeleteError(result?.serverError ?? t("toastError"));
+        const message = result?.serverError ?? t("toastError");
+        setDeleteError(message);
+        toast.error(message);
         return;
       }
 
@@ -221,7 +223,9 @@ export function AdminTestimonialsManager({ initialTestimonials }: AdminTestimoni
           : t("toastRejected", { count: result.data.deletedCount }),
       );
     } catch {
-      setDeleteError(t("toastError"));
+      const message = t("toastError");
+      setDeleteError(message);
+      toast.error(message);
     } finally {
       setIsDeleting(false);
     }
@@ -252,7 +256,9 @@ export function AdminTestimonialsManager({ initialTestimonials }: AdminTestimoni
     });
 
     if (!parsed.success) {
-      setCreateError(t("formValidationError"));
+      const message = t("formValidationError");
+      setCreateError(message);
+      toast.error(message);
       return;
     }
 
@@ -260,7 +266,9 @@ export function AdminTestimonialsManager({ initialTestimonials }: AdminTestimoni
     try {
       const result = await createAdminTestimonialAction(parsed.data);
       if (result?.serverError || !result?.data) {
-        setCreateError(result?.serverError ?? t("toastError"));
+        const message = result?.serverError ?? t("toastError");
+        setCreateError(message);
+        toast.error(message);
         return;
       }
 
@@ -276,7 +284,9 @@ export function AdminTestimonialsManager({ initialTestimonials }: AdminTestimoni
           : t("toastCreatedPending"),
       );
     } catch {
-      setCreateError(t("toastError"));
+      const message = t("toastError");
+      setCreateError(message);
+      toast.error(message);
     } finally {
       setIsCreating(false);
     }
@@ -350,8 +360,8 @@ export function AdminTestimonialsManager({ initialTestimonials }: AdminTestimoni
       <Card className="bg-card shadow-xs">
         <CardHeader className="pb-4 border-b space-y-4">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-            <Tabs value={activeTab} onValueChange={handleTabChange}>
-              <TabsList className="h-8">
+            <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full lg:w-auto">
+              <TabsList className="h-8 w-full sm:w-auto max-w-full overflow-x-auto">
                 <TabsTrigger value="PENDING" className="text-xs gap-1.5 h-7">
                   <span>{t("tabPending")}</span>
                   <Badge variant="secondary" className="h-4 px-1.5 text-[10px] tabular-nums">

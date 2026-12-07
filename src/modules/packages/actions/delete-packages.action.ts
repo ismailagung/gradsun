@@ -1,7 +1,8 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { createSafeActionClient } from "next-safe-action";
+import { CACHE_TAGS } from "@/common/lib/server-cache";
 import { PackageRepository } from "../repositories/package.repository";
 import { deletePackagesSchema } from "../schemas/delete-packages.schema";
 import { DeletePackagesUseCase } from "../use-cases/delete-packages.use-case";
@@ -15,6 +16,7 @@ export const deletePackagesAction = actionClient
     const useCase = new DeletePackagesUseCase(repository);
     const result = await useCase.execute(parsedInput);
 
+    revalidateTag(CACHE_TAGS.packages);
     revalidatePath("/");
     revalidatePath("/packages");
     revalidatePath("/admin/packages");

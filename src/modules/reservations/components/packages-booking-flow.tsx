@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
+import { toast } from "sonner";
 import { Badge } from "@/common/components/ui/badge";
 import { Button } from "@/common/components/ui/button";
 import { Calendar } from "@/common/components/ui/calendar";
@@ -280,15 +281,21 @@ export function PackagesBookingFlow({
       !email.trim() ||
       !location.trim()
     ) {
-      setSubmitError(tPage("errClientRequired"));
+      const msg = tPage("errClientRequired");
+      setSubmitError(msg);
+      toast.error(msg);
       return;
     }
     if (activeBlackout) {
-      setSubmitError(tPage("blackoutDateNotice", { reason: activeBlackout.reason || "-" }));
+      const msg = tPage("blackoutDateNotice", { reason: activeBlackout.reason || "-" });
+      setSubmitError(msg);
+      toast.error(msg);
       return;
     }
     if (isTimeConflicted) {
-      setSubmitError(labels.timePickerLabels.conflictDetail);
+      const msg = labels.timePickerLabels.conflictDetail;
+      setSubmitError(msg);
+      toast.error(msg);
       return;
     }
     setSubmitError(null);
@@ -322,11 +329,16 @@ export function PackagesBookingFlow({
         setConfirmedBookingCode(result.data.code);
         setIsTermsDialogOpen(false);
         setIsDialogOpen(true);
+        toast.success(tPage("bookingSuccess"));
       } else {
-        setSubmitError(result?.serverError || tPage("errBookingFailed"));
+        const msg = result?.serverError || tPage("errBookingFailed");
+        setSubmitError(msg);
+        toast.error(msg);
       }
     } catch {
-      setSubmitError(tPage("errBookingFailed"));
+      const msg = tPage("errBookingFailed");
+      setSubmitError(msg);
+      toast.error(msg);
     } finally {
       setIsSubmitting(false);
     }
@@ -361,9 +373,9 @@ export function PackagesBookingFlow({
   };
 
   return (
-    <div className="py-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+    <div className="py-6 sm:py-10 grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start">
       {/* Main Wizard Form (8 cols) */}
-      <div className="lg:col-span-8 flex flex-col gap-8">
+      <div className="lg:col-span-8 flex flex-col gap-6 sm:gap-8">
         {/* STEP 1: PACKAGE SELECTION */}
         <section className="flex flex-col gap-4">
           <div className="flex items-center gap-2">
@@ -411,7 +423,7 @@ export function PackagesBookingFlow({
             </h2>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 bg-card border border-border rounded-2xl p-6 shadow-xs">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 bg-card border border-border rounded-2xl p-4 sm:p-6 shadow-xs">
             {/* Left (5 cols): Interactive Calendar Month & Year */}
             <div className="lg:col-span-5 flex flex-col gap-3">
               <div className="flex items-center gap-2 pb-2 border-b border-border/60">
@@ -533,7 +545,7 @@ export function PackagesBookingFlow({
             </h2>
           </div>
 
-          <div className="bg-card border border-border rounded-2xl p-6 shadow-xs flex flex-col gap-5">
+          <div className="bg-card border border-border rounded-2xl p-4 sm:p-6 shadow-xs flex flex-col gap-5">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {/* Full Name */}
               <div className="flex flex-col gap-1.5">
@@ -650,9 +662,9 @@ export function PackagesBookingFlow({
       </div>
 
       {/* Sticky Order Summary & Checkout Card (4 cols) */}
-      <div className="lg:col-span-4 sticky top-24 flex flex-col gap-4">
-        <Card className="border-border bg-card p-6 rounded-2xl shadow-md flex flex-col gap-6">
-          <div className="flex items-center justify-between pb-3 border-b border-border">
+      <div className="lg:col-span-4 lg:sticky lg:top-24 flex flex-col gap-4">
+        <Card className="border-border bg-card p-4 sm:p-6 rounded-2xl shadow-md flex flex-col gap-5 sm:gap-6">
+          <div className="flex items-center justify-between gap-2 flex-wrap pb-3 border-b border-border">
             <span className="font-serif text-lg font-semibold text-foreground">
               {labels.orderSummaryTitle}
             </span>
@@ -703,7 +715,7 @@ export function PackagesBookingFlow({
               <div className="flex flex-col gap-2">
                 <div className="flex justify-between items-start gap-2">
                   <span className="text-muted-foreground shrink-0">{labels.summaryNameLabel}</span>
-                  <span className="font-medium text-foreground text-right truncate">
+                  <span className="font-medium text-foreground text-right min-w-0 truncate">
                     {fullName || "-"}
                   </span>
                 </div>
@@ -711,13 +723,13 @@ export function PackagesBookingFlow({
                   <span className="text-muted-foreground shrink-0">
                     {labels.summaryContactLabel}
                   </span>
-                  <span className="font-mono text-foreground text-right truncate">
+                  <span className="font-mono text-foreground text-right min-w-0 truncate">
                     {phone || email ? `${phone || "-"} • ${email || "-"}` : "-"}
                   </span>
                 </div>
                 <div className="flex justify-between items-start gap-2">
                   <span className="text-muted-foreground shrink-0">{labels.summaryIgLabel}</span>
-                  <span className="font-medium text-foreground text-right truncate">
+                  <span className="font-medium text-foreground text-right min-w-0 truncate">
                     {instagram
                       ? instagram.trim().startsWith("@")
                         ? instagram.trim()
@@ -729,7 +741,7 @@ export function PackagesBookingFlow({
                   <span className="text-muted-foreground shrink-0">
                     {labels.summaryLocationLabel}
                   </span>
-                  <span className="font-medium text-foreground text-right line-clamp-2">
+                  <span className="font-medium text-foreground text-right min-w-0 break-words line-clamp-2">
                     {location || "-"}
                   </span>
                 </div>
@@ -738,7 +750,7 @@ export function PackagesBookingFlow({
                     <span className="text-muted-foreground shrink-0">
                       {labels.summaryNotesLabel}
                     </span>
-                    <span className="font-normal text-muted-foreground text-right italic line-clamp-2">
+                    <span className="font-normal text-muted-foreground text-right italic min-w-0 break-words line-clamp-2">
                       {notes}
                     </span>
                   </div>

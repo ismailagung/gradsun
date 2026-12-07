@@ -45,15 +45,12 @@ import { Input } from "@/common/components/ui/input";
 import { ProofingGrid, type ProofingPhoto } from "@/modules/galleries/components/proofing-grid";
 import type { GeneralSettings } from "@/modules/settings/schemas/general-settings.schema";
 import {
-  buildInvoicePdfBytes,
-  buildTrackOrderDocumentFilename,
-  loadLogoAsJpeg,
   parseBankInstructionLines,
   resolveTrackOrderDocumentMode,
   type TrackOrderDocumentMode,
-  triggerPdfDownload,
-} from "../services/invoice-pdf.service";
+} from "../services/invoice-document-meta";
 import type { OrderLifecycleStatus } from "../services/order-lifecycle.service";
+import { QrisDownloadButton } from "./qris-download-button";
 
 export interface TrackedOrderAddon {
   name: string;
@@ -155,6 +152,13 @@ export function OrderTrackerView({
   };
 
   const handleDownloadDocument = async (order: TrackedOrder, mode: TrackOrderDocumentMode) => {
+    const {
+      buildInvoicePdfBytes,
+      buildTrackOrderDocumentFilename,
+      loadLogoAsJpeg,
+      triggerPdfDownload,
+    } = await import("../services/invoice-pdf.service");
+
     const resolvedBrandName = generalSettings?.branding.brandName || tInvoice("brand");
     const resolvedLogoUrl = generalSettings?.branding.logoUrl || "/gradsun-no-bg.png";
     const logoJpeg = await loadLogoAsJpeg(resolvedLogoUrl);
@@ -448,7 +452,7 @@ export function OrderTrackerView({
   return (
     <div className="flex flex-col gap-10 w-full">
       {/* Search Input Card */}
-      <Card className="border-border bg-card p-6 sm:p-8 rounded-3xl shadow-xs">
+      <Card className="border-border bg-card p-4 sm:p-8 rounded-3xl shadow-xs">
         <CardContent className="p-0 flex flex-col gap-5">
           <div className="flex flex-col gap-1">
             <h2 className="text-sm font-semibold text-foreground uppercase tracking-wider font-serif">
@@ -511,7 +515,7 @@ export function OrderTrackerView({
               <Button
                 type="submit"
                 size="default"
-                className="w-full sm:w-auto px-6 h-10 rounded-lg gap-2 shadow-xs ml-auto"
+                className="w-full sm:w-auto px-6 h-11 sm:h-10 rounded-lg gap-2 shadow-xs sm:ml-auto"
               >
                 <span>{t("searchCta")}</span>
                 <ArrowRight className="size-4" />
@@ -525,10 +529,10 @@ export function OrderTrackerView({
       {activeOrder ? (
         <div className="flex flex-col gap-8">
           {/* Active Order Overview Header Card */}
-          <Card className="border-border bg-card p-6 sm:p-8 rounded-3xl shadow-sm flex flex-col gap-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-6 border-b border-border gap-4">
-              <div className="flex flex-col gap-1.5">
-                <div className="flex items-center gap-2">
+          <Card className="border-border bg-card p-4 sm:p-8 rounded-3xl shadow-sm flex flex-col gap-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-5 sm:pb-6 border-b border-border gap-4">
+              <div className="flex flex-col gap-1.5 min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
                   <span className="text-xs font-serif uppercase tracking-wider text-muted-foreground">
                     {t("orderRefBadge")}
                   </span>
@@ -579,7 +583,7 @@ export function OrderTrackerView({
               <h3 className="text-xs font-serif uppercase tracking-wider text-muted-foreground font-semibold">
                 {t("timelineTitle")}
               </h3>
-              <div className="grid grid-cols-1 sm:grid-cols-6 gap-3">
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3">
                 {getTimelineSteps(activeOrder).map((step, idx) => (
                   <div
                     key={step.title}
@@ -632,7 +636,7 @@ export function OrderTrackerView({
           {/* Two-Column Details Grid */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Column 1: Reservation & Client Details */}
-            <Card className="border-border bg-card p-6 rounded-3xl shadow-xs flex flex-col gap-5">
+            <Card className="border-border bg-card p-4 sm:p-6 rounded-3xl shadow-xs flex flex-col gap-5">
               <CardHeader className="p-0 pb-3 border-b border-border/60">
                 <CardTitle className="font-serif text-base font-semibold flex items-center gap-2">
                   <User className="size-4 text-primary" />
@@ -643,22 +647,22 @@ export function OrderTrackerView({
               <CardContent className="p-0 flex flex-col gap-4 text-xs sm:text-sm">
                 {/* Package */}
                 <div className="flex items-start justify-between py-1.5 border-b border-border/40 gap-3">
-                  <span className="text-muted-foreground flex items-center gap-1.5">
+                  <span className="text-muted-foreground flex items-center gap-1.5 shrink-0">
                     <Package className="size-3.5 text-primary" />
                     <span>{t("packageLabel")}</span>
                   </span>
-                  <span className="font-serif font-bold text-foreground text-right">
+                  <span className="font-serif font-bold text-foreground text-right min-w-0 break-words">
                     {activeOrder.packageName}
                   </span>
                 </div>
 
                 {/* Schedule */}
                 <div className="flex items-start justify-between py-1.5 border-b border-border/40 gap-3">
-                  <span className="text-muted-foreground flex items-center gap-1.5">
+                  <span className="text-muted-foreground flex items-center gap-1.5 shrink-0">
                     <Calendar className="size-3.5 text-primary" />
                     <span>{t("scheduleLabel")}</span>
                   </span>
-                  <span className="font-mono font-medium text-foreground text-right">
+                  <span className="font-mono font-medium text-foreground text-right min-w-0 break-words">
                     {activeOrder.sessionDate}
                     {" • "}
                     {activeOrder.sessionTime}
@@ -670,22 +674,22 @@ export function OrderTrackerView({
 
                 {/* Location */}
                 <div className="flex items-start justify-between py-1.5 border-b border-border/40 gap-3">
-                  <span className="text-muted-foreground flex items-center gap-1.5">
+                  <span className="text-muted-foreground flex items-center gap-1.5 shrink-0">
                     <MapPin className="size-3.5 text-primary" />
                     <span>{t("locationLabel")}</span>
                   </span>
-                  <span className="font-medium text-foreground text-right line-clamp-2">
+                  <span className="font-medium text-foreground text-right min-w-0 break-words line-clamp-2">
                     {activeOrder.location}
                   </span>
                 </div>
 
                 {/* Client Contact */}
                 <div className="flex items-start justify-between py-1.5 border-b border-border/40 gap-3">
-                  <span className="text-muted-foreground flex items-center gap-1.5">
+                  <span className="text-muted-foreground flex items-center gap-1.5 shrink-0">
                     <Phone className="size-3.5 text-primary" />
                     <span>{t("whatsappLabel")}</span>
                   </span>
-                  <span className="font-mono text-foreground text-right">
+                  <span className="font-mono text-foreground text-right min-w-0 break-all">
                     {activeOrder.clientPhone}
                   </span>
                 </div>
@@ -693,11 +697,11 @@ export function OrderTrackerView({
                 {/* Instagram Handle */}
                 {activeOrder.instagramHandle && (
                   <div className="flex items-start justify-between py-1.5 border-b border-border/40 gap-3">
-                    <span className="text-muted-foreground flex items-center gap-1.5">
+                    <span className="text-muted-foreground flex items-center gap-1.5 shrink-0">
                       <Camera className="size-3.5 text-primary" />
                       <span>{t("instagramLabel")}</span>
                     </span>
-                    <span className="font-mono text-foreground text-right">
+                    <span className="font-mono text-foreground text-right min-w-0 break-all">
                       {activeOrder.instagramHandle}
                     </span>
                   </div>
@@ -716,7 +720,7 @@ export function OrderTrackerView({
             </Card>
 
             {/* Column 2: Payment Summary & Action Hub */}
-            <Card className="border-border bg-card p-6 rounded-3xl shadow-xs flex flex-col justify-between gap-6">
+            <Card className="border-border bg-card p-4 sm:p-6 rounded-3xl shadow-xs flex flex-col justify-between gap-6">
               <div className="flex flex-col gap-5">
                 <CardHeader className="p-0 pb-3 border-b border-border/60">
                   <CardTitle className="font-serif text-base font-semibold flex items-center gap-2">
@@ -781,7 +785,7 @@ export function OrderTrackerView({
                     variant="outline"
                     size="default"
                     onClick={() => void handleDownloadDocument(activeOrder, documentMode)}
-                    className="w-full h-9 rounded-xl gap-2 font-serif text-xs font-semibold shadow-xs"
+                    className="w-full h-11 sm:h-9 rounded-xl gap-2 font-serif text-xs font-semibold shadow-xs"
                   >
                     {documentMode === "settlement_receipt" ? (
                       <Receipt className="size-3.5 text-primary" />
@@ -802,7 +806,7 @@ export function OrderTrackerView({
                   type="button"
                   size="default"
                   asChild
-                  className="w-full h-9 rounded-xl gap-2 font-serif text-xs font-semibold shadow-xs"
+                  className="w-full h-11 sm:h-9 rounded-xl gap-2 font-serif text-xs font-semibold shadow-xs"
                 >
                   <a
                     href={`https://wa.me/${formattedPhone}?text=${whatsappMessage}`}
@@ -853,7 +857,7 @@ export function OrderTrackerView({
 
           {/* Photo Proofing Gallery Section (Active if real photos exist) */}
           {activeOrder.photos && activeOrder.photos.length > 0 ? (
-            <Card className="border-border bg-card p-6 sm:p-8 rounded-3xl shadow-sm flex flex-col gap-6">
+            <Card className="border-border bg-card p-4 sm:p-8 rounded-3xl shadow-sm flex flex-col gap-6">
               <div className="flex flex-col gap-1 pb-4 border-b border-border">
                 <div className="flex items-center gap-2">
                   <Camera className="size-4 text-primary" />
@@ -925,7 +929,7 @@ export function OrderTrackerView({
 
       {/* Invoice Modal Dialog */}
       <Dialog open={isInvoiceOpen} onOpenChange={setIsInvoiceOpen}>
-        <DialogContent className="max-w-xl rounded-3xl p-6 sm:p-8">
+        <DialogContent className="max-w-xl max-h-[90dvh] overflow-y-auto rounded-3xl p-5 sm:p-8">
           <DialogHeader className="pb-4 border-b border-border">
             <DialogTitle className="font-serif text-lg font-bold text-foreground flex items-center gap-2">
               <FileText className="size-4 text-primary" />
@@ -1006,6 +1010,11 @@ export function OrderTrackerView({
                       unoptimized
                     />
                   </div>
+                  <QrisDownloadButton
+                    qrisImageUrl={generalSettings.orders.qrisImageUrl}
+                    bookingCode={activeOrder.bookingCode}
+                    label={t("downloadQris")}
+                  />
                 </div>
               )}
             </div>

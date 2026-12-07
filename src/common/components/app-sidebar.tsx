@@ -21,8 +21,6 @@ import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
-  SidebarGroup,
-  SidebarGroupContent,
   SidebarHeader,
   SidebarRail,
 } from "@/common/components/ui/sidebar";
@@ -81,19 +79,6 @@ export function AppSidebar({ currentUser, ...props }: AppSidebarProps) {
       </SidebarHeader>
       <SidebarContent>
         <NavMain groups={navGroups} />
-        <SidebarGroup className="mt-auto group-data-[collapsible=icon]:hidden">
-          <SidebarGroupContent>
-            <div className="flex items-center gap-2 rounded-md bg-muted/50 p-2.5 text-xs">
-              <span className="relative flex size-2">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-                <span className="relative inline-flex size-2 rounded-full bg-emerald-500" />
-              </span>
-              <span className="text-[11px] font-medium text-muted-foreground">
-                {tNav("studioStatus")}
-              </span>
-            </div>
-          </SidebarGroupContent>
-        </SidebarGroup>
       </SidebarContent>
       <SidebarFooter>
         <NavUser user={user} />
