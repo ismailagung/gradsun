@@ -104,14 +104,17 @@ describe("Home gallery highlights storefront and CMS wiring", () => {
     expect(homeEditorSource).toContain("recentGalleryItems");
   });
 
-  it("renders dynamic photo aspect ratio masonry cards on the dedicated gallery page", () => {
+  it("renders dynamic justified gallery showcase on the dedicated gallery page", () => {
     const gallerySource = fs.readFileSync(path.join(ROOT, "src/app/gallery/page.tsx"), "utf8");
+    const showcaseSource = fs.readFileSync(
+      path.join(ROOT, "src/modules/content/components/gallery-justified-showcase.tsx"),
+      "utf8",
+    );
 
-    expect(gallerySource).toContain("columns-1 sm:columns-2 lg:columns-4");
-    expect(gallerySource).toContain("break-inside-avoid");
-    expect(gallerySource).toContain("h-auto");
-    expect(gallerySource).toContain("rounded-2xl");
+    expect(gallerySource).toContain("GalleryJustifiedShowcase");
     expect(gallerySource).not.toContain("aspect-[3/4]");
-    expect(gallerySource).not.toContain("rounded-t-[");
+    expect(showcaseSource).toContain("computeJustifiedGalleryRows");
+    expect(showcaseSource).toContain("rounded-2xl");
+    expect(showcaseSource).not.toContain("rounded-t-[");
   });
 });
