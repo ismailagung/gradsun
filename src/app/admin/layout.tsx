@@ -1,7 +1,5 @@
 "use client";
 
-import { Sparkles } from "lucide-react";
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import type * as React from "react";
@@ -14,7 +12,6 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/common/components/ui/breadcrumb";
-import { Button } from "@/common/components/ui/button";
 import { Separator } from "@/common/components/ui/separator";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/common/components/ui/sidebar";
 import { TooltipProvider } from "@/common/components/ui/tooltip";
@@ -59,15 +56,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                   </BreadcrumbItem>
                 </BreadcrumbList>
               </Breadcrumb>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <Button size="sm" asChild className="gap-1.5 h-8">
-                <Link href="/packages">
-                  <Sparkles className="size-3.5" />
-                  <span>{tNav("newBookingCta")}</span>
-                </Link>
-              </Button>
             </div>
           </header>
 
