@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Copy, Download, Printer, QrCode } from "lucide-react";
+import { Check, Copy, Download, Info, Printer, QrCode } from "lucide-react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
@@ -468,6 +468,16 @@ export function InvoiceCard({
             </div>
           </div>
         </div>
+        {/* Notice above Payment Proof Upload */}
+        {invoice.paymentStatus !== "DP_PAID" &&
+          invoice.paymentStatus !== "PAID_FULL" &&
+          invoice.status !== "CANCELLED" && (
+            <div className="flex items-start gap-2 rounded-lg border border-border/70 bg-muted/25 px-3.5 py-2.5 text-xs text-muted-foreground print:hidden">
+              <Info className="size-4 text-foreground/70 shrink-0 mt-0.5" />
+              <p className="leading-relaxed">{t("proofAlreadyUploadedNote")}</p>
+            </div>
+          )}
+
         {/* Zero-Storage Payment Proof Upload Relay */}
         <PaymentProofUpload
           bookingCode={invoice.code}

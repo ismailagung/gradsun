@@ -1332,6 +1332,7 @@
     "remainingBalanceTag": "Remaining Balance",
     "dpInstructionNotice": "Please transfer the down payment to lock your photography schedule, then upload your transfer receipt below or send it via WhatsApp.",
     "proofSectionTitle": "Upload Payment Proof",
+    "proofAlreadyUploadedNote": "If you have already uploaded your transfer receipt, please disregard this page while awaiting admin verification.",
     "proofSectionSubtitle": "Send your transfer receipt directly to our studio admin for faster DP verification, or use WhatsApp below as an alternative.",
     "proofMaxSizeHint": "JPG / PNG / WebP • Max 4 MB",
     "proofSelectFile": "Choose Receipt Image",

@@ -108,5 +108,6 @@ describe("Invoice PDF Download Generator (TDD)", () => {
     expect(content).toContain("buildInvoicePdfBytes");
     expect(content).toContain("downloadInvoice");
     expect(content).toContain("resolvedLogoUrl");
+    expect(content).toContain("proofAlreadyUploadedNote");
   });
 });

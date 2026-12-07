@@ -1332,6 +1332,7 @@
     "remainingBalanceTag": "Sisa Pelunasan",
     "dpInstructionNotice": "Silakan lakukan transfer DP untuk mengunci jadwal pemotretan Anda, lalu unggah bukti transfer di bawah ini atau kirim melalui WhatsApp.",
     "proofSectionTitle": "Unggah Bukti Pembayaran",
+    "proofAlreadyUploadedNote": "Jika Anda sudah mengunggah bukti transfer, silakan abaikan halaman ini sambil menunggu verifikasi admin.",
     "proofSectionSubtitle": "Kirim struk transfer langsung ke admin studio untuk verifikasi DP lebih cepat, atau gunakan tombol WhatsApp di bawah sebagai alternatif.",
     "proofMaxSizeHint": "JPG / PNG / WebP • Maks 4 MB",
     "proofSelectFile": "Pilih Foto Struk",
