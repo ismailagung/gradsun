@@ -106,7 +106,7 @@ export function AdminDashboardView({ initialData }: AdminDashboardViewProps) {
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6 sm:space-y-8">
       {/* Header */}
       <div>
         <h1 className="font-serif text-2xl font-semibold tracking-tight lg:text-3xl">
@@ -119,7 +119,7 @@ export function AdminDashboardView({ initialData }: AdminDashboardViewProps) {
       <div className="grid gap-4 md:grid-cols-3">
         {/* Card 1: Revenue with Range Filter */}
         <Card className="bg-card shadow-xs flex flex-col justify-between">
-          <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
+          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 pb-2 space-y-0">
             <CardTitle className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
               {tDash("cardRevenueTitle")}
             </CardTitle>
@@ -151,17 +151,17 @@ export function AdminDashboardView({ initialData }: AdminDashboardViewProps) {
             {/* Custom Range Inputs */}
             {rangePreset === "custom" && (
               <div className="rounded-md border p-2 space-y-2 bg-muted/40">
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <Input
                     type="date"
-                    className="h-8 text-xs font-mono"
+                    className="h-9 sm:h-8 text-xs font-mono"
                     value={customStart}
                     onChange={(e) => setCustomStart(e.target.value)}
                     aria-label={tDash("startDateLabel")}
                   />
                   <Input
                     type="date"
-                    className="h-8 text-xs font-mono"
+                    className="h-9 sm:h-8 text-xs font-mono"
                     value={customEnd}
                     onChange={(e) => setCustomEnd(e.target.value)}
                     aria-label={tDash("endDateLabel")}
@@ -171,12 +171,12 @@ export function AdminDashboardView({ initialData }: AdminDashboardViewProps) {
                   <Button
                     variant="outline"
                     size="sm"
-                    className="h-7 text-xs"
+                    className="h-9 sm:h-7 text-xs"
                     onClick={handleResetCustom}
                   >
                     {tDash("btnResetRange")}
                   </Button>
-                  <Button size="sm" className="h-7 text-xs" onClick={handleApplyCustom}>
+                  <Button size="sm" className="h-9 sm:h-7 text-xs" onClick={handleApplyCustom}>
                     {tDash("btnApplyRange")}
                   </Button>
                 </div>
@@ -207,7 +207,7 @@ export function AdminDashboardView({ initialData }: AdminDashboardViewProps) {
 
         {/* Card 2: Status Booking */}
         <Card className="bg-card shadow-xs flex flex-col justify-between">
-          <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
+          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 pb-2 space-y-0">
             <CardTitle className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
               {tDash("cardBookingStatusTitle")}
             </CardTitle>
@@ -267,7 +267,7 @@ export function AdminDashboardView({ initialData }: AdminDashboardViewProps) {
 
         {/* Card 3: Action Required (Highlighted Distinct Card) */}
         <Card className="relative overflow-hidden border-2 border-amber-500/50 bg-amber-500/5 dark:bg-amber-500/10 shadow-xs flex flex-col justify-between">
-          <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
+          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 pb-2 space-y-0">
             <div className="flex items-center gap-1.5">
               <AlertTriangle className="size-4 text-amber-600 dark:text-amber-400 shrink-0" />
               <CardTitle className="text-xs font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-300">
@@ -323,7 +323,7 @@ export function AdminDashboardView({ initialData }: AdminDashboardViewProps) {
             {/* CTA directly to Bookings management */}
             <Button
               size="sm"
-              className="w-full h-8 text-xs gap-1.5 bg-amber-600 hover:bg-amber-700 text-white dark:bg-amber-500 dark:hover:bg-amber-600 dark:text-slate-950 font-medium"
+              className="w-full h-10 sm:h-8 text-xs gap-1.5 bg-amber-600 hover:bg-amber-700 text-white dark:bg-amber-500 dark:hover:bg-amber-600 dark:text-slate-950 font-medium"
               asChild
             >
               <Link href="/admin/bookings">
@@ -361,69 +361,135 @@ export function AdminDashboardView({ initialData }: AdminDashboardViewProps) {
                   {tDash("upcomingShootsEmpty")}
                 </div>
               ) : (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>{tDash("thSchedule")}</TableHead>
-                      <TableHead>{tDash("thClientName")}</TableHead>
-                      <TableHead>{tDash("thPackageLocation")}</TableHead>
-                      <TableHead>{tDash("thStatus")}</TableHead>
-                      <TableHead className="text-right">{tDash("thAction")}</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
+                <>
+                  {/* Mobile stacked cards */}
+                  <div className="md:hidden space-y-3">
                     {initialData.upcomingShoots.map((shoot) => (
-                      <TableRow key={shoot.id}>
-                        <TableCell className="font-medium">
-                          <div className="flex flex-col">
-                            <span className="text-xs font-semibold text-foreground">
+                      <div
+                        key={`mobile-${shoot.id}`}
+                        className="rounded-xl border border-border bg-muted/20 p-3.5 space-y-2.5"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="text-xs font-semibold text-foreground">
                               {shoot.sessionDateFormatted}
-                            </span>
-                            <span className="text-[11px] text-muted-foreground font-mono">
+                            </p>
+                            <p className="text-[11px] font-mono text-muted-foreground">
                               {shoot.time}
-                            </span>
+                            </p>
                           </div>
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex flex-col">
-                            <span className="font-medium text-xs text-foreground">
+                          <Badge variant={shoot.statusVariant} className="text-[10px] shrink-0">
+                            {tDash(shoot.statusKey)}
+                          </Badge>
+                        </div>
+
+                        <div className="space-y-1 pt-2 border-t border-border/50">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-medium text-foreground truncate">
                               {shoot.clientName}
                             </span>
-                            <span className="text-[11px] text-muted-foreground font-mono">
+                            <span className="text-[11px] font-mono text-muted-foreground shrink-0">
                               {shoot.code}
                             </span>
                           </div>
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex flex-col">
-                            <span className="text-xs text-foreground">{shoot.packageName}</span>
-                            <div className="flex items-center gap-1 text-[11px] text-muted-foreground">
-                              <MapPin className="size-2.5 text-muted-foreground shrink-0" />
-                              <span>{shoot.location}</span>
-                            </div>
+                          <p className="text-xs text-foreground/90">{shoot.packageName}</p>
+                          <div className="flex items-start gap-1 text-[11px] text-muted-foreground">
+                            <MapPin className="size-3 text-muted-foreground shrink-0 mt-0.5" />
+                            <span className="break-words">{shoot.location}</span>
                           </div>
-                        </TableCell>
-                        <TableCell>
-                          <Badge variant={shoot.statusVariant} className="text-[10px]">
-                            {tDash(shoot.statusKey)}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <Button variant="outline" size="sm" className="h-7 gap-1 text-xs" asChild>
-                            <a
-                              href={`https://wa.me/${shoot.cleanPhone}`}
-                              target="_blank"
-                              rel="noreferrer"
-                            >
-                              <MessageCircle className="size-3" />
-                              <span>{tDash("btnWhatsApp")}</span>
-                            </a>
-                          </Button>
-                        </TableCell>
-                      </TableRow>
+                        </div>
+
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="w-full h-9 gap-1.5 text-xs"
+                          asChild
+                        >
+                          <a
+                            href={`https://wa.me/${shoot.cleanPhone}`}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            <MessageCircle className="size-3.5" />
+                            <span>{tDash("btnWhatsApp")}</span>
+                          </a>
+                        </Button>
+                      </div>
                     ))}
-                  </TableBody>
-                </Table>
+                  </div>
+
+                  {/* Desktop table */}
+                  <div className="hidden md:block">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>{tDash("thSchedule")}</TableHead>
+                          <TableHead>{tDash("thClientName")}</TableHead>
+                          <TableHead>{tDash("thPackageLocation")}</TableHead>
+                          <TableHead>{tDash("thStatus")}</TableHead>
+                          <TableHead className="text-right">{tDash("thAction")}</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {initialData.upcomingShoots.map((shoot) => (
+                          <TableRow key={shoot.id}>
+                            <TableCell className="font-medium">
+                              <div className="flex flex-col">
+                                <span className="text-xs font-semibold text-foreground">
+                                  {shoot.sessionDateFormatted}
+                                </span>
+                                <span className="text-[11px] text-muted-foreground font-mono">
+                                  {shoot.time}
+                                </span>
+                              </div>
+                            </TableCell>
+                            <TableCell>
+                              <div className="flex flex-col">
+                                <span className="font-medium text-xs text-foreground">
+                                  {shoot.clientName}
+                                </span>
+                                <span className="text-[11px] text-muted-foreground font-mono">
+                                  {shoot.code}
+                                </span>
+                              </div>
+                            </TableCell>
+                            <TableCell>
+                              <div className="flex flex-col">
+                                <span className="text-xs text-foreground">{shoot.packageName}</span>
+                                <div className="flex items-center gap-1 text-[11px] text-muted-foreground">
+                                  <MapPin className="size-2.5 text-muted-foreground shrink-0" />
+                                  <span>{shoot.location}</span>
+                                </div>
+                              </div>
+                            </TableCell>
+                            <TableCell>
+                              <Badge variant={shoot.statusVariant} className="text-[10px]">
+                                {tDash(shoot.statusKey)}
+                              </Badge>
+                            </TableCell>
+                            <TableCell className="text-right">
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="h-7 gap-1 text-xs"
+                                asChild
+                              >
+                                <a
+                                  href={`https://wa.me/${shoot.cleanPhone}`}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                >
+                                  <MessageCircle className="size-3" />
+                                  <span>{tDash("btnWhatsApp")}</span>
+                                </a>
+                              </Button>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                </>
               )}
             </CardContent>
           </Card>
@@ -433,8 +499,8 @@ export function AdminDashboardView({ initialData }: AdminDashboardViewProps) {
         <div className="lg:col-span-5 xl:col-span-4">
           <Card className="bg-card shadow-xs h-full flex flex-col justify-between">
             <CardHeader>
-              <div className="flex items-center justify-between">
-                <div>
+              <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0">
                   <CardTitle className="font-serif text-lg font-medium">
                     {tDash("recentRequestsTitle")}
                   </CardTitle>
@@ -444,7 +510,7 @@ export function AdminDashboardView({ initialData }: AdminDashboardViewProps) {
                 </div>
                 <Badge
                   variant="outline"
-                  className="w-fit text-xs font-mono border-amber-500/40 text-amber-600 dark:text-amber-400"
+                  className="w-fit shrink-0 text-xs font-mono border-amber-500/40 text-amber-600 dark:text-amber-400"
                 >
                   {initialData.recentRequests.length}
                 </Badge>
@@ -462,9 +528,13 @@ export function AdminDashboardView({ initialData }: AdminDashboardViewProps) {
                     className="p-3 rounded-lg border bg-muted/20 hover:bg-muted/40 transition-colors space-y-2"
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <p className="text-xs font-semibold text-foreground">{req.clientName}</p>
-                        <p className="text-[11px] text-muted-foreground">{req.packageName}</p>
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold text-foreground truncate">
+                          {req.clientName}
+                        </p>
+                        <p className="text-[11px] text-muted-foreground truncate">
+                          {req.packageName}
+                        </p>
                       </div>
                       <Badge
                         variant="outline"
@@ -474,9 +544,9 @@ export function AdminDashboardView({ initialData }: AdminDashboardViewProps) {
                       </Badge>
                     </div>
 
-                    <div className="flex items-center justify-between text-[11px] text-muted-foreground pt-1 border-t border-border/50">
+                    <div className="flex flex-wrap items-center justify-between gap-1.5 text-[11px] text-muted-foreground pt-1 border-t border-border/50">
                       <div className="flex items-center gap-1 font-mono">
-                        <Calendar className="size-3" />
+                        <Calendar className="size-3 shrink-0" />
                         <span>{`${req.requestedDate} • ${req.time}`}</span>
                       </div>
                       <span className="font-semibold text-foreground">
@@ -484,18 +554,27 @@ export function AdminDashboardView({ initialData }: AdminDashboardViewProps) {
                       </span>
                     </div>
 
-                    <div className="flex items-center justify-end gap-1.5 pt-1">
-                      <Button variant="ghost" size="sm" className="h-6 text-[11px] px-2" asChild>
+                    <div className="grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-2 sm:gap-1.5 pt-1.5">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="h-9 sm:h-6 text-xs sm:text-[11px] px-2.5 sm:px-2"
+                        asChild
+                      >
                         <a
                           href={`https://wa.me/${req.cleanPhone}`}
                           target="_blank"
                           rel="noreferrer"
                         >
-                          <MessageCircle className="size-3 mr-1" />
+                          <MessageCircle className="size-3.5 sm:size-3 mr-1" />
                           <span>{tDash("btnWhatsApp")}</span>
                         </a>
                       </Button>
-                      <Button size="sm" className="h-6 text-[11px] px-2.5" asChild>
+                      <Button
+                        size="sm"
+                        className="h-9 sm:h-6 text-xs sm:text-[11px] px-2.5"
+                        asChild
+                      >
                         <Link href="/admin/bookings">
                           <span>{tDash("btnApprove")}</span>
                         </Link>

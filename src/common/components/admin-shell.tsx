@@ -54,26 +54,26 @@ export function AdminShell({
     <TooltipProvider>
       <SidebarProvider>
         <AppSidebar currentUser={currentUser} />
-        <SidebarInset>
+        <SidebarInset className="min-w-0">
           <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between border-b border-border bg-card/80 px-4 backdrop-blur-md">
-            <div className="flex items-center gap-2">
-              <SidebarTrigger className="-ml-1" />
-              <Separator orientation="vertical" className="mr-2 h-4" />
-              <Breadcrumb>
+            <div className="flex items-center gap-2 min-w-0">
+              <SidebarTrigger className="-ml-1 shrink-0" />
+              <Separator orientation="vertical" className="mr-2 h-4 shrink-0" />
+              <Breadcrumb className="min-w-0">
                 <BreadcrumbList>
                   <BreadcrumbItem className="hidden sm:block">
                     <BreadcrumbLink href="/admin">{tNav("title")}</BreadcrumbLink>
                   </BreadcrumbItem>
                   <BreadcrumbSeparator className="hidden sm:block" />
-                  <BreadcrumbItem>
-                    <BreadcrumbPage>{getPageTitle()}</BreadcrumbPage>
+                  <BreadcrumbItem className="min-w-0">
+                    <BreadcrumbPage className="truncate">{getPageTitle()}</BreadcrumbPage>
                   </BreadcrumbItem>
                 </BreadcrumbList>
               </Breadcrumb>
             </div>
           </header>
 
-          <main className="flex-1 p-4 pb-24 md:pb-4 lg:p-8">{children}</main>
+          <main className="flex-1 min-w-0 p-4 pb-24 md:pb-4 lg:p-8">{children}</main>
           <AdminMobileDock />
         </SidebarInset>
       </SidebarProvider>

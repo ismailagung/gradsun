@@ -71,7 +71,14 @@ describe("Global Mobile UI Safeguards (TDD)", () => {
     expect(calendarSource).toContain("gap-1 sm:gap-1.5");
     expect(packagesSource).toContain("grid-cols-1 sm:grid-cols-2 gap-4");
     expect(dashboardSource).toContain("grid-cols-2 sm:grid-cols-4");
+    expect(dashboardSource).toContain("grid-cols-1 sm:grid-cols-2 gap-2");
+    expect(dashboardSource).toContain("md:hidden space-y-3");
+    expect(dashboardSource).toContain("hidden md:block");
+    expect(dashboardSource).toContain("h-9 sm:h-6");
     expect(cmsGallerySource).toContain("flex-col sm:flex-row sm:items-center justify-between");
+
+    const adminShellSource = readSource("src/common/components/admin-shell.tsx");
+    expect(adminShellSource).toContain("min-w-0");
   });
 
   it("includes custom Gradsun favicon assets replacing the Next.js default icon", () => {
