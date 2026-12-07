@@ -3,6 +3,7 @@ import {
   type BlackoutWindow,
   type ConfirmedSession,
   calculateAvailableHours,
+  findFirstAvailableStartTime,
   findNextAvailableDateStr,
   generateAvailableSlots,
   isDateBlackedOut,
@@ -295,6 +296,25 @@ describe("SlotCalculatorService", () => {
         expect(isMinuteWithinOperatingHours("18", "25", "08:30", "18:30")).toBe(true);
         expect(isMinuteWithinOperatingHours("18", "30", "08:30", "18:30")).toBe(false);
         expect(isMinuteWithinOperatingHours("18", "55", "08:30", "18:30")).toBe(false);
+      });
+    });
+
+    describe("findFirstAvailableStartTime", () => {
+      it("prefers preferredTime when it is within operating hours and free of conflicts", () => {
+        expect(findFirstAvailableStartTime("08:00", "18:00", 60, [], "16:30")).toBe("16:30");
+      });
+
+      it("falls back to earliest open slot when preferredTime conflicts or is outside operating hours", () => {
+        expect(
+          findFirstAvailableStartTime(
+            "08:00",
+            "18:00",
+            60,
+            [{ startTime: "16:00", endTime: "17:30" }],
+            "16:30",
+          ),
+        ).toBe("08:00");
+        expect(findFirstAvailableStartTime("08:00", "15:00", 60, [], "16:30")).toBe("08:00");
       });
     });
   });

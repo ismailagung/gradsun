@@ -1,10 +1,10 @@
-import { ArrowRight, Check, Heart, Quote, Sparkles, Star } from "lucide-react";
+import { ArrowRight, Heart, Quote, Sparkles, Star } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { Badge } from "@/common/components/ui/badge";
 import { Button } from "@/common/components/ui/button";
 import { Card, CardContent } from "@/common/components/ui/card";
+import { PackageShowcaseCard } from "@/modules/content/components/package-showcase-card";
 import { ContentRepository } from "@/modules/content/repositories/content.repository";
 import { resolvePackageShowcaseCards } from "@/modules/content/services/package-showcase.service";
 import { GetContentSettingsUseCase } from "@/modules/content/use-cases/get-content-settings.use-case";
@@ -49,6 +49,7 @@ export default async function HomePage() {
           imageAlt: pkg.title,
           badge: pkg.badge,
           title: pkg.title,
+          description: pkg.description,
           price: pkg.price,
           scope: tPkg("cardScopeLabel", { count: pkg.editQuota }),
           features: pkg.features,
@@ -61,6 +62,7 @@ export default async function HomePage() {
           imageAlt: tPkg(`pkg${num}ImageAlt` as "pkg1ImageAlt"),
           badge: "",
           title: tPkg(`pkg${num}Title` as "pkg1Title"),
+          description: null,
           price: tPkg(`pkg${num}Price` as "pkg1Price"),
           scope: tPkg(`pkg${num}Scope` as "pkg1Scope"),
           features: [
@@ -269,59 +271,21 @@ export default async function HomePage() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {showcaseCards.map((card, index) => (
-              <Card
+              <PackageShowcaseCard
                 key={card.key}
-                className={`group flex flex-col rounded-t-[5rem] rounded-b-2xl border-border bg-card p-3 shadow-xs hover:shadow-md transition-all ${
-                  index % 2 === 1 ? "lg:translate-y-4" : ""
-                }`}
-              >
-                <div className="relative w-full aspect-[3/4] rounded-t-[4.5rem] rounded-b-xl overflow-hidden bg-muted mb-4">
-                  <Image
-                    src={card.thumbnailUrl}
-                    alt={card.imageAlt}
-                    fill
-                    unoptimized
-                    className="object-cover group-hover:scale-105 transition-transform duration-500"
-                  />
-                  {card.badge ? (
-                    <Badge className="absolute top-3 left-3 bg-background/90 text-foreground backdrop-blur-xs text-[11px] font-medium shadow-xs border">
-                      {card.badge}
-                    </Badge>
-                  ) : null}
-                </div>
-                <CardContent className="p-2 flex flex-col flex-1 justify-between gap-3">
-                  <div className="flex flex-col gap-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <h3 className="font-serif text-base sm:text-lg font-bold text-foreground group-hover:text-primary transition-colors">
-                        {card.title}
-                      </h3>
-                      <Badge
-                        variant="outline"
-                        className="text-xs font-semibold border-primary/40 text-primary shrink-0"
-                      >
-                        {card.price}
-                      </Badge>
-                    </div>
-                    <p className="text-xs font-medium text-foreground/80">{card.scope}</p>
-                    <ul className="space-y-1.5 pt-2 text-xs text-muted-foreground border-t border-border/50">
-                      {card.features.map((feat) => (
-                        <li key={`${card.key}-${feat}`} className="flex items-start gap-2">
-                          <Check className="size-3.5 text-primary shrink-0 mt-0.5" />
-                          <span>{feat}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                  <div className="pt-2 border-t border-border/60 flex items-center justify-between">
-                    <Badge variant="secondary" className="text-[11px] font-normal">
-                      {card.duration}
-                    </Badge>
-                    <Button variant="link" size="sm" asChild className="p-0 h-auto text-xs">
-                      <Link href={card.href}>{tPkg("viewDetails")}</Link>
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
+                title={card.title}
+                description={card.description}
+                price={card.price}
+                scope={card.scope}
+                duration={card.duration}
+                thumbnailUrl={card.thumbnailUrl}
+                imageAlt={card.imageAlt}
+                badge={card.badge}
+                features={card.features}
+                href={card.href}
+                ctaLabel={tPkg("viewDetails")}
+                stagger={index % 2 === 1}
+              />
             ))}
           </div>
         </section>

@@ -218,3 +218,44 @@ export function isMinuteWithinOperatingHours(
 
   return true;
 }
+
+/** Finds preferredTime if valid and free of conflicts, otherwise the earliest open 5-minute start slot. */
+export function findFirstAvailableStartTime(
+  operatingHoursStart = "08:00",
+  operatingHoursEnd = "18:00",
+  durationMinutes = 60,
+  occupiedSlots: ConfirmedSession[] = [],
+  preferredTime = "16:30",
+): string {
+  const isTimeFree = (timeStr: string): boolean => {
+    const [h = "08", m = "00"] = timeStr.split(":");
+    if (!isMinuteWithinOperatingHours(h, m, operatingHoursStart, operatingHoursEnd)) {
+      return false;
+    }
+    const startMin = parseTimeToMinutes(timeStr);
+    const endMin = startMin + durationMinutes;
+    return !occupiedSlots.some((slot) => {
+      const sStart = parseTimeToMinutes(slot.startTime);
+      const sEnd = parseTimeToMinutes(slot.endTime);
+      return Math.max(startMin, sStart) < Math.min(endMin, sEnd);
+    });
+  };
+
+  if (isTimeFree(preferredTime)) {
+    return preferredTime;
+  }
+
+  const hours = calculateAvailableHours(operatingHoursStart, operatingHoursEnd);
+  const minutes = ["00", "05", "10", "15", "20", "25", "30", "35", "40", "45", "50", "55"];
+
+  for (const hr of hours) {
+    for (const min of minutes) {
+      const candidate = `${hr}:${min}`;
+      if (isTimeFree(candidate)) {
+        return candidate;
+      }
+    }
+  }
+
+  return operatingHoursStart;
+}

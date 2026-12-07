@@ -60,6 +60,7 @@ import {
   normalizeCardOrders,
 } from "../services/package-showcase.service";
 import { ImageUploaderField } from "./image-uploader-field";
+import { PackageShowcaseCard } from "./package-showcase-card";
 
 interface CmsPackagesEditorProps {
   initialContent: PackagesCms;
@@ -665,86 +666,32 @@ export function CmsPackagesEditor({ initialContent, availablePackages }: CmsPack
                       const linkedPkg = findLinkedPackage(card.packageId);
                       const isInactivePkg = Boolean(linkedPkg && !linkedPkg.isActive);
                       return (
-                        <div
+                        <PackageShowcaseCard
                           key={card.id}
-                          className={`rounded-t-[4rem] rounded-b-2xl border bg-card p-3 shadow-xs flex flex-col justify-between ${
-                            isInactivePkg ? "opacity-60 border-dashed" : ""
-                          }`}
-                        >
-                          <div>
-                            {/* Arched Top Image */}
-                            <div className="relative aspect-[3/4] rounded-t-[3.5rem] rounded-b-xl overflow-hidden bg-muted mb-3">
-                              <Image
-                                src={card.thumbnailUrl}
-                                alt={linkedPkg?.title || "Package thumbnail"}
-                                fill
-                                unoptimized
-                                className="object-cover"
-                              />
-                              {card.badge && (
-                                <Badge className="absolute top-2.5 left-2.5 bg-background/90 text-foreground backdrop-blur-xs text-[10px] font-medium shadow-xs border">
-                                  {card.badge}
-                                </Badge>
-                              )}
-                              {isInactivePkg ? (
-                                <Badge
-                                  variant="outline"
-                                  className="absolute bottom-2.5 left-2.5 bg-background/90 border-amber-500/50 text-amber-600 dark:text-amber-400 text-[10px]"
-                                >
-                                  {tCms("hiddenOnStorefrontBadge")}
-                                </Badge>
-                              ) : null}
-                            </div>
-
-                            {/* Title, Price Badge & Quota Scope */}
-                            <div className="flex flex-col gap-1.5 px-1">
-                              <div className="flex items-center justify-between gap-2">
-                                <h3 className="font-serif text-sm font-bold text-foreground">
-                                  {linkedPkg ? linkedPkg.title : tCms("unlinkedPackageWarning")}
-                                </h3>
-                                <Badge
-                                  variant="outline"
-                                  className="text-[11px] font-semibold border-primary/40 text-primary shrink-0"
-                                >
-                                  {linkedPkg ? formatIdrPrice(linkedPkg.basePrice) : "-"}
-                                </Badge>
-                              </div>
-                              {linkedPkg && (
-                                <p className="text-[11px] font-medium text-foreground/80">
-                                  {tPkgSummary("cardScopeLabel", { count: linkedPkg.editQuota })}
-                                </p>
-                              )}
-
-                              {/* Features list */}
-                              {card.customFeatures.length > 0 && (
-                                <ul className="space-y-1 pt-2 text-[11px] text-muted-foreground border-t border-border/50">
-                                  {card.customFeatures.map((feat) => (
-                                    <li
-                                      key={`${card.id}-${feat}`}
-                                      className="flex items-start gap-1.5"
-                                    >
-                                      <Check className="size-3 text-primary shrink-0 mt-0.5" />
-                                      <span>{feat}</span>
-                                    </li>
-                                  ))}
-                                </ul>
-                              )}
-                            </div>
-                          </div>
-
-                          <div className="pt-2 mt-3 border-t border-border/60 flex items-center justify-between px-1">
-                            <Badge variant="secondary" className="text-[10px] font-normal">
-                              {linkedPkg
-                                ? tPkgSummary("cardDurationLabel", {
-                                    minutes: linkedPkg.durationMinutes,
-                                  })
-                                : "-"}
-                            </Badge>
-                            <span className="text-[11px] font-medium text-primary underline-offset-4 hover:underline">
-                              {tPkgSummary("viewDetails")}
-                            </span>
-                          </div>
-                        </div>
+                          title={linkedPkg ? linkedPkg.title : tCms("unlinkedPackageWarning")}
+                          description={linkedPkg?.description}
+                          price={linkedPkg ? formatIdrPrice(linkedPkg.basePrice) : "-"}
+                          scope={
+                            linkedPkg
+                              ? tPkgSummary("cardScopeLabel", { count: linkedPkg.editQuota })
+                              : "-"
+                          }
+                          duration={
+                            linkedPkg
+                              ? tPkgSummary("cardDurationLabel", {
+                                  minutes: linkedPkg.durationMinutes,
+                                })
+                              : "-"
+                          }
+                          thumbnailUrl={card.thumbnailUrl}
+                          imageAlt={linkedPkg?.title || card.packageId}
+                          badge={card.badge}
+                          features={card.customFeatures}
+                          ctaLabel={tPkgSummary("viewDetails")}
+                          inactiveLabel={
+                            isInactivePkg ? tCms("hiddenOnStorefrontBadge") : undefined
+                          }
+                        />
                       );
                     })}
                   </div>

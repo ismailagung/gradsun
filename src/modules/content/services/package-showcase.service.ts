@@ -5,6 +5,7 @@ export interface ResolvedPackageCard {
   id: string;
   cardId: string;
   title: string;
+  description: string | null;
   slug: string;
   basePrice: number;
   price: string;
@@ -53,6 +54,7 @@ function mapPackageToResolvedCard(
     id: pkg.id,
     cardId: options.cardId,
     title: pkg.title,
+    description: pkg.description ?? null,
     slug: pkg.slug,
     basePrice: pkg.basePrice,
     price: formatIdrPrice(pkg.basePrice),

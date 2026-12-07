@@ -301,6 +301,7 @@ describe("Packages CMS & Master Data Use Cases", () => {
         id: "pkg-1",
         cardId: "c-1",
         title: "Solo Classic",
+        description: "Individual studio photography session for graduates.",
         thumbnailUrl: "/uploads/solo.webp",
         badge: "Most Popular",
         durationMinutes: 60,
@@ -420,10 +421,26 @@ describe("Packages CMS & Master Data Use Cases", () => {
         path.join(process.cwd(), "src/modules/content/components/cms-packages-editor.tsx"),
         "utf-8",
       );
+      const packagesPageSource = fs.readFileSync(
+        path.join(process.cwd(), "src/app/packages/page.tsx"),
+        "utf-8",
+      );
+      const sharedCardPath = path.join(
+        process.cwd(),
+        "src/modules/content/components/package-showcase-card.tsx",
+      );
 
+      expect(fs.existsSync(sharedCardPath)).toBe(true);
+      expect(homeSource).toContain("PackageShowcaseCard");
+      expect(flowSource).toContain("PackageShowcaseCard");
+      expect(editorSource).toContain("PackageShowcaseCard");
       expect(homeSource).toContain("resolvePackageShowcaseCards");
       expect(homeSource).toContain("PackageRepository");
-      expect(flowSource).toContain("pkg.badge");
+      expect(flowSource).not.toContain("labels.summarySlotBadge");
+      expect(flowSource).toContain("useLocale");
+      expect(flowSource).toContain("!instagram.trim()");
+      expect(flowSource).toContain("!location.trim()");
+      expect(packagesPageSource).toContain("percent: globalDpPercent");
       expect(editorSource).not.toContain("sm:gap-0");
       expect(editorSource).toContain("sm:gap-2");
     });
