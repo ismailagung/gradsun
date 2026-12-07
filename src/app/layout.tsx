@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Playfair_Display, Plus_Jakarta_Sans } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
-import { getMessages, getTranslations } from "next-intl/server";
+import { getLocale, getMessages, getTranslations } from "next-intl/server";
 import { JsonLd } from "@/common/components/json-ld";
 import { SiteFooter } from "@/common/components/shared/site-footer";
 import { SiteHeader } from "@/common/components/shared/site-header";
@@ -55,13 +55,13 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const messages = await getMessages();
+  const [locale, messages] = await Promise.all([getLocale(), getMessages()]);
   const settingsRepo = new GeneralSettingsRepository();
   const settingsUseCase = new GetGeneralSettingsUseCase(settingsRepo);
   const settings = await settingsUseCase.execute();
 
   return (
-    <html lang="en" className={`${plusJakarta.variable} ${playfair.variable}`}>
+    <html lang={locale.split("-")[0]} className={`${plusJakarta.variable} ${playfair.variable}`}>
       <body className="font-sans antialiased bg-background text-foreground min-h-screen flex flex-col">
         <NextIntlClientProvider messages={messages}>
           <TooltipProvider>

@@ -1,3 +1,4 @@
+/* cspell:ignore supergroup */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   formatBookingAlertMessage,
@@ -52,6 +53,7 @@ describe("Telegram Bot Service (TDD)", () => {
     });
 
     expect(message).toContain("GS-2026-8841");
+    expect(message).toContain("Awaiting DP Payment");
     expect(message).toContain("Adinda Prameswari");
     expect(message).toContain("081234567890");
     expect(message).toContain("adinda@example.com");
@@ -186,5 +188,41 @@ describe("Telegram Bot Service (TDD)", () => {
     expect(form.get("chat_id")).toBe("-5348624738");
     expect(String(form.get("caption"))).toContain("GS-2026-8841");
     expect(form.get("photo")).toBeTruthy();
+  });
+
+  it("automatically retries with migrate_to_chat_id when a group upgrades to a supergroup", async () => {
+    fetchMock
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            ok: false,
+            error_code: 400,
+            description: "Bad Request: group chat was upgraded to a supergroup chat",
+            parameters: { migrate_to_chat_id: -1009988776655 },
+          }),
+          { status: 400 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ ok: true, result: { message_id: 77 } }), { status: 200 }),
+      );
+
+    const result = await sendTelegramBookingAlert({
+      code: "GS-SP1-2026-1583",
+      clientName: "Jane Doe",
+      clientPhone: "081299998888",
+      packageTitle: "Single Package 1",
+      sessionDate: "2026-12-20",
+      startTime: "09:00",
+      endTime: "10:00",
+      grandTotal: 450000,
+      dpAmount: 225000,
+      dpPercent: 50,
+    });
+
+    expect(result).toEqual({ ok: true, skipped: false, messageId: 77 });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    const secondInit = fetchMock.mock.calls[1]?.[1] as RequestInit;
+    expect(JSON.parse(String(secondInit.body)).chat_id).toBe("-1009988776655");
   });
 });

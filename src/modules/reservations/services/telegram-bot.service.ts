@@ -53,6 +53,7 @@ export function formatBookingAlertMessage(payload: TelegramBookingAlertPayload):
   const adminUrl = resolveAdminBookingsUrl(payload.adminBookingsUrl);
   const lines = [
     `📸 NEW BOOKING RECEIVED — ${payload.code}`,
+    "⏳ Status: Awaiting DP Payment",
     "",
     `📅 Session Date: ${payload.sessionDate}`,
     `⏰ Session Time: ${payload.startTime} - ${payload.endTime} WIB`,
@@ -67,7 +68,7 @@ export function formatBookingAlertMessage(payload: TelegramBookingAlertPayload):
     `💰 Grand Total: IDR ${formatIdr(payload.grandTotal)}`,
     `💳 Down Payment (${payload.dpPercent}%): IDR ${formatIdr(payload.dpAmount)}`,
     "",
-    "⚠️ Action Required: Please check the latest incoming WhatsApp messages for manual DP transfer confirmation from this client, then verify and approve in Admin Dashboard:",
+    "⚠️ Action Required: Awaiting DP transfer receipt (uploaded via web to Telegram, or sent via WhatsApp for manual admin verification):",
     adminUrl,
   ].filter((line): line is string => line !== null);
 
@@ -93,21 +94,23 @@ export function formatPaymentProofCaption(
 
 async function fetchTelegramWithRetry(
   url: string,
-  buildInit: () => RequestInit,
+  buildInit: (overrideChatId?: string) => RequestInit,
 ): Promise<TelegramSendResult> {
-  const maxAttempts = 2;
+  const maxAttempts = 3;
   let lastError = "Telegram request failed";
+  let overrideChatId: string | undefined;
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     try {
       const response = await fetch(url, {
-        ...buildInit(),
+        ...buildInit(overrideChatId),
         signal: AbortSignal.timeout(10_000),
       });
       const data = (await response.json()) as {
         ok?: boolean;
         result?: { message_id?: number };
         description?: string;
+        parameters?: { migrate_to_chat_id?: number | string };
       };
 
       if (response.ok && data.ok) {
@@ -118,8 +121,15 @@ async function fetchTelegramWithRetry(
         };
       }
 
+      const migratedChatId = data.parameters?.migrate_to_chat_id;
+      if (migratedChatId !== undefined && !overrideChatId) {
+        overrideChatId = String(migratedChatId);
+        lastError = data.description || `HTTP ${response.status}`;
+        continue;
+      }
+
       lastError = data.description || `HTTP ${response.status}`;
-      // Do not retry 4xx client errors from Telegram API
+      // Do not retry other 4xx client errors from Telegram API
       if (response.status >= 400 && response.status < 500) {
         return { ok: false, skipped: false, error: lastError };
       }
@@ -142,14 +152,17 @@ export async function sendTelegramBookingAlert(
   }
 
   const text = formatBookingAlertMessage(payload);
-  return fetchTelegramWithRetry(`https://api.telegram.org/bot${token}/sendMessage`, () => ({
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      chat_id: chatId,
-      text,
+  return fetchTelegramWithRetry(
+    `https://api.telegram.org/bot${token}/sendMessage`,
+    (overrideChatId) => ({
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        chat_id: overrideChatId ?? chatId,
+        text,
+      }),
     }),
-  }));
+  );
 }
 
 export async function sendTelegramPaymentProof(
@@ -163,16 +176,19 @@ export async function sendTelegramPaymentProof(
   }
 
   const caption = formatPaymentProofCaption(payload);
-  return fetchTelegramWithRetry(`https://api.telegram.org/bot${token}/sendPhoto`, () => {
-    const formData = new FormData();
-    formData.append("chat_id", chatId);
-    formData.append("caption", caption);
-    const bufferCopy = new Uint8Array(payload.fileBytes);
-    const blob = new Blob([bufferCopy], { type: payload.mimeType });
-    formData.append("photo", blob, payload.fileName);
-    return {
-      method: "POST",
-      body: formData,
-    };
-  });
+  return fetchTelegramWithRetry(
+    `https://api.telegram.org/bot${token}/sendPhoto`,
+    (overrideChatId) => {
+      const formData = new FormData();
+      formData.append("chat_id", overrideChatId ?? chatId);
+      formData.append("caption", caption);
+      const bufferCopy = new Uint8Array(payload.fileBytes);
+      const blob = new Blob([bufferCopy], { type: payload.mimeType });
+      formData.append("photo", blob, payload.fileName);
+      return {
+        method: "POST",
+        body: formData,
+      };
+    },
+  );
 }

@@ -279,4 +279,24 @@ describe("CreateReservationUseCase (TDD)", () => {
     expect(result.status).toBe("PENDING_CONFIRMATION");
     expect(telegramNotifier).toHaveBeenCalledTimes(1);
   });
+
+  it("logs error when Telegram API rejects alert delivery with ok: false", async () => {
+    const repository = createMockRepo();
+    const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const telegramNotifier = vi.fn().mockResolvedValue({
+      ok: false,
+      skipped: false,
+      error: "Forbidden: bot is not a member of the group chat",
+    });
+    const useCase = new CreateReservationUseCase(repository, undefined, telegramNotifier);
+
+    const result = await useCase.execute(validInput);
+
+    expect(result.status).toBe("PENDING_CONFIRMATION");
+    expect(consoleSpy).toHaveBeenCalledWith(
+      "Failed to send Telegram booking alert:",
+      "Forbidden: bot is not a member of the group chat",
+    );
+    consoleSpy.mockRestore();
+  });
 });

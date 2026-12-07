@@ -1,6 +1,7 @@
 "use client";
 
-import { Check, Copy, Printer, QrCode } from "lucide-react";
+import { Check, Copy, Download, Info, Printer, QrCode } from "lucide-react";
+import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Badge } from "@/common/components/ui/badge";
@@ -21,6 +22,12 @@ import {
   TableHeader,
   TableRow,
 } from "@/common/components/ui/table";
+import {
+  buildInvoicePdfBytes,
+  buildInvoicePdfFilename,
+  loadLogoAsJpeg,
+  triggerPdfDownload,
+} from "../services/invoice-pdf.service";
 import { PaymentProofUpload } from "./payment-proof-upload";
 import { WhatsAppDispatchButton } from "./whatsapp-dispatch-button";
 
@@ -55,11 +62,22 @@ interface InvoiceCardProps {
   invoice: InvoiceData;
   dpPercent?: number;
   whatsappNumber?: string;
+  logoUrl?: string;
+  brandName?: string;
 }
 
-export function InvoiceCard({ invoice, dpPercent, whatsappNumber }: InvoiceCardProps) {
+export function InvoiceCard({
+  invoice,
+  dpPercent,
+  whatsappNumber,
+  logoUrl,
+  brandName,
+}: InvoiceCardProps) {
   const t = useTranslations("invoice");
   const [copied, setCopied] = useState(false);
+
+  const resolvedLogoUrl = logoUrl || "/gradsun-no-bg.png";
+  const resolvedBrandName = brandName || t("brand");
 
   const effectiveDpPercent = dpPercent ?? 30;
   const dpAmount = Math.round((invoice.packagePrice * effectiveDpPercent) / 100);
@@ -80,6 +98,72 @@ export function InvoiceCard({ invoice, dpPercent, whatsappNumber }: InvoiceCardP
 
   const handlePrint = () => {
     window.print();
+  };
+
+  const handleDownloadPdf = async () => {
+    const paymentStatusLabel =
+      invoice.paymentStatus === "PAID_FULL"
+        ? t("paidFull")
+        : invoice.paymentStatus === "DP_PAID"
+          ? t("dpPaid")
+          : t("unpaid");
+
+    const logoJpeg = await loadLogoAsJpeg(resolvedLogoUrl);
+
+    const pdfBytes = buildInvoicePdfBytes({
+      code: invoice.code,
+      brandName: resolvedBrandName,
+      title: t("title"),
+      issueDateText: t("issueDateLabel", { date: formattedIssueDate }),
+      paymentStatusLabel,
+      clientName: invoice.clientName,
+      clientPhone: invoice.clientPhone,
+      campusName: invoice.campusName,
+      instagramHandle: invoice.instagramHandle,
+      sessionDateText: t("sessionDateLabel", { date: formattedDate }),
+      sessionTimeText: t("sessionTimeLabel", {
+        start: invoice.startTime ?? "",
+        end: invoice.endTime ?? "",
+      }),
+      studioRoomText: t("studioRoomLabel", { room: t("generalStudio") }),
+      clientLabel: t("billTo"),
+      sessionDetailsLabel: t("sessionDetails"),
+      itemColLabel: t("item"),
+      qtyColLabel: t("qty"),
+      unitPriceColLabel: t("unitPrice"),
+      subtotalColLabel: t("subtotal"),
+      items: [
+        {
+          name: t("packageItem"),
+          quantity: 1,
+          unitPriceFormatted: formatCurrency(invoice.packagePrice),
+          subtotalFormatted: formatCurrency(invoice.packagePrice),
+        },
+        ...invoice.addons.map((addon) => ({
+          name: addon.addonName,
+          quantity: addon.quantity,
+          unitPriceFormatted: formatCurrency(addon.unitPrice),
+          subtotalFormatted: formatCurrency(addon.subtotal),
+        })),
+      ],
+      grandTotalLabel: t("grandTotal"),
+      grandTotalFormatted: formatCurrency(invoice.grandTotal),
+      downPaymentLabel:
+        invoice.paymentStatus !== "PAID_FULL"
+          ? t("downPaymentTag", { percent: effectiveDpPercent })
+          : undefined,
+      downPaymentFormatted:
+        invoice.paymentStatus !== "PAID_FULL" ? formatCurrency(dpAmount) : undefined,
+      remainingBalanceLabel:
+        invoice.paymentStatus !== "PAID_FULL" ? t("remainingBalanceTag") : undefined,
+      remainingBalanceFormatted:
+        invoice.paymentStatus !== "PAID_FULL" ? formatCurrency(remainingBalance) : undefined,
+      paymentInstructionsTitle: t("paymentInstructions"),
+      bankLines: [t("bankName"), t("accountNumber"), t("accountHolder")],
+      logoJpeg,
+    });
+
+    triggerPdfDownload(pdfBytes, buildInvoicePdfFilename(invoice.code));
   };
 
   const formatCurrency = (amount: number) => {
@@ -108,19 +192,29 @@ export function InvoiceCard({ invoice, dpPercent, whatsappNumber }: InvoiceCardP
       {/* Invoice Header */}
       <CardHeader className="border-b border-border/60 pb-6 print:pb-4">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-          <div>
-            <div className="flex items-center gap-2 mb-1">
-              <span className="text-xs font-semibold tracking-widest uppercase text-muted-foreground">
-                {t("brand")}
-              </span>
-              <Badge variant="outline" className="text-[10px] h-5 font-mono">
-                {invoice.code}
-              </Badge>
+          <div className="flex items-center gap-4">
+            <Image
+              src={resolvedLogoUrl}
+              alt={resolvedBrandName}
+              width={64}
+              height={64}
+              className="size-14 sm:size-16 object-contain shrink-0"
+              unoptimized
+            />
+            <div className="space-y-0.5">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="text-xs sm:text-sm font-semibold tracking-widest uppercase text-foreground/85">
+                  {resolvedBrandName}
+                </span>
+                <Badge variant="outline" className="text-[10px] h-5 font-mono">
+                  {invoice.code}
+                </Badge>
+              </div>
+              <CardTitle className="text-xl sm:text-2xl font-serif tracking-tight leading-tight">
+                {t("title")}
+              </CardTitle>
+              <CardDescription className="text-xs">{t("subtitle")}</CardDescription>
             </div>
-            <CardTitle className="text-xl sm:text-2xl font-serif tracking-tight">
-              {t("title")}
-            </CardTitle>
-            <CardDescription className="text-xs">{t("subtitle")}</CardDescription>
           </div>
           <div className="flex flex-col items-start sm:items-end gap-1.5">
             <Badge
@@ -325,6 +419,16 @@ export function InvoiceCard({ invoice, dpPercent, whatsappNumber }: InvoiceCardP
             </div>
           </div>
         </div>
+        {/* Notice above Payment Proof Upload */}
+        {invoice.paymentStatus !== "DP_PAID" &&
+          invoice.paymentStatus !== "PAID_FULL" &&
+          invoice.status !== "CANCELLED" && (
+            <div className="flex items-start gap-2 rounded-lg border border-border/70 bg-muted/25 px-3.5 py-2.5 text-xs text-muted-foreground print:hidden">
+              <Info className="size-4 text-foreground/70 shrink-0 mt-0.5" />
+              <p className="leading-relaxed">{t("proofAlreadyUploadedNote")}</p>
+            </div>
+          )}
+
         {/* Zero-Storage Payment Proof Upload Relay */}
         <PaymentProofUpload
           bookingCode={invoice.code}
@@ -335,16 +439,28 @@ export function InvoiceCard({ invoice, dpPercent, whatsappNumber }: InvoiceCardP
 
       {/* Action Footer */}
       <CardFooter className="flex flex-col sm:flex-row justify-between items-center gap-3 border-t border-border/60 pt-4 print:hidden">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={handlePrint}
-          className="w-full sm:w-auto h-8 gap-2 text-xs"
-        >
-          <Printer className="size-3.5" />
-          <span>{t("printInvoice")}</span>
-        </Button>
+        <div className="flex flex-col sm:flex-row items-center gap-2 w-full sm:w-auto">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={handlePrint}
+            className="w-full sm:w-auto h-8 gap-2 text-xs"
+          >
+            <Printer className="size-3.5" />
+            <span>{t("printInvoice")}</span>
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={handleDownloadPdf}
+            className="w-full sm:w-auto h-8 gap-2 text-xs"
+          >
+            <Download className="size-3.5" />
+            <span>{t("downloadInvoice")}</span>
+          </Button>
+        </div>
         <WhatsAppDispatchButton
           bookingCode={invoice.code}
           clientName={invoice.clientName}
