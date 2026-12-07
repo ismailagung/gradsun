@@ -937,7 +937,17 @@
     "deleteSuccess": "{count} booking record(s) deleted permanently",
     "btnConfirmDelete": "Delete Permanently",
     "btnCancelDelete": "Cancel",
-    "moreCountBadge": "+{count} more"
+    "moreCountBadge": "+{count} more",
+    "btnDownloadBalanceInvoice": "Download Balance Invoice",
+    "btnDownloadSettlementReceipt": "Download Settlement Receipt",
+    "pdfBalanceInvoiceTitle": "Remaining Balance Invoice",
+    "pdfSettlementReceiptTitle": "Full Settlement Receipt",
+    "pdfDpPaidRow": "Down Payment Received ({percent}%)",
+    "pdfRemainingDueRow": "Remaining Balance Due",
+    "pdfHistoryDpRow": "1. Down Payment ({percent}%) - Paid",
+    "pdfHistorySettlementRow": "2. Final Balance Settlement - Paid",
+    "pdfHistoryTotalPaidRow": "Total Settled / Remaining Balance",
+    "pdfSettlementFooterNote": "All payments from Down Payment through final settlement have been received in full. Thank you for trusting Gradsun Studio."
   },
   "adminPackages": {
     "title": "Master Packages",

@@ -2,14 +2,59 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  buildBalanceInvoiceFilename,
   buildInvoicePdfBytes,
   buildInvoicePdfFilename,
+  buildSettlementReceiptFilename,
 } from "@/modules/reservations/services/invoice-pdf.service";
 
 describe("Invoice PDF Download Generator (TDD)", () => {
-  it("sanitizes booking code into a clean PDF filename", () => {
+  it("sanitizes booking code into clean filenames for invoice, balance invoice, and settlement receipt", () => {
     expect(buildInvoicePdfFilename("GS-SP1-2026-1583")).toBe("Invoice-GS-SP1-2026-1583.pdf");
     expect(buildInvoicePdfFilename("GS / 2026 * 01")).toBe("Invoice-GS-2026-01.pdf");
+    expect(buildBalanceInvoiceFilename("GS-SP1-2026-1583")).toBe(
+      "Invoice-Balance-GS-SP1-2026-1583.pdf",
+    );
+    expect(buildSettlementReceiptFilename("GS-SP1-2026-1583")).toBe(
+      "Settlement-Receipt-GS-SP1-2026-1583.pdf",
+    );
+  });
+
+  it("renders summaryRows for balance invoice and full settlement receipt history", () => {
+    const bytes = buildInvoicePdfBytes({
+      code: "GS-SP1-2026-1583",
+      brandName: "Gradsun Studio",
+      title: "Settlement Receipt",
+      issueDateText: "08 Dec 2026",
+      paymentStatusLabel: "PAID IN FULL",
+      clientName: "Nadia Parker",
+      clientPhone: "081234567890",
+      sessionDateText: "20 Dec 2026",
+      sessionTimeText: "09:00 WIB",
+      studioRoomText: "Main Atelier Studio",
+      items: [
+        {
+          name: "Single Package 1",
+          quantity: 1,
+          unitPriceFormatted: "Rp 450.000",
+          subtotalFormatted: "Rp 450.000",
+        },
+      ],
+      grandTotalLabel: "Grand Total",
+      grandTotalFormatted: "Rp 450.000",
+      summaryRows: [
+        { label: "1. Down Payment (50%) - Paid", value: "Rp 225.000", emphasis: "muted" },
+        { label: "2. Final Settlement - Paid", value: "Rp 225.000", emphasis: "muted" },
+        { label: "Total Paid / Remaining Balance", value: "Rp 450.000 / Rp 0", emphasis: "strong" },
+      ],
+      footerNote: "Paid in full. Thank you!",
+    });
+
+    const pdfText = new TextDecoder("latin1").decode(bytes);
+    expect(pdfText).toContain("Settlement Receipt");
+    expect(pdfText).toContain("1. Down Payment");
+    expect(pdfText).toContain("2. Final Settlement");
+    expect(pdfText).toContain("Paid in full. Thank you!");
   });
 
   it("embeds JPEG logo XObject when provided", () => {
@@ -109,5 +154,17 @@ describe("Invoice PDF Download Generator (TDD)", () => {
     expect(content).toContain("downloadInvoice");
     expect(content).toContain("resolvedLogoUrl");
     expect(content).toContain("proofAlreadyUploadedNote");
+  });
+
+  it("wires admin balance invoice and settlement receipt downloads inside AdminBookingsManager", () => {
+    const adminBookingsPath = path.join(
+      process.cwd(),
+      "src/modules/reservations/components/admin-bookings-manager.tsx",
+    );
+    const content = fs.readFileSync(adminBookingsPath, "utf-8");
+
+    expect(content).toContain("btnDownloadBalanceInvoice");
+    expect(content).toContain("btnDownloadSettlementReceipt");
+    expect(content).toContain("handleDownloadAdminDocument");
   });
 });

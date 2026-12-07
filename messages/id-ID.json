@@ -937,7 +937,17 @@
     "deleteSuccess": "{count} riwayat pesanan berhasil dihapus permanen",
     "btnConfirmDelete": "Hapus Permanen",
     "btnCancelDelete": "Batal",
-    "moreCountBadge": "+{count} lainnya"
+    "moreCountBadge": "+{count} lainnya",
+    "btnDownloadBalanceInvoice": "Unduh Invoice Sisa Tagihan",
+    "btnDownloadSettlementReceipt": "Unduh Struk Pelunasan",
+    "pdfBalanceInvoiceTitle": "Faktur Sisa Tagihan",
+    "pdfSettlementReceiptTitle": "Struk Pelunasan Pembayaran",
+    "pdfDpPaidRow": "Uang Muka / DP Terbayar ({percent}%)",
+    "pdfRemainingDueRow": "Sisa Tagihan yang Harus Dilunasi",
+    "pdfHistoryDpRow": "1. Pembayaran Uang Muka / DP ({percent}%) - Lunas",
+    "pdfHistorySettlementRow": "2. Pembayaran Pelunasan Sisa Tagihan - Lunas",
+    "pdfHistoryTotalPaidRow": "Total Sudah Dibayar (Status Akhir)",
+    "pdfSettlementFooterNote": "Seluruh pembayaran dari DP hingga pelunasan telah diterima penuh oleh studio. Terima kasih telah mempercayakan momen wisuda Anda kepada Gradsun Studio."
   },
   "adminPackages": {
     "title": "Master Paket",

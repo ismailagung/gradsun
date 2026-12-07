@@ -9,6 +9,7 @@ import {
   CheckCircle2,
   Clock,
   CreditCard,
+  Download,
   ExternalLink,
   Eye,
   FileText,
@@ -17,6 +18,7 @@ import {
   MessageCircle,
   MoreHorizontal,
   Phone,
+  Receipt,
   Search,
   ShieldCheck,
   Sparkles,
@@ -72,6 +74,13 @@ import {
   requiresDeleteConfirmationKeyword,
 } from "@/modules/reservations/services/booking-deletion.service";
 import { formatBookingWhatsAppUrl } from "@/modules/reservations/services/booking-notification.service";
+import {
+  buildBalanceInvoiceFilename,
+  buildInvoicePdfBytes,
+  buildSettlementReceiptFilename,
+  loadLogoAsJpeg,
+  triggerPdfDownload,
+} from "@/modules/reservations/services/invoice-pdf.service";
 
 export interface BookingRecord {
   id: string;
@@ -85,6 +94,20 @@ export interface BookingRecord {
   total: string;
   dpAmount: string;
   remainingBalance: string;
+  packagePriceRaw?: number;
+  grandTotalRaw?: number;
+  dpAmountRaw?: number;
+  dpPercent?: number;
+  remainingRaw?: number;
+  sessionDateLabel?: string;
+  startTimeRaw?: string;
+  endTimeRaw?: string;
+  addonsList?: {
+    name: string;
+    quantity: number;
+    unitPrice: number;
+    subtotal: number;
+  }[];
   notes: string;
   gdriveUrl?: string | null;
   createdAt: string;
@@ -103,10 +126,19 @@ export interface BookingRecord {
 
 export interface AdminBookingsManagerProps {
   initialBookings?: BookingRecord[];
+  brandName?: string;
+  logoUrl?: string;
+  bankInstructions?: string;
 }
 
-export function AdminBookingsManager({ initialBookings }: AdminBookingsManagerProps) {
+export function AdminBookingsManager({
+  initialBookings,
+  brandName,
+  logoUrl,
+  bankInstructions,
+}: AdminBookingsManagerProps) {
   const tBookings = useTranslations("adminBookings");
+  const tInvoice = useTranslations("invoice");
   const [activeFilter, setActiveFilter] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [bookings, setBookings] = useState<BookingRecord[]>(initialBookings ?? []);
@@ -262,6 +294,7 @@ export function AdminBookingsManager({ initialBookings }: AdminBookingsManagerPr
                 sessionStatusKey: "filterConfirmed",
                 sessionVariant: "default",
                 remainingBalance: "IDR 0",
+                remainingRaw: 0,
               }
             : b,
         ),
@@ -276,11 +309,145 @@ export function AdminBookingsManager({ initialBookings }: AdminBookingsManagerPr
                 sessionStatusKey: "filterConfirmed",
                 sessionVariant: "default",
                 remainingBalance: "IDR 0",
+                remainingRaw: 0,
               }
             : null,
         );
       }
     });
+  };
+
+  const handleDownloadAdminDocument = async (
+    item: BookingRecord,
+    mode: "balance" | "settlement",
+  ) => {
+    const formatIdr = (amount: number) =>
+      new Intl.NumberFormat("id-ID", {
+        style: "currency",
+        currency: "IDR",
+        maximumFractionDigits: 0,
+      }).format(amount);
+
+    const resolvedBrandName = brandName || tInvoice("brand");
+    const resolvedLogoUrl = logoUrl || "/gradsun-no-bg.png";
+    const logoJpeg = await loadLogoAsJpeg(resolvedLogoUrl);
+
+    const dpPercent = item.dpPercent ?? 50;
+    const packagePriceText =
+      item.packagePriceRaw !== undefined ? formatIdr(item.packagePriceRaw) : item.total;
+
+    const items = [
+      {
+        name: item.pkg,
+        quantity: 1,
+        unitPriceFormatted: packagePriceText,
+        subtotalFormatted: packagePriceText,
+      },
+      ...(item.addonsList ?? []).map((addon) => ({
+        name: addon.name,
+        quantity: addon.quantity,
+        unitPriceFormatted: formatIdr(addon.unitPrice),
+        subtotalFormatted: formatIdr(addon.subtotal),
+      })),
+    ];
+
+    const parsedBankLines = (bankInstructions ?? "")
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter(Boolean);
+    const defaultBankLines = [
+      tInvoice("bankName"),
+      tInvoice("accountNumber"),
+      tInvoice("accountHolder"),
+    ];
+
+    const isSettlement = mode === "settlement";
+    const settlementNumeric =
+      item.grandTotalRaw !== undefined && item.dpAmountRaw !== undefined
+        ? Math.max(0, item.grandTotalRaw - item.dpAmountRaw)
+        : 0;
+    const settlementFormatted =
+      item.grandTotalRaw !== undefined && item.dpAmountRaw !== undefined
+        ? formatIdr(settlementNumeric)
+        : item.remainingBalance;
+
+    const summaryRows = isSettlement
+      ? [
+          {
+            label: tBookings("pdfHistoryDpRow", { percent: dpPercent }),
+            value: item.dpAmount,
+            emphasis: "muted" as const,
+          },
+          {
+            label: tBookings("pdfHistorySettlementRow"),
+            value: settlementFormatted,
+            emphasis: "muted" as const,
+          },
+          {
+            label: tBookings("pdfHistoryTotalPaidRow"),
+            value: `${item.total} (${tBookings("paidFull")})`,
+            emphasis: "strong" as const,
+          },
+        ]
+      : [
+          {
+            label: tBookings("pdfDpPaidRow", { percent: dpPercent }),
+            value: item.dpAmount,
+            emphasis: "muted" as const,
+          },
+          {
+            label: tBookings("pdfRemainingDueRow"),
+            value: item.remainingBalance,
+            emphasis: "strong" as const,
+          },
+        ];
+
+    const pdfBytes = buildInvoicePdfBytes({
+      code: item.id,
+      brandName: resolvedBrandName,
+      title: isSettlement
+        ? tBookings("pdfSettlementReceiptTitle")
+        : tBookings("pdfBalanceInvoiceTitle"),
+      issueDateText: tInvoice("issueDateLabel", { date: item.createdAt }),
+      paymentStatusLabel: isSettlement ? tBookings("paidFull") : tBookings("dpPaid"),
+      clientName: item.client,
+      clientPhone: item.phone,
+      campusName: item.location !== "-" ? item.location : undefined,
+      instagramHandle: item.notes ? item.notes.replace(/^IG:\s*/, "") : undefined,
+      sessionDateText: tInvoice("sessionDateLabel", {
+        date: item.sessionDateLabel || item.date,
+      }),
+      sessionTimeText: item.startTimeRaw
+        ? tInvoice("sessionTimeLabel", {
+            start: item.startTimeRaw,
+            end: item.endTimeRaw ?? "",
+          })
+        : item.date,
+      studioRoomText: tInvoice("studioRoomLabel", { room: item.studioRoom }),
+      clientLabel: tInvoice("billTo"),
+      sessionDetailsLabel: tInvoice("sessionDetails"),
+      itemColLabel: tInvoice("item"),
+      qtyColLabel: tInvoice("qty"),
+      unitPriceColLabel: tInvoice("unitPrice"),
+      subtotalColLabel: tInvoice("subtotal"),
+      items,
+      grandTotalLabel: tInvoice("grandTotal"),
+      grandTotalFormatted: item.total,
+      summaryRows,
+      paymentInstructionsTitle: isSettlement ? undefined : tInvoice("paymentInstructions"),
+      bankLines: isSettlement
+        ? undefined
+        : parsedBankLines.length > 0
+          ? parsedBankLines
+          : defaultBankLines,
+      footerNote: isSettlement ? tBookings("pdfSettlementFooterNote") : undefined,
+      logoJpeg,
+    });
+
+    triggerPdfDownload(
+      pdfBytes,
+      isSettlement ? buildSettlementReceiptFilename(item.id) : buildBalanceInvoiceFilename(item.id),
+    );
   };
 
   const handleStartEditing = (code: string) => {
@@ -843,6 +1010,26 @@ export function AdminBookingsManager({ initialBookings }: AdminBookingsManagerPr
                               </Link>
                             </DropdownMenuItem>
                             <DropdownMenuSeparator />
+                            {item.paymentStatusKey === "dpPaid" &&
+                              item.sessionStatusKey !== "filterCancelled" && (
+                                <DropdownMenuItem
+                                  onClick={() => handleDownloadAdminDocument(item, "balance")}
+                                  className="cursor-pointer gap-2"
+                                >
+                                  <Download className="size-3.5 text-muted-foreground" />
+                                  <span>{tBookings("btnDownloadBalanceInvoice")}</span>
+                                </DropdownMenuItem>
+                              )}
+                            {item.paymentStatusKey === "paidFull" &&
+                              item.sessionStatusKey !== "filterCancelled" && (
+                                <DropdownMenuItem
+                                  onClick={() => handleDownloadAdminDocument(item, "settlement")}
+                                  className="cursor-pointer gap-2"
+                                >
+                                  <Receipt className="size-3.5 text-muted-foreground" />
+                                  <span>{tBookings("btnDownloadSettlementReceipt")}</span>
+                                </DropdownMenuItem>
+                              )}
                             {item.paymentStatusKey !== "paidFull" &&
                               item.sessionStatusKey !== "filterCancelled" && (
                                 <DropdownMenuItem
@@ -1268,12 +1455,40 @@ export function AdminBookingsManager({ initialBookings }: AdminBookingsManagerPr
 
           <DialogFooter className="flex-col sm:flex-row gap-2 sm:justify-between pt-2 border-t">
             {selectedBooking && (
-              <Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs" asChild>
-                <Link href={`/invoice/${selectedBooking.id}`} target="_blank">
-                  <ExternalLink className="size-3.5" />
-                  <span>{tBookings("btnOpenInvoice")}</span>
-                </Link>
-              </Button>
+              <div className="flex items-center gap-2 flex-wrap">
+                <Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs" asChild>
+                  <Link href={`/invoice/${selectedBooking.id}`} target="_blank">
+                    <ExternalLink className="size-3.5" />
+                    <span>{tBookings("btnOpenInvoice")}</span>
+                  </Link>
+                </Button>
+                {selectedBooking.paymentStatusKey === "dpPaid" &&
+                  selectedBooking.sessionStatusKey !== "filterCancelled" && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="h-8 gap-1.5 text-xs"
+                      onClick={() => handleDownloadAdminDocument(selectedBooking, "balance")}
+                    >
+                      <Download className="size-3.5" />
+                      <span>{tBookings("btnDownloadBalanceInvoice")}</span>
+                    </Button>
+                  )}
+                {selectedBooking.paymentStatusKey === "paidFull" &&
+                  selectedBooking.sessionStatusKey !== "filterCancelled" && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="h-8 gap-1.5 text-xs"
+                      onClick={() => handleDownloadAdminDocument(selectedBooking, "settlement")}
+                    >
+                      <Receipt className="size-3.5" />
+                      <span>{tBookings("btnDownloadSettlementReceipt")}</span>
+                    </Button>
+                  )}
+              </div>
             )}
 
             <div className="flex items-center gap-2 justify-end flex-wrap">

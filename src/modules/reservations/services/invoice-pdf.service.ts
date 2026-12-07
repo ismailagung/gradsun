@@ -12,6 +12,12 @@ export interface InvoicePdfLogoJpeg {
   height: number;
 }
 
+export interface InvoicePdfSummaryRow {
+  label: string;
+  value: string;
+  emphasis?: "strong" | "muted";
+}
+
 export interface InvoicePdfPayload {
   code: string;
   brandName: string;
@@ -38,21 +44,103 @@ export interface InvoicePdfPayload {
   downPaymentFormatted?: string;
   remainingBalanceLabel?: string;
   remainingBalanceFormatted?: string;
-  paymentInstructionsTitle: string;
-  bankLines: string[];
+  summaryRows?: InvoicePdfSummaryRow[];
+  paymentInstructionsTitle?: string;
+  bankLines?: string[];
+  footerNote?: string;
   logoJpeg?: InvoicePdfLogoJpeg | null;
+}
+
+function sanitizeCodeForFilename(code: string): string {
+  const sanitized = code
+    .trim()
+    .replace(/[^A-Za-z0-9-_]+/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "");
+  return sanitized || "Booking";
 }
 
 /**
  * Generates a clean, filesystem-safe PDF filename for an invoice code.
  */
 export function buildInvoicePdfFilename(code: string): string {
-  const sanitized = code
-    .trim()
-    .replace(/[^A-Za-z0-9-_]+/g, "-")
-    .replace(/-+/g, "-")
-    .replace(/^-|-$/g, "");
-  return `Invoice-${sanitized || "Booking"}.pdf`;
+  return `Invoice-${sanitizeCodeForFilename(code)}.pdf`;
+}
+
+/**
+ * Generates a PDF filename for an admin remaining-balance invoice.
+ */
+export function buildBalanceInvoiceFilename(code: string): string {
+  return `Invoice-Balance-${sanitizeCodeForFilename(code)}.pdf`;
+}
+
+/**
+ * Generates a PDF filename for an admin full-settlement receipt.
+ */
+export function buildSettlementReceiptFilename(code: string): string {
+  return `Settlement-Receipt-${sanitizeCodeForFilename(code)}.pdf`;
+}
+
+/**
+ * Loads an image URL in the browser and flattens it onto a white JPEG canvas for PDF embedding.
+ */
+export async function loadLogoAsJpeg(src: string): Promise<InvoicePdfLogoJpeg | null> {
+  if (typeof window === "undefined") return null;
+  try {
+    const img = new window.Image();
+    img.crossOrigin = "anonymous";
+
+    await new Promise<void>((resolve, reject) => {
+      img.onload = () => resolve();
+      img.onerror = () => reject(new Error("Logo load failed"));
+      img.src = src;
+    });
+
+    const size = 160;
+    const canvas = document.createElement("canvas");
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, size, size);
+
+    const scale = Math.min(size / (img.naturalWidth || size), size / (img.naturalHeight || size));
+    const drawW = (img.naturalWidth || size) * scale;
+    const drawH = (img.naturalHeight || size) * scale;
+    ctx.drawImage(img, (size - drawW) / 2, (size - drawH) / 2, drawW, drawH);
+
+    const dataUrl = canvas.toDataURL("image/jpeg", 0.92);
+    const base64 = dataUrl.split(",")[1];
+    if (!base64) return null;
+
+    const binaryStr = window.atob(base64);
+    const bytes = new Uint8Array(binaryStr.length);
+    for (let i = 0; i < binaryStr.length; i += 1) {
+      bytes[i] = binaryStr.charCodeAt(i);
+    }
+
+    return { bytes, width: size, height: size };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Triggers a browser file download from generated PDF bytes.
+ */
+export function triggerPdfDownload(bytes: Uint8Array<ArrayBuffer>, filename: string): void {
+  if (typeof window === "undefined") return;
+  const blob = new Blob([bytes], { type: "application/pdf" });
+  const objectUrl = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = objectUrl;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(objectUrl);
 }
 
 function normalizePdfText(input: string): string {
@@ -274,39 +362,72 @@ export function buildInvoicePdfBytes(payload: InvoicePdfPayload): Uint8Array<Arr
   rightText(rightEdge - 8, cursorY + 2, payload.grandTotalFormatted, { size: 11, bold: true });
   cursorY -= 20;
 
-  if (payload.downPaymentLabel && payload.downPaymentFormatted) {
-    text(margin + 8, cursorY, payload.downPaymentLabel, { size: 9.5, bold: true, gray: 0.15 });
-    rightText(rightEdge - 8, cursorY, payload.downPaymentFormatted, {
-      size: 10,
-      bold: true,
-      gray: 0.1,
-    });
-    cursorY -= 15;
+  if (payload.summaryRows && payload.summaryRows.length > 0) {
+    for (const row of payload.summaryRows) {
+      const isStrong = row.emphasis === "strong";
+      if (isStrong) {
+        fillBox(margin, cursorY - 5, contentWidth, 20, 0.95);
+      }
+      text(margin + 8, cursorY, row.label, {
+        size: isStrong ? 9.5 : 9,
+        bold: isStrong,
+        gray: isStrong ? 0.1 : 0.3,
+      });
+      rightText(rightEdge - 8, cursorY, row.value, {
+        size: isStrong ? 10 : 9,
+        bold: isStrong,
+        gray: isStrong ? 0.08 : 0.25,
+      });
+      cursorY -= isStrong ? 20 : 15;
+    }
+  } else {
+    if (payload.downPaymentLabel && payload.downPaymentFormatted) {
+      text(margin + 8, cursorY, payload.downPaymentLabel, { size: 9.5, bold: true, gray: 0.15 });
+      rightText(rightEdge - 8, cursorY, payload.downPaymentFormatted, {
+        size: 10,
+        bold: true,
+        gray: 0.1,
+      });
+      cursorY -= 15;
+    }
+
+    if (payload.remainingBalanceLabel && payload.remainingBalanceFormatted) {
+      text(margin + 8, cursorY, payload.remainingBalanceLabel, { size: 9, gray: 0.4 });
+      rightText(rightEdge - 8, cursorY, payload.remainingBalanceFormatted, {
+        size: 9,
+        gray: 0.4,
+      });
+      cursorY -= 18;
+    }
   }
 
-  if (payload.remainingBalanceLabel && payload.remainingBalanceFormatted) {
-    text(margin + 8, cursorY, payload.remainingBalanceLabel, { size: 9, gray: 0.4 });
-    rightText(rightEdge - 8, cursorY, payload.remainingBalanceFormatted, {
-      size: 9,
+  // Payment Instructions Box (when provided)
+  const bankLines = payload.bankLines ?? [];
+  if (payload.paymentInstructionsTitle && bankLines.length > 0) {
+    cursorY -= 6;
+    line(margin, cursorY, rightEdge, cursorY, 0.85, 0.75);
+    cursorY -= 16;
+    text(margin, cursorY, payload.paymentInstructionsTitle.toUpperCase(), {
+      size: 8.5,
+      bold: true,
       gray: 0.4,
     });
-    cursorY -= 18;
+    cursorY -= 14;
+    for (const bankLine of bankLines) {
+      for (const wrapped of wrapText(bankLine, 84)) {
+        text(margin, cursorY, wrapped, { size: 9.5, gray: 0.2 });
+        cursorY -= 12.5;
+      }
+    }
   }
 
-  // Payment Instructions Box
-  cursorY -= 6;
-  line(margin, cursorY, rightEdge, cursorY, 0.85, 0.75);
-  cursorY -= 16;
-  text(margin, cursorY, payload.paymentInstructionsTitle.toUpperCase(), {
-    size: 8.5,
-    bold: true,
-    gray: 0.4,
-  });
-  cursorY -= 14;
-  for (const bankLine of payload.bankLines) {
-    for (const wrapped of wrapText(bankLine, 84)) {
-      text(margin, cursorY, wrapped, { size: 9.5, gray: 0.2 });
-      cursorY -= 12.5;
+  if (payload.footerNote) {
+    cursorY -= 8;
+    line(margin, cursorY, rightEdge, cursorY, 0.88, 0.5);
+    cursorY -= 16;
+    for (const wrapped of wrapText(payload.footerNote, 88)) {
+      text(margin, cursorY, wrapped, { size: 9, gray: 0.3 });
+      cursorY -= 12;
     }
   }
 

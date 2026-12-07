@@ -25,7 +25,8 @@ import {
 import {
   buildInvoicePdfBytes,
   buildInvoicePdfFilename,
-  type InvoicePdfLogoJpeg,
+  loadLogoAsJpeg,
+  triggerPdfDownload,
 } from "../services/invoice-pdf.service";
 import { PaymentProofUpload } from "./payment-proof-upload";
 import { WhatsAppDispatchButton } from "./whatsapp-dispatch-button";
@@ -63,48 +64,6 @@ interface InvoiceCardProps {
   whatsappNumber?: string;
   logoUrl?: string;
   brandName?: string;
-}
-
-async function loadLogoAsJpeg(src: string): Promise<InvoicePdfLogoJpeg | null> {
-  try {
-    const img = new window.Image();
-    img.crossOrigin = "anonymous";
-
-    await new Promise<void>((resolve, reject) => {
-      img.onload = () => resolve();
-      img.onerror = () => reject(new Error("Logo load failed"));
-      img.src = src;
-    });
-
-    const size = 160;
-    const canvas = document.createElement("canvas");
-    canvas.width = size;
-    canvas.height = size;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return null;
-
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(0, 0, size, size);
-
-    const scale = Math.min(size / (img.naturalWidth || size), size / (img.naturalHeight || size));
-    const drawW = (img.naturalWidth || size) * scale;
-    const drawH = (img.naturalHeight || size) * scale;
-    ctx.drawImage(img, (size - drawW) / 2, (size - drawH) / 2, drawW, drawH);
-
-    const dataUrl = canvas.toDataURL("image/jpeg", 0.92);
-    const base64 = dataUrl.split(",")[1];
-    if (!base64) return null;
-
-    const binaryStr = window.atob(base64);
-    const bytes = new Uint8Array(binaryStr.length);
-    for (let i = 0; i < binaryStr.length; i += 1) {
-      bytes[i] = binaryStr.charCodeAt(i);
-    }
-
-    return { bytes, width: size, height: size };
-  } catch {
-    return null;
-  }
 }
 
 export function InvoiceCard({
@@ -204,15 +163,7 @@ export function InvoiceCard({
       logoJpeg,
     });
 
-    const blob = new Blob([pdfBytes], { type: "application/pdf" });
-    const objectUrl = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = objectUrl;
-    link.download = buildInvoicePdfFilename(invoice.code);
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    URL.revokeObjectURL(objectUrl);
+    triggerPdfDownload(pdfBytes, buildInvoicePdfFilename(invoice.code));
   };
 
   const formatCurrency = (amount: number) => {

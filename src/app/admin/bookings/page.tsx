@@ -103,6 +103,20 @@ export default async function AdminBookingsPage() {
       total: formatPrice(r.grandTotal),
       dpAmount: formatPrice(dpAmount),
       remainingBalance: formatPrice(remaining),
+      packagePriceRaw: r.packagePrice,
+      grandTotalRaw: r.grandTotal,
+      dpAmountRaw: dpAmount,
+      dpPercent: globalDpPercent,
+      remainingRaw: remaining,
+      sessionDateLabel: sessionDateFormatted,
+      startTimeRaw: r.startTime || "08:00",
+      endTimeRaw: r.endTime || "",
+      addonsList: r.addons.map((a) => ({
+        name: a.addonName,
+        quantity: a.quantity,
+        unitPrice: a.unitPrice,
+        subtotal: a.subtotal,
+      })),
       notes: r.instagramHandle ? `IG: ${r.instagramHandle}` : "",
       gdriveUrl: r.gdriveUrl ?? null,
       createdAt: new Date(r.createdAt).toLocaleDateString("id-ID", {
@@ -117,5 +131,12 @@ export default async function AdminBookingsPage() {
     };
   });
 
-  return <AdminBookingsManager initialBookings={mappedBookings} />;
+  return (
+    <AdminBookingsManager
+      initialBookings={mappedBookings}
+      brandName={generalSettings?.branding.brandName}
+      logoUrl={generalSettings?.branding.logoUrl}
+      bankInstructions={generalSettings?.orders.bankTransferInstructions}
+    />
+  );
 }
