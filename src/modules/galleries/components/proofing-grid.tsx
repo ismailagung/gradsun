@@ -4,6 +4,7 @@ import { Check, Heart, Send, ShieldCheck, Sparkles } from "lucide-react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
+import { toast } from "sonner";
 import { Badge } from "@/common/components/ui/badge";
 import { Button } from "@/common/components/ui/button";
 import {
@@ -79,9 +80,12 @@ export function ProofingGrid({
 
         if (result?.data?.success) {
           setStatus("APPROVED");
+          toast.success(tGallery("selectionSubmitted"));
+        } else {
+          toast.error(result?.serverError || tGallery("selectionError"));
         }
       } catch {
-        // Handled gracefully
+        toast.error(tGallery("selectionError"));
       }
     });
   };

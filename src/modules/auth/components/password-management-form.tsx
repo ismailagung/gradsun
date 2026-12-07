@@ -1,17 +1,9 @@
 "use client";
 
-import {
-  CheckCircle2,
-  KeyRound,
-  Lightbulb,
-  LightbulbOff,
-  Lock,
-  ShieldAlert,
-  ShieldCheck,
-  UserCheck,
-} from "lucide-react";
+import { KeyRound, Lightbulb, LightbulbOff, Lock, ShieldCheck, UserCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
+import { toast } from "sonner";
 import { Badge } from "@/common/components/ui/badge";
 import { Button } from "@/common/components/ui/button";
 import {
@@ -122,73 +114,74 @@ export function PasswordManagementForm({
   const [newAdminPassword, setNewAdminPassword] = useState("");
   const [confirmAdminPassword, setConfirmAdminPassword] = useState("");
 
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
-
   const handleOwnPasswordSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setErrorMessage(null);
-    setSuccessMessage(null);
 
     if (newOwnPassword.length < 8) {
-      setErrorMessage(t("passwordTooShortError"));
+      toast.error(t("passwordTooShortError"));
       return;
     }
 
     if (newOwnPassword !== confirmOwnPassword) {
-      setErrorMessage(t("passwordMismatchError"));
+      toast.error(t("passwordMismatchError"));
       return;
     }
 
     startTransition(async () => {
-      const res = await changeOwnPasswordAction({
-        currentPassword,
-        newPassword: newOwnPassword,
-        confirmPassword: confirmOwnPassword,
-      });
+      try {
+        const res = await changeOwnPasswordAction({
+          currentPassword,
+          newPassword: newOwnPassword,
+          confirmPassword: confirmOwnPassword,
+        });
 
-      if (res?.serverError || res?.validationErrors || !res?.data) {
-        setErrorMessage(res?.serverError || t("genericError"));
-        return;
+        if (res?.serverError || res?.validationErrors || !res?.data) {
+          toast.error(res?.serverError || t("genericError"));
+          return;
+        }
+
+        setCurrentPassword("");
+        setNewOwnPassword("");
+        setConfirmOwnPassword("");
+        toast.success(t("changeSuccess"));
+      } catch {
+        toast.error(t("genericError"));
       }
-
-      setCurrentPassword("");
-      setNewOwnPassword("");
-      setConfirmOwnPassword("");
-      setSuccessMessage(t("changeSuccess"));
     });
   };
 
   const handleResetAdminSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setErrorMessage(null);
-    setSuccessMessage(null);
 
     if (newAdminPassword.length < 8) {
-      setErrorMessage(t("passwordTooShortError"));
+      toast.error(t("passwordTooShortError"));
       return;
     }
 
     if (newAdminPassword !== confirmAdminPassword) {
-      setErrorMessage(t("passwordMismatchError"));
+      toast.error(t("passwordMismatchError"));
       return;
     }
 
     startTransition(async () => {
-      const res = await resetAdminPasswordAction({
-        targetUserId: selectedAdminId,
-        newPassword: newAdminPassword,
-        confirmPassword: confirmAdminPassword,
-      });
+      try {
+        const res = await resetAdminPasswordAction({
+          targetUserId: selectedAdminId,
+          newPassword: newAdminPassword,
+          confirmPassword: confirmAdminPassword,
+        });
 
-      if (res?.serverError || res?.validationErrors || !res?.data) {
-        setErrorMessage(res?.serverError || t("genericError"));
-        return;
+        if (res?.serverError || res?.validationErrors || !res?.data) {
+          toast.error(res?.serverError || t("genericError"));
+          return;
+        }
+
+        setNewAdminPassword("");
+        setConfirmAdminPassword("");
+        toast.success(t("resetSuccess", { email: res.data.targetEmail }));
+      } catch {
+        toast.error(t("genericError"));
       }
-
-      setNewAdminPassword("");
-      setConfirmAdminPassword("");
-      setSuccessMessage(t("resetSuccess", { email: res.data.targetEmail }));
     });
   };
 
@@ -231,20 +224,6 @@ export function PasswordManagementForm({
           </Badge>
         </CardContent>
       </Card>
-
-      {errorMessage && (
-        <div className="flex items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-xs font-medium text-destructive">
-          <ShieldAlert className="size-4 shrink-0" />
-          <span>{errorMessage}</span>
-        </div>
-      )}
-
-      {successMessage && (
-        <div className="flex items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs font-medium text-emerald-700 dark:text-emerald-400">
-          <CheckCircle2 className="size-4 shrink-0" />
-          <span>{successMessage}</span>
-        </div>
-      )}
 
       {/* Protected Superadmin Lock Notice */}
       {canResetAdminPassword && !canChangeOwnPassword && (

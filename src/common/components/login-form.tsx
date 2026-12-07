@@ -1,12 +1,13 @@
 "use client";
 
 import { cn } from "cn";
-import { AlertCircle, ArrowLeft, Lightbulb, LightbulbOff, Sparkles } from "lucide-react";
+import { ArrowLeft, Lightbulb, LightbulbOff, Sparkles } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import * as React from "react";
+import { toast } from "sonner";
 import { Button } from "@/common/components/ui/button";
 import { Card, CardContent } from "@/common/components/ui/card";
 import { Field, FieldGroup, FieldLabel } from "@/common/components/ui/field";
@@ -21,12 +22,10 @@ export function LoginForm({ className, ...props }: React.ComponentProps<"div">) 
   const [password, setPassword] = React.useState("");
   const [showPassword, setShowPassword] = React.useState(false);
   const [showForgotHint, setShowForgotHint] = React.useState(false);
-  const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
   const [isPending, setIsPending] = React.useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setErrorMessage(null);
     setIsPending(true);
 
     try {
@@ -36,15 +35,16 @@ export function LoginForm({ className, ...props }: React.ComponentProps<"div">) 
       });
 
       if (result.error) {
-        setErrorMessage(tAuth("invalidCredentials"));
+        toast.error(tAuth("invalidCredentials"));
         setIsPending(false);
         return;
       }
 
+      toast.success(tAuth("loginSuccess"));
       router.push("/admin");
       router.refresh();
     } catch {
-      setErrorMessage(tAuth("loginFailed"));
+      toast.error(tAuth("loginFailed"));
       setIsPending(false);
     }
   };
@@ -74,13 +74,6 @@ export function LoginForm({ className, ...props }: React.ComponentProps<"div">) 
                   {tAuth("loginSubtitle")}
                 </p>
               </div>
-
-              {errorMessage && (
-                <div className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-xs text-destructive">
-                  <AlertCircle className="size-4 shrink-0 mt-0.5" />
-                  <span>{errorMessage}</span>
-                </div>
-              )}
 
               {showForgotHint && (
                 <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-300">

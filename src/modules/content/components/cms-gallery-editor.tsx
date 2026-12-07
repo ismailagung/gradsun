@@ -20,6 +20,7 @@ import {
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
+import { toast } from "sonner";
 import { ConfirmDeleteDialog } from "@/common/components/shared/confirm-delete-dialog";
 import { Badge } from "@/common/components/ui/badge";
 import { Button } from "@/common/components/ui/button";
@@ -106,10 +107,13 @@ export function CmsGalleryEditor({ initialContent }: CmsGalleryEditorProps) {
       const res = await updateGalleryContentAction(content);
       if (res?.data) {
         setSavedSection(section);
+        toast.success(tCms("sectionSavedSuccess"));
         setTimeout(() => setSavedSection((prev) => (prev === section ? null : prev)), 3000);
+      } else {
+        toast.error(res?.serverError || tCms("saveError"));
       }
     } catch {
-      // offline fallback
+      toast.error(tCms("saveError"));
     } finally {
       setSavingSection(null);
     }
@@ -142,10 +146,13 @@ export function CmsGalleryEditor({ initialContent }: CmsGalleryEditorProps) {
       const res = await updateGalleryContentAction(updatedContent);
       if (res?.data) {
         setSavedSection(targetSection);
+        toast.success(tCms("sectionSavedSuccess"));
         setTimeout(() => setSavedSection((prev) => (prev === targetSection ? null : prev)), 3000);
+      } else {
+        toast.error(res?.serverError || tCms("saveError"));
       }
     } catch {
-      // offline fallback
+      toast.error(tCms("saveError"));
     } finally {
       setSavingSection(null);
     }
@@ -259,10 +266,13 @@ export function CmsGalleryEditor({ initialContent }: CmsGalleryEditorProps) {
       const res = await updateGalleryContentAction(nextContent);
       if (res?.data) {
         setSavedSection("portfolio");
+        toast.success(tCms("sectionSavedSuccess"));
         setTimeout(() => setSavedSection((prev) => (prev === "portfolio" ? null : prev)), 3000);
+      } else {
+        toast.error(res?.serverError || tCms("saveError"));
       }
     } catch {
-      // keep local state if offline
+      toast.error(tCms("saveError"));
     }
   };
 

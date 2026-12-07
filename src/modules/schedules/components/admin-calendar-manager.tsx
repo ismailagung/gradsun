@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  AlertCircle,
   AtSign,
   Calendar as CalendarIcon,
   CalendarPlus,
@@ -24,6 +23,7 @@ import {
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
+import { toast } from "sonner";
 import { Badge } from "@/common/components/ui/badge";
 import { Button } from "@/common/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/common/components/ui/card";
@@ -120,8 +120,6 @@ export function AdminCalendarManager({
   const [bookingToCancel, setBookingToCancel] = useState<CalendarBookingItem | null>(null);
 
   // Feedback
-  const [successMsg, setSuccessMsg] = useState<string | null>(null);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
   const bookingsByDate = groupBookingsByDate(bookings);
@@ -161,14 +159,11 @@ export function AdminCalendarManager({
   ];
 
   const showSuccess = (msg: string) => {
-    setErrorMsg(null);
-    setSuccessMsg(msg);
-    setTimeout(() => setSuccessMsg(null), 4000);
+    toast.success(msg);
   };
 
   const showError = (msg: string) => {
-    setSuccessMsg(null);
-    setErrorMsg(msg);
+    toast.error(msg);
   };
 
   const handlePrevMonth = () => {
@@ -227,7 +222,6 @@ export function AdminCalendarManager({
     }
 
     setIsBulkSaving(true);
-    setErrorMsg(null);
 
     try {
       const ranges = groupContiguousDatesToRanges(multiSelectedOpenDates);
@@ -275,7 +269,6 @@ export function AdminCalendarManager({
     }
 
     setIsBulkSaving(true);
-    setErrorMsg(null);
 
     try {
       const res = await unlockBlackoutDatesAction({ dates: multiSelectedBlockedDates });
@@ -461,21 +454,6 @@ export function AdminCalendarManager({
           </Badge>
         </div>
       </div>
-
-      {/* Feedback Notifications */}
-      {successMsg && (
-        <div className="flex items-center gap-2 rounded-lg bg-emerald-500/10 border border-emerald-500/30 p-3 text-xs text-emerald-600 dark:text-emerald-400">
-          <Check className="size-4 shrink-0 text-emerald-500" />
-          <span>{successMsg}</span>
-        </div>
-      )}
-
-      {errorMsg && (
-        <div className="flex items-center gap-2 rounded-lg bg-destructive/10 border border-destructive/30 p-3 text-xs text-destructive">
-          <AlertCircle className="size-4 shrink-0" />
-          <span>{errorMsg}</span>
-        </div>
-      )}
 
       {/* Main Split Grid */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">

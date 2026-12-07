@@ -1,8 +1,9 @@
 "use client";
 
-import { CheckCircle2, Loader2, MessageSquarePlus, Quote, Send } from "lucide-react";
+import { Loader2, MessageSquarePlus, Quote, Send } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type FormEvent, useState } from "react";
+import { toast } from "sonner";
 import { SingleStepSwipeTrack } from "@/common/components/shared/single-step-swipe-track";
 import { Button } from "@/common/components/ui/button";
 import {
@@ -50,13 +51,9 @@ export function HomeTestimonialsSection({
   const [comment, setComment] = useState("");
 
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [submittedSuccess, setSubmittedSuccess] = useState(false);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setErrorMessage(null);
-    setSubmittedSuccess(false);
 
     const parsed = submitTestimonialSchema.safeParse({
       authorName,
@@ -65,7 +62,7 @@ export function HomeTestimonialsSection({
     });
 
     if (!parsed.success) {
-      setErrorMessage(tTesti("formValidationError"));
+      toast.error(tTesti("formValidationError"));
       return;
     }
 
@@ -73,16 +70,16 @@ export function HomeTestimonialsSection({
     try {
       const result = await submitTestimonialAction(parsed.data);
       if (result?.serverError || result?.validationErrors) {
-        setErrorMessage(result.serverError ?? tTesti("formSubmitError"));
+        toast.error(result.serverError ?? tTesti("formSubmitError"));
         return;
       }
 
       setAuthorName("");
       setUniversity("");
       setComment("");
-      setSubmittedSuccess(true);
+      toast.success(tTesti("formSubmitSuccess"));
     } catch {
-      setErrorMessage(tTesti("formSubmitError"));
+      toast.error(tTesti("formSubmitError"));
     } finally {
       setIsSubmitting(false);
     }
@@ -250,19 +247,6 @@ export function HomeTestimonialsSection({
                 required
               />
             </div>
-
-            {errorMessage && (
-              <div className="rounded-lg border border-destructive/40 bg-destructive/5 px-3.5 py-2.5 text-xs text-destructive">
-                {errorMessage}
-              </div>
-            )}
-
-            {submittedSuccess && (
-              <div className="rounded-lg border border-border bg-muted/40 px-3.5 py-2.5 text-xs text-foreground flex items-start gap-2">
-                <CheckCircle2 className="size-4 text-primary shrink-0 mt-0.5" />
-                <span>{tTesti("formSubmitSuccess")}</span>
-              </div>
-            )}
 
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
               <p className="text-[11px] text-muted-foreground">{tTesti("formModerationNote")}</p>

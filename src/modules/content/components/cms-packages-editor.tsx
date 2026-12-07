@@ -19,6 +19,7 @@ import {
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
+import { toast } from "sonner";
 import { Badge } from "@/common/components/ui/badge";
 import { Button } from "@/common/components/ui/button";
 import {
@@ -137,10 +138,13 @@ export function CmsPackagesEditor({
           subtitle: saved.subtitle,
         }));
         setSavedIntro(true);
+        toast.success(tCms("saveSuccess"));
         setTimeout(() => setSavedIntro(false), 3000);
+      } else {
+        toast.error(res?.serverError || tCms("saveError"));
       }
     } catch {
-      // Fallback
+      toast.error(tCms("saveError"));
     } finally {
       setSavingIntro(false);
     }
@@ -173,10 +177,13 @@ export function CmsPackagesEditor({
           cards: saved.cards,
         }));
         setSavedCards(true);
+        toast.success(tCms("saveSuccess"));
         setTimeout(() => setSavedCards(false), 3000);
+      } else {
+        toast.error(res?.serverError || tCms("saveError"));
       }
     } catch {
-      // Fallback
+      toast.error(tCms("saveError"));
     } finally {
       setSavingCards(false);
     }

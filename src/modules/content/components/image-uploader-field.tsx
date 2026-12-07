@@ -4,6 +4,7 @@ import { Check, Image as ImageIcon, Loader2, RefreshCw, Upload } from "lucide-re
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import * as React from "react";
+import { toast } from "sonner";
 import { Badge } from "@/common/components/ui/badge";
 import { Button } from "@/common/components/ui/button";
 import { Input } from "@/common/components/ui/input";
@@ -132,12 +133,16 @@ export function ImageUploaderField({
     if (!file) return;
 
     if (!file.type.startsWith("image/")) {
-      setUploadError(tCms("msgInvalidFileType"));
+      const msg = tCms("msgInvalidFileType");
+      setUploadError(msg);
+      toast.error(msg);
       return;
     }
 
     if (file.size > 10 * 1024 * 1024) {
-      setUploadError(tCms("msgFileTooLarge"));
+      const msg = tCms("msgFileTooLarge");
+      setUploadError(msg);
+      toast.error(msg);
       return;
     }
 
@@ -156,12 +161,17 @@ export function ImageUploaderField({
       if (res?.data?.publicUrl) {
         onChange(res.data.publicUrl);
         setUploadSuccess(true);
+        toast.success(tCms("msgUploadSuccess"));
         setTimeout(() => setUploadSuccess(false), 3000);
       } else {
-        setUploadError(res?.serverError || tCms("msgUploadError"));
+        const msg = res?.serverError || tCms("msgUploadError");
+        setUploadError(msg);
+        toast.error(msg);
       }
     } catch {
-      setUploadError(tCms("msgUploadError"));
+      const msg = tCms("msgUploadError");
+      setUploadError(msg);
+      toast.error(msg);
     } finally {
       setIsUploading(false);
       if (fileInputRef.current) {

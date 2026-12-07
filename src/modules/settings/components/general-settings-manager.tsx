@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  AlertCircle,
   Calendar,
   Camera,
   Check,
@@ -26,6 +25,7 @@ import {
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
+import { toast } from "sonner";
 import { Badge } from "@/common/components/ui/badge";
 import { Button } from "@/common/components/ui/button";
 import {
@@ -139,8 +139,6 @@ export function GeneralSettingsManager({ initialSettings }: GeneralSettingsManag
     sanitizeSettings(initialSettings),
   );
   const [isSaving, setIsSaving] = useState(false);
-  const [saveSuccess, setSaveSuccess] = useState(false);
-  const [saveError, setSaveError] = useState<string | null>(null);
   const [isResetDialogOpen, setIsResetDialogOpen] = useState(false);
 
   const formatPrice = (amount: number) => {
@@ -159,7 +157,6 @@ export function GeneralSettingsManager({ initialSettings }: GeneralSettingsManag
       ...prev,
       branding: { ...prev.branding, [field]: value },
     }));
-    setSaveSuccess(false);
   };
 
   const handleFooterChange = <K extends keyof GeneralSettings["footer"]>(
@@ -170,7 +167,6 @@ export function GeneralSettingsManager({ initialSettings }: GeneralSettingsManag
       ...prev,
       footer: { ...prev.footer, [field]: value },
     }));
-    setSaveSuccess(false);
   };
 
   const handleOrdersChange = <K extends keyof GeneralSettings["orders"]>(
@@ -181,23 +177,20 @@ export function GeneralSettingsManager({ initialSettings }: GeneralSettingsManag
       ...prev,
       orders: { ...prev.orders, [field]: value },
     }));
-    setSaveSuccess(false);
   };
 
   const handleSave = async () => {
     setIsSaving(true);
-    setSaveError(null);
     try {
       const result = await updateGeneralSettingsAction(settings);
       if (result?.data) {
         setSettings(sanitizeSettings(result.data));
-        setSaveSuccess(true);
-        setTimeout(() => setSaveSuccess(false), 4000);
+        toast.success(t("saveSuccess"));
       } else {
-        setSaveError(t("saveError"));
+        toast.error(result?.serverError || t("saveError"));
       }
     } catch {
-      setSaveError(t("saveError"));
+      toast.error(t("saveError"));
     } finally {
       setIsSaving(false);
     }
@@ -206,7 +199,6 @@ export function GeneralSettingsManager({ initialSettings }: GeneralSettingsManag
   const handleConfirmReset = () => {
     setSettings(JSON.parse(JSON.stringify(DEFAULT_GENERAL_SETTINGS)));
     setIsResetDialogOpen(false);
-    setSaveSuccess(false);
   };
 
   const currentDp = settings.orders.downPaymentPercent;
@@ -254,21 +246,6 @@ export function GeneralSettingsManager({ initialSettings }: GeneralSettingsManag
           </Button>
         </div>
       </div>
-
-      {/* Notifications */}
-      {saveSuccess && (
-        <div className="flex items-center gap-2 rounded-lg bg-emerald-500/10 border border-emerald-500/30 p-3 text-xs text-emerald-600 dark:text-emerald-400">
-          <Check className="size-4 shrink-0 text-emerald-500" />
-          <span>{t("saveSuccess")}</span>
-        </div>
-      )}
-
-      {saveError && (
-        <div className="flex items-center gap-2 rounded-lg bg-destructive/10 border border-destructive/30 p-3 text-xs text-destructive">
-          <AlertCircle className="size-4 shrink-0" />
-          <span>{saveError}</span>
-        </div>
-      )}
 
       {/* Grouped Tabs */}
       <Tabs defaultValue="branding" className="w-full space-y-6">

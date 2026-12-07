@@ -2,7 +2,6 @@
 
 import {
   ArrowRight,
-  Check,
   Eye,
   Heart,
   Laptop,
@@ -17,6 +16,7 @@ import {
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
+import { toast } from "sonner";
 import { Badge } from "@/common/components/ui/badge";
 import { Button } from "@/common/components/ui/button";
 import {
@@ -68,9 +68,7 @@ export function CmsHomeEditor({ initialContent, recentGalleryItems }: CmsHomeEdi
 
   const [content, setContent] = useState<HomeCms>(initialContent);
   const [device, setDevice] = useState<"desktop" | "mobile">("desktop");
-  const [isSaved, setIsSaved] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const [savingSection, setSavingSection] = useState<SectionKey | null>(null);
   const [savedSection, setSavedSection] = useState<SectionKey | null>(null);
@@ -86,8 +84,6 @@ export function CmsHomeEditor({ initialContent, recentGalleryItems }: CmsHomeEdi
         [field]: value,
       },
     }));
-    setIsSaved(false);
-    setErrorMessage(null);
   };
 
   const handleSectionChange = (
@@ -102,8 +98,6 @@ export function CmsHomeEditor({ initialContent, recentGalleryItems }: CmsHomeEdi
         [field]: value,
       },
     }));
-    setIsSaved(false);
-    setErrorMessage(null);
   };
 
   const handleManifestoChange = (field: keyof HomeCms["manifesto"], value: string) => {
@@ -114,23 +108,19 @@ export function CmsHomeEditor({ initialContent, recentGalleryItems }: CmsHomeEdi
         [field]: value,
       },
     }));
-    setIsSaved(false);
-    setErrorMessage(null);
   };
 
   const handleSave = async () => {
     setIsSaving(true);
-    setErrorMessage(null);
     try {
       const res = await updateHomeContentAction(content);
       if (res?.data) {
-        setIsSaved(true);
-        setTimeout(() => setIsSaved(false), 3000);
-      } else if (res?.serverError) {
-        setErrorMessage(res.serverError);
+        toast.success(tCms("savedSuccess"));
+      } else {
+        toast.error(res?.serverError || tCms("saveError"));
       }
     } catch {
-      setErrorMessage(tCms("saveError"));
+      toast.error(tCms("saveError"));
     } finally {
       setIsSaving(false);
     }
@@ -138,17 +128,17 @@ export function CmsHomeEditor({ initialContent, recentGalleryItems }: CmsHomeEdi
 
   const handleSaveSection = async (section: SectionKey) => {
     setSavingSection(section);
-    setErrorMessage(null);
     try {
       const res = await updateHomeContentAction(content);
       if (res?.data) {
         setSavedSection(section);
+        toast.success(tCms("sectionSavedSuccess"));
         setTimeout(() => setSavedSection((prev) => (prev === section ? null : prev)), 3000);
-      } else if (res?.serverError) {
-        setErrorMessage(res.serverError);
+      } else {
+        toast.error(res?.serverError || tCms("saveError"));
       }
     } catch {
-      setErrorMessage(tCms("saveError"));
+      toast.error(tCms("saveError"));
     } finally {
       setSavingSection(null);
     }
@@ -168,10 +158,13 @@ export function CmsHomeEditor({ initialContent, recentGalleryItems }: CmsHomeEdi
       const res = await updateHomeContentAction(updatedContent);
       if (res?.data) {
         setSavedSection(targetSection);
+        toast.success(tCms("sectionSavedSuccess"));
         setTimeout(() => setSavedSection((prev) => (prev === targetSection ? null : prev)), 3000);
+      } else {
+        toast.error(res?.serverError || tCms("saveError"));
       }
     } catch {
-      setErrorMessage(tCms("saveError"));
+      toast.error(tCms("saveError"));
     } finally {
       setSavingSection(null);
     }
@@ -189,25 +182,6 @@ export function CmsHomeEditor({ initialContent, recentGalleryItems }: CmsHomeEdi
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {errorMessage && (
-            <Badge
-              variant="outline"
-              className="border-destructive/50 bg-destructive/10 text-destructive font-mono text-xs"
-            >
-              <span>{errorMessage}</span>
-            </Badge>
-          )}
-
-          {isSaved && (
-            <Badge
-              variant="outline"
-              className="gap-1 border-emerald-500/50 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-mono text-xs"
-            >
-              <Check className="size-3" />
-              <span>{tCms("savedSuccess")}</span>
-            </Badge>
-          )}
-
           <Button
             size="sm"
             className="h-8 gap-1.5 text-xs"

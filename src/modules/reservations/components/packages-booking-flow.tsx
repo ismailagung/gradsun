@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
+import { toast } from "sonner";
 import { Badge } from "@/common/components/ui/badge";
 import { Button } from "@/common/components/ui/button";
 import { Calendar } from "@/common/components/ui/calendar";
@@ -280,15 +281,21 @@ export function PackagesBookingFlow({
       !email.trim() ||
       !location.trim()
     ) {
-      setSubmitError(tPage("errClientRequired"));
+      const msg = tPage("errClientRequired");
+      setSubmitError(msg);
+      toast.error(msg);
       return;
     }
     if (activeBlackout) {
-      setSubmitError(tPage("blackoutDateNotice", { reason: activeBlackout.reason || "-" }));
+      const msg = tPage("blackoutDateNotice", { reason: activeBlackout.reason || "-" });
+      setSubmitError(msg);
+      toast.error(msg);
       return;
     }
     if (isTimeConflicted) {
-      setSubmitError(labels.timePickerLabels.conflictDetail);
+      const msg = labels.timePickerLabels.conflictDetail;
+      setSubmitError(msg);
+      toast.error(msg);
       return;
     }
     setSubmitError(null);
@@ -322,11 +329,16 @@ export function PackagesBookingFlow({
         setConfirmedBookingCode(result.data.code);
         setIsTermsDialogOpen(false);
         setIsDialogOpen(true);
+        toast.success(tPage("bookingSuccess"));
       } else {
-        setSubmitError(result?.serverError || tPage("errBookingFailed"));
+        const msg = result?.serverError || tPage("errBookingFailed");
+        setSubmitError(msg);
+        toast.error(msg);
       }
     } catch {
-      setSubmitError(tPage("errBookingFailed"));
+      const msg = tPage("errBookingFailed");
+      setSubmitError(msg);
+      toast.error(msg);
     } finally {
       setIsSubmitting(false);
     }

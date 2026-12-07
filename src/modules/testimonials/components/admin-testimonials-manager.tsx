@@ -206,7 +206,9 @@ export function AdminTestimonialsManager({ initialTestimonials }: AdminTestimoni
       });
 
       if (result?.serverError || !result?.data) {
-        setDeleteError(result?.serverError ?? t("toastError"));
+        const message = result?.serverError ?? t("toastError");
+        setDeleteError(message);
+        toast.error(message);
         return;
       }
 
@@ -221,7 +223,9 @@ export function AdminTestimonialsManager({ initialTestimonials }: AdminTestimoni
           : t("toastRejected", { count: result.data.deletedCount }),
       );
     } catch {
-      setDeleteError(t("toastError"));
+      const message = t("toastError");
+      setDeleteError(message);
+      toast.error(message);
     } finally {
       setIsDeleting(false);
     }
@@ -252,7 +256,9 @@ export function AdminTestimonialsManager({ initialTestimonials }: AdminTestimoni
     });
 
     if (!parsed.success) {
-      setCreateError(t("formValidationError"));
+      const message = t("formValidationError");
+      setCreateError(message);
+      toast.error(message);
       return;
     }
 
@@ -260,7 +266,9 @@ export function AdminTestimonialsManager({ initialTestimonials }: AdminTestimoni
     try {
       const result = await createAdminTestimonialAction(parsed.data);
       if (result?.serverError || !result?.data) {
-        setCreateError(result?.serverError ?? t("toastError"));
+        const message = result?.serverError ?? t("toastError");
+        setCreateError(message);
+        toast.error(message);
         return;
       }
 
@@ -276,7 +284,9 @@ export function AdminTestimonialsManager({ initialTestimonials }: AdminTestimoni
           : t("toastCreatedPending"),
       );
     } catch {
-      setCreateError(t("toastError"));
+      const message = t("toastError");
+      setCreateError(message);
+      toast.error(message);
     } finally {
       setIsCreating(false);
     }

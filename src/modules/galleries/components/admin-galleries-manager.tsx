@@ -1,9 +1,10 @@
 "use client";
 
-import { Check, Copy, ExternalLink, Images, Plus, Search, ShieldCheck, Trash2 } from "lucide-react";
+import { Copy, ExternalLink, Images, Plus, Search, ShieldCheck, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
+import { toast } from "sonner";
 import { ConfirmDeleteDialog } from "@/common/components/shared/confirm-delete-dialog";
 import { Badge } from "@/common/components/ui/badge";
 import { Button } from "@/common/components/ui/button";
@@ -52,7 +53,6 @@ export function AdminGalleriesManager({ initialGalleries = [] }: AdminGalleriesM
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [targetsToDelete, setTargetsToDelete] = useState<GalleryRecord[] | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
-  const [actionSuccess, setActionSuccess] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
   const handleCopy = (id: string, code: string) => {
@@ -66,14 +66,19 @@ export function AdminGalleriesManager({ initialGalleries = [] }: AdminGalleriesM
   const handleTriggerUpload = async () => {
     setIsProcessing(true);
     try {
-      await uploadPhotosAction({
+      const res = await uploadPhotosAction({
         galleryId: "gal-1",
         reservationId: "res-demo",
         action: "generate-urls",
         fileNames: ["sample-proof.jpg"],
       });
+      if (res?.serverError || res?.validationErrors) {
+        toast.error(res.serverError || tGalleries("uploadError"));
+      } else {
+        toast.success(tGalleries("uploadSuccess"));
+      }
     } catch {
-      // Handled silently
+      toast.error(tGalleries("uploadError"));
     } finally {
       setIsProcessing(false);
     }
@@ -110,7 +115,9 @@ export function AdminGalleriesManager({ initialGalleries = [] }: AdminGalleriesM
       try {
         const res = await deleteGalleriesAction({ ids, confirmationText });
         if (res?.serverError || !res?.data) {
-          setDeleteError(res?.serverError || tGalleries("deleteError"));
+          const message = res?.serverError || tGalleries("deleteError");
+          setDeleteError(message);
+          toast.error(message);
           return;
         }
 
@@ -118,10 +125,11 @@ export function AdminGalleriesManager({ initialGalleries = [] }: AdminGalleriesM
         setGalleries((prev) => prev.filter((g) => !deletedSet.has(g.id)));
         setSelectedIds((prev) => prev.filter((id) => !deletedSet.has(id)));
         setTargetsToDelete(null);
-        setActionSuccess(tGalleries("deleteSuccess", { count: res.data.deletedCount }));
-        setTimeout(() => setActionSuccess(null), 3000);
+        toast.success(tGalleries("deleteSuccess", { count: res.data.deletedCount }));
       } catch (err: unknown) {
-        setDeleteError(err instanceof Error ? err.message : tGalleries("deleteError"));
+        const message = err instanceof Error ? err.message : tGalleries("deleteError");
+        setDeleteError(message);
+        toast.error(message);
       }
     });
   };
@@ -149,13 +157,6 @@ export function AdminGalleriesManager({ initialGalleries = [] }: AdminGalleriesM
           </Button>
         </div>
       </div>
-
-      {actionSuccess ? (
-        <div className="flex items-center gap-2 rounded-lg bg-emerald-500/10 border border-emerald-500/30 p-3 text-xs text-emerald-600 dark:text-emerald-400">
-          <Check className="size-4 shrink-0 text-emerald-500" />
-          <span>{actionSuccess}</span>
-        </div>
-      ) : null}
 
       {/* Search Input Bar */}
       <Card className="bg-card shadow-xs">

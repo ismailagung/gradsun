@@ -123,6 +123,7 @@
     "selectPackageCta": "Pilih Paket",
     "errClientRequired": "Nama lengkap, nomor WhatsApp, akun Instagram, email aktif, dan lokasi pemotretan wajib diisi.",
     "errBookingFailed": "Gagal membuat reservasi. Periksa kembali slot dan data Anda.",
+    "bookingSuccess": "Reservasi berhasil dikirim! Silakan cek rincian invoice sementara Anda.",
     "qrisTitle": "QRIS Pembayaran",
     "qrisAlt": "Barcode QRIS",
     "qrisHint": "Scan melalui mobile banking atau e-wallet (BCA, GoPay, OVO, ShopeePay, Dana).",
@@ -381,6 +382,7 @@
     "downloadQris": "Unduh QRIS",
     "errClientRequired": "Nama lengkap, nomor WhatsApp, akun Instagram, email aktif, dan lokasi pemotretan wajib diisi.",
     "errBookingFailed": "Gagal membuat reservasi. Periksa kembali slot dan data Anda.",
+    "bookingSuccess": "Reservasi berhasil dikirim! Silakan cek rincian invoice sementara Anda.",
     "blackoutDateTitle": "Studio Libur / Tanggal Terkunci",
     "blackoutDateNotice": "Pemesanan pada tanggal ini ditutup ({reason}). Silakan pilih tanggal lain yang tersedia.",
     "blackoutDateLegend": "Tanggal yang dicoret merah menandakan studio tutup — klik tanggal untuk melihat keterangan dari admin."
@@ -625,6 +627,7 @@
     "labelHeroImage": "URL Foto Hero Utama",
     "labelPolaroidImage": "URL Foto Polaroid Melayang",
     "btnSaving": "Menyimpan...",
+    "saveSuccess": "Konten berhasil disimpan dan dipublikasikan.",
     "saveError": "Gagal menyimpan konten",
     "labelManifestoTitle": "Judul Bagian Manifesto",
     "labelManifestoSubtitle": "Deskripsi Bagian Manifesto",
@@ -972,6 +975,7 @@
     "deleteKeywordError": "Harap ketik HAPUS untuk mengonfirmasi penghapusan pesanan lunas.",
     "deleteFailedError": "Gagal menghapus pesanan terpilih",
     "deleteSuccess": "{count} riwayat pesanan berhasil dihapus permanen",
+    "actionFailedError": "Gagal memperbarui status pesanan. Silakan coba lagi.",
     "btnConfirmDelete": "Hapus Permanen",
     "btnCancelDelete": "Batal",
     "moreCountBadge": "+{count} lainnya",
@@ -1037,7 +1041,10 @@
     "emptyAddons": "Belum ada add-on untuk paket ini.",
     "minutesSuffix": "menit",
     "photosSuffix": "foto",
-    "saving": "Menyimpan..."
+    "saving": "Menyimpan...",
+    "saveSuccess": "Data paket berhasil disimpan.",
+    "deleteSuccess": "{count} paket berhasil dihapus permanen.",
+    "actionError": "Gagal memproses aksi paket. Silakan coba lagi."
   },
   "adminSettings": {
     "title": "Pengaturan Umum",
@@ -1282,7 +1289,9 @@
     "dialogDeleteTitle": "Hapus Galeri Proofing",
     "dialogDeleteDesc": "Anda akan menghapus permanen {count} data galeri proofing klien.",
     "deleteSuccess": "{count} galeri berhasil dihapus permanen",
-    "deleteError": "Gagal menghapus galeri terpilih"
+    "deleteError": "Gagal menghapus galeri terpilih",
+    "uploadSuccess": "Foto galeri siap diunggah.",
+    "uploadError": "Gagal mengunggah foto galeri. Silakan coba lagi."
   },
   "adminCustomers": {
     "title": "Direktori Pelanggan",
@@ -1319,6 +1328,7 @@
     "selectionCounter": "{count} dari {quota} Foto Dipilih",
     "submitSelection": "Kirim Pilihan Foto",
     "selectionSubmitted": "Pilihan Disetujui untuk Retouch",
+    "selectionError": "Gagal mengirim pilihan foto. Silakan coba lagi.",
     "retouchNotesPlaceholder": "Instruksi khusus retouch (cth. warna kulit, noda, pencahayaan)...",
     "selectedBadge": "Terpilih",
     "limitReached": "Batas pilihan tercapai",
@@ -1435,6 +1445,7 @@
     "editorialQuote": "Mengabadikan setiap momen wisuda dengan keanggunan arsip dan sentuhan sinematik.",
     "editorialStudio": "Gradsun Studio • Fotografi Wisuda Fakultas & Kampus",
     "signingIn": "Sedang masuk...",
+    "loginSuccess": "Berhasil masuk. Mengarahkan ke portal studio...",
     "invalidCredentials": "Email atau kata sandi salah. Silakan periksa kembali kredensial Anda.",
     "loginFailed": "Gagal masuk ke portal admin. Silakan coba beberapa saat lagi.",
     "forgotPasswordHint": "Lupa password admin? Masuk menggunakan akun pemulihan superadmin untuk mengatur ulang password admin."

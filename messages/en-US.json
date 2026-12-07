@@ -123,6 +123,7 @@
     "selectPackageCta": "Select Package",
     "errClientRequired": "Full name, WhatsApp number, Instagram handle, active email, and shooting location are required.",
     "errBookingFailed": "Failed to submit reservation. Please check slot availability.",
+    "bookingSuccess": "Reservation submitted! Please check your preliminary invoice.",
     "qrisTitle": "QRIS Payment Barcode",
     "qrisAlt": "QRIS Barcode",
     "qrisHint": "Scan using mobile banking or supported e-wallets.",
@@ -381,6 +382,7 @@
     "downloadQris": "Download QRIS",
     "errClientRequired": "Full name, WhatsApp number, Instagram handle, active email, and shooting location are required.",
     "errBookingFailed": "Failed to submit reservation. Please check slot availability.",
+    "bookingSuccess": "Reservation submitted! Please check your preliminary invoice.",
     "blackoutDateTitle": "Studio Closed / Holiday Date",
     "blackoutDateNotice": "Reservations are locked on this date ({reason}). Please choose another available date.",
     "blackoutDateLegend": "Dates marked in red strikethrough are closed — click a date to view the studio's notice."
@@ -625,6 +627,7 @@
     "labelHeroImage": "Hero Showcase Image URL",
     "labelPolaroidImage": "Floating Polaroid Photo URL",
     "btnSaving": "Saving...",
+    "saveSuccess": "Content saved and published successfully.",
     "saveError": "Failed to save content",
     "labelManifestoTitle": "Manifesto Section Title",
     "labelManifestoSubtitle": "Manifesto Description",
@@ -972,6 +975,7 @@
     "deleteKeywordError": "Please type HAPUS exactly to confirm deleting fully paid bookings.",
     "deleteFailedError": "Failed to delete selected bookings",
     "deleteSuccess": "{count} booking record(s) deleted permanently",
+    "actionFailedError": "Failed to update booking status. Please try again.",
     "btnConfirmDelete": "Delete Permanently",
     "btnCancelDelete": "Cancel",
     "moreCountBadge": "+{count} more",
@@ -1037,7 +1041,10 @@
     "emptyAddons": "No add-ons configured for this package.",
     "minutesSuffix": "mins",
     "photosSuffix": "photos",
-    "saving": "Saving..."
+    "saving": "Saving...",
+    "saveSuccess": "Package saved successfully.",
+    "deleteSuccess": "{count} package(s) deleted permanently.",
+    "actionError": "Failed to process package action. Please try again."
   },
   "adminSettings": {
     "title": "General Settings",
@@ -1282,7 +1289,9 @@
     "dialogDeleteTitle": "Delete Proofing Galleries",
     "dialogDeleteDesc": "You are about to permanently remove {count} proofing gallery record(s).",
     "deleteSuccess": "{count} gallery record(s) deleted permanently",
-    "deleteError": "Failed to delete selected galleries"
+    "deleteError": "Failed to delete selected galleries",
+    "uploadSuccess": "Gallery photos prepared for upload.",
+    "uploadError": "Failed to upload gallery photos. Please try again."
   },
   "adminCustomers": {
     "title": "Customer Directory",
@@ -1319,6 +1328,7 @@
     "selectionCounter": "{count} of {quota} Photos Selected",
     "submitSelection": "Finalize Selection",
     "selectionSubmitted": "Selection Approved for Retouching",
+    "selectionError": "Failed to submit photo selection. Please try again.",
     "retouchNotesPlaceholder": "Special retouching instructions (e.g. skin tone, blemishes, lighting)...",
     "selectedBadge": "Selected",
     "limitReached": "Selection limit reached",
@@ -1435,6 +1445,7 @@
     "editorialQuote": "Preserving every milestone with archival elegance and cinematic grace.",
     "editorialStudio": "Gradsun Studio • Faculty & Campus Graduation Photography",
     "signingIn": "Signing in...",
+    "loginSuccess": "Signed in successfully. Redirecting to studio portal...",
     "invalidCredentials": "Invalid email address or password. Please verify your credentials.",
     "loginFailed": "Unable to sign in right now. Please try again.",
     "forgotPasswordHint": "Forgot your admin password? Sign in using the superadmin recovery account to reset the admin password."

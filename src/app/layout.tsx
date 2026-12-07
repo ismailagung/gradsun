@@ -6,6 +6,7 @@ import { JsonLd } from "@/common/components/json-ld";
 import { NavigationProgress } from "@/common/components/shared/navigation-progress";
 import { SiteFooter } from "@/common/components/shared/site-footer";
 import { SiteHeader } from "@/common/components/shared/site-header";
+import { Toaster } from "@/common/components/ui/sonner";
 import { TooltipProvider } from "@/common/components/ui/tooltip";
 import { env } from "@/env";
 import { getCachedGeneralSettings } from "@/modules/settings/services/general-settings-cache.service";
@@ -71,6 +72,7 @@ export default async function RootLayout({
             <SiteHeader branding={settings.branding} />
             <div className="flex-1 flex flex-col">{children}</div>
             <SiteFooter footer={settings.footer} branding={settings.branding} />
+            <Toaster />
           </TooltipProvider>
         </NextIntlClientProvider>
       </body>
