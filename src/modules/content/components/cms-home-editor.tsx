@@ -38,7 +38,12 @@ import {
 import { Input } from "@/common/components/ui/input";
 import { Label } from "@/common/components/ui/label";
 import { updateHomeContentAction } from "../actions/update-home-content.action";
-import { DEFAULT_HOME_CONTENT, type HomeCms } from "../schemas/content-settings.schema";
+import {
+  DEFAULT_HOME_CONTENT,
+  type GalleryPortfolioItem,
+  type HomeCms,
+} from "../schemas/content-settings.schema";
+import { resolveRecentGalleryHighlights } from "../services/gallery-highlights.service";
 import {
   parseHeroHeadlineSegments,
   stripHeadlineHighlightMarkers,
@@ -54,10 +59,12 @@ type SectionKey =
 
 interface CmsHomeEditorProps {
   initialContent: HomeCms;
+  recentGalleryItems?: GalleryPortfolioItem[];
 }
 
-export function CmsHomeEditor({ initialContent }: CmsHomeEditorProps) {
+export function CmsHomeEditor({ initialContent, recentGalleryItems }: CmsHomeEditorProps) {
   const tCms = useTranslations("adminCms");
+  const previewGalleryHighlights = resolveRecentGalleryHighlights(recentGalleryItems);
 
   const [content, setContent] = useState<HomeCms>(initialContent);
   const [device, setDevice] = useState<"desktop" | "mobile">("desktop");
@@ -849,7 +856,7 @@ export function CmsHomeEditor({ initialContent }: CmsHomeEditorProps) {
                 </div>
               </div>
 
-              {/* 2. RECENT GALLERY SHOWCASE (Dynamic Section Header + 4 Placeholder Cards) */}
+              {/* 2. RECENT GALLERY SHOWCASE (Dynamic Section Header + 6 Latest Gallery Cards) */}
               <div className="p-4 sm:p-6 space-y-4 bg-secondary/15">
                 <div className="flex flex-col gap-1">
                   <span className="text-[10px] font-semibold uppercase tracking-wider text-primary">
@@ -863,80 +870,29 @@ export function CmsHomeEditor({ initialContent }: CmsHomeEditorProps) {
 
                 <div
                   className={`grid gap-3 ${
-                    isMobile ? "grid-cols-2" : "grid-cols-2 sm:grid-cols-4"
+                    isMobile ? "grid-cols-2" : "grid-cols-2 sm:grid-cols-3"
                   }`}
                 >
-                  <Card className="border bg-card p-1.5 rounded-xl shadow-2xs">
-                    <div className="relative aspect-[4/5] rounded-lg overflow-hidden bg-muted mb-1.5">
-                      <Image
-                        src="/logo-bg.jpg"
-                        alt={tCms("sampleGal1Title")}
-                        fill
-                        unoptimized
-                        className="object-cover"
-                      />
-                    </div>
-                    <div className="p-1">
-                      <h4 className="font-serif text-[11px] font-bold truncate">
-                        {tCms("sampleGal1Title")}
-                      </h4>
-                      <p className="text-[9px] text-muted-foreground">{tCms("sampleGalDesc")}</p>
-                    </div>
-                  </Card>
-
-                  <Card className="border bg-card p-1.5 rounded-xl shadow-2xs">
-                    <div className="relative aspect-[4/5] rounded-lg overflow-hidden bg-muted mb-1.5">
-                      <Image
-                        src="/logo-bg.jpg"
-                        alt={tCms("sampleGal2Title")}
-                        fill
-                        unoptimized
-                        className="object-cover"
-                      />
-                    </div>
-                    <div className="p-1">
-                      <h4 className="font-serif text-[11px] font-bold truncate">
-                        {tCms("sampleGal2Title")}
-                      </h4>
-                      <p className="text-[9px] text-muted-foreground">{tCms("sampleGalDesc")}</p>
-                    </div>
-                  </Card>
-
-                  <Card className="border bg-card p-1.5 rounded-xl shadow-2xs">
-                    <div className="relative aspect-[4/5] rounded-lg overflow-hidden bg-muted mb-1.5">
-                      <Image
-                        src="/logo-bg.jpg"
-                        alt={tCms("sampleGal3Title")}
-                        fill
-                        unoptimized
-                        className="object-cover"
-                      />
-                    </div>
-                    <div className="p-1">
-                      <h4 className="font-serif text-[11px] font-bold truncate">
-                        {tCms("sampleGal3Title")}
-                      </h4>
-                      <p className="text-[9px] text-muted-foreground">{tCms("sampleGalDesc")}</p>
-                    </div>
-                  </Card>
-
-                  <Card className="border bg-card p-1.5 rounded-xl shadow-2xs">
-                    <div className="relative aspect-[4/5] rounded-lg overflow-hidden bg-muted mb-1.5">
-                      <Image
-                        src="/logo-bg.jpg"
-                        alt={tCms("sampleGal4Title")}
-                        fill
-                        unoptimized
-                        className="object-cover"
-                      />
-                    </div>
-                    <div className="p-1">
-                      <h4 className="font-serif text-[11px] font-bold truncate">
-                        {tCms("sampleGal4Title")}
-                      </h4>
-                      <p className="text-[9px] text-muted-foreground">{tCms("sampleGalDesc")}</p>
-                    </div>
-                  </Card>
+                  {previewGalleryHighlights.map((item) => (
+                    <Card key={item.id} className="border bg-card p-1.5 rounded-xl shadow-2xs">
+                      <div className="relative aspect-[4/5] rounded-lg overflow-hidden bg-muted mb-1.5">
+                        <Image
+                          src={item.imageUrl || "/logo-bg.jpg"}
+                          alt={item.title}
+                          fill
+                          unoptimized
+                          referrerPolicy="no-referrer"
+                          className="object-cover"
+                        />
+                      </div>
+                      <div className="p-1 space-y-0.5">
+                        <h4 className="font-serif text-[11px] font-bold truncate">{item.title}</h4>
+                        <p className="text-[9px] text-muted-foreground truncate">
+                          {item.description || item.category}
+                        </p>
+                      </div>
+                    </Card>
+                  ))}
                 </div>
               </div>
 

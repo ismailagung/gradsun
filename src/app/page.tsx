@@ -2,11 +2,13 @@ import { ArrowRight, Heart, Sparkles } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
+import { Badge } from "@/common/components/ui/badge";
 import { Button } from "@/common/components/ui/button";
 import { Card, CardContent } from "@/common/components/ui/card";
 import { ImageLightboxTrigger } from "@/modules/content/components/image-lightbox-trigger";
 import { PackageShowcaseCard } from "@/modules/content/components/package-showcase-card";
 import { ContentRepository } from "@/modules/content/repositories/content.repository";
+import { resolveRecentGalleryHighlights } from "@/modules/content/services/gallery-highlights.service";
 import { parseHeroHeadlineSegments } from "@/modules/content/services/hero-headline.service";
 import { resolvePackageShowcaseCards } from "@/modules/content/services/package-showcase.service";
 import { GetContentSettingsUseCase } from "@/modules/content/use-cases/get-content-settings.use-case";
@@ -41,6 +43,8 @@ export default async function HomePage() {
   const tPkg = await getTranslations("packagesSummary");
   const tTesti = await getTranslations("testimonials");
   const tMani = await getTranslations("manifesto");
+
+  const recentGalleryHighlights = resolveRecentGalleryHighlights(settings.gallery?.items);
 
   const resolvedPackages = resolvePackageShowcaseCards(
     settings.packages?.cards ?? [],
@@ -196,110 +200,47 @@ export default async function HomePage() {
               </p>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-              {/* Portfolio Card 1 */}
-              <Card className="group border-border bg-card p-3 rounded-3xl shadow-xs hover:shadow-lg transition-all">
-                <ImageLightboxTrigger
-                  src="/logo-bg.jpg"
-                  alt={tPortfolio("item1Alt")}
-                  title={tPortfolio("item1Title")}
-                  subtitle={tPortfolio("item1Desc")}
-                  className="aspect-[4/5] w-full rounded-2xl overflow-hidden bg-muted mb-3"
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              {recentGalleryHighlights.map((item) => (
+                <Card
+                  key={item.id}
+                  className="group border-border bg-card p-3 rounded-3xl shadow-xs hover:shadow-lg transition-all"
                 >
-                  <Image
-                    src="/logo-bg.jpg"
-                    alt={tPortfolio("item1Alt")}
-                    fill
-                    className="object-cover group-hover:scale-105 transition-transform duration-500"
-                  />
-                </ImageLightboxTrigger>
-                <CardContent className="p-2 flex flex-col gap-1.5">
-                  <h3 className="font-serif text-base sm:text-lg font-bold text-foreground group-hover:text-primary transition-colors">
-                    {tPortfolio("item1Title")}
-                  </h3>
-                  <p className="text-xs text-muted-foreground leading-relaxed">
-                    {tPortfolio("item1Desc")}
-                  </p>
-                </CardContent>
-              </Card>
-
-              {/* Portfolio Card 2 */}
-              <Card className="group border-border bg-card p-3 rounded-3xl shadow-xs hover:shadow-lg transition-all lg:translate-y-4">
-                <ImageLightboxTrigger
-                  src="/logo-bg.jpg"
-                  alt={tPortfolio("item2Alt")}
-                  title={tPortfolio("item2Title")}
-                  subtitle={tPortfolio("item2Desc")}
-                  className="aspect-[4/5] w-full rounded-2xl overflow-hidden bg-muted mb-3"
-                >
-                  <Image
-                    src="/logo-bg.jpg"
-                    alt={tPortfolio("item2Alt")}
-                    fill
-                    className="object-cover group-hover:scale-105 transition-transform duration-500"
-                  />
-                </ImageLightboxTrigger>
-                <CardContent className="p-2 flex flex-col gap-1.5">
-                  <h3 className="font-serif text-base sm:text-lg font-bold text-foreground group-hover:text-primary transition-colors">
-                    {tPortfolio("item2Title")}
-                  </h3>
-                  <p className="text-xs text-muted-foreground leading-relaxed">
-                    {tPortfolio("item2Desc")}
-                  </p>
-                </CardContent>
-              </Card>
-
-              {/* Portfolio Card 3 */}
-              <Card className="group border-border bg-card p-3 rounded-3xl shadow-xs hover:shadow-lg transition-all">
-                <ImageLightboxTrigger
-                  src="/logo-bg.jpg"
-                  alt={tPortfolio("item3Alt")}
-                  title={tPortfolio("item3Title")}
-                  subtitle={tPortfolio("item3Desc")}
-                  className="aspect-[4/5] w-full rounded-2xl overflow-hidden bg-muted mb-3"
-                >
-                  <Image
-                    src="/logo-bg.jpg"
-                    alt={tPortfolio("item3Alt")}
-                    fill
-                    className="object-cover group-hover:scale-105 transition-transform duration-500"
-                  />
-                </ImageLightboxTrigger>
-                <CardContent className="p-2 flex flex-col gap-1.5">
-                  <h3 className="font-serif text-base sm:text-lg font-bold text-foreground group-hover:text-primary transition-colors">
-                    {tPortfolio("item3Title")}
-                  </h3>
-                  <p className="text-xs text-muted-foreground leading-relaxed">
-                    {tPortfolio("item3Desc")}
-                  </p>
-                </CardContent>
-              </Card>
-
-              {/* Portfolio Card 4 */}
-              <Card className="group border-border bg-card p-3 rounded-3xl shadow-xs hover:shadow-lg transition-all lg:translate-y-4">
-                <ImageLightboxTrigger
-                  src="/logo-bg.jpg"
-                  alt={tPortfolio("item4Alt")}
-                  title={tPortfolio("item4Title")}
-                  subtitle={tPortfolio("item4Desc")}
-                  className="aspect-[4/5] w-full rounded-2xl overflow-hidden bg-muted mb-3"
-                >
-                  <Image
-                    src="/logo-bg.jpg"
-                    alt={tPortfolio("item4Alt")}
-                    fill
-                    className="object-cover group-hover:scale-105 transition-transform duration-500"
-                  />
-                </ImageLightboxTrigger>
-                <CardContent className="p-2 flex flex-col gap-1.5">
-                  <h3 className="font-serif text-base sm:text-lg font-bold text-foreground group-hover:text-primary transition-colors">
-                    {tPortfolio("item4Title")}
-                  </h3>
-                  <p className="text-xs text-muted-foreground leading-relaxed">
-                    {tPortfolio("item4Desc")}
-                  </p>
-                </CardContent>
-              </Card>
+                  <ImageLightboxTrigger
+                    src={item.imageUrl || "/logo-bg.jpg"}
+                    alt={item.title}
+                    title={item.title}
+                    subtitle={item.description || item.category}
+                    className="aspect-[4/5] w-full rounded-2xl overflow-hidden bg-muted mb-3"
+                  >
+                    <Image
+                      src={item.imageUrl || "/logo-bg.jpg"}
+                      alt={item.title}
+                      fill
+                      unoptimized
+                      referrerPolicy="no-referrer"
+                      className="object-cover group-hover:scale-105 transition-transform duration-500"
+                    />
+                  </ImageLightboxTrigger>
+                  <CardContent className="p-2 flex flex-col gap-1.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <h3 className="font-serif text-base sm:text-lg font-bold text-foreground group-hover:text-primary transition-colors line-clamp-1">
+                        {item.title}
+                      </h3>
+                      {item.category ? (
+                        <Badge variant="secondary" className="shrink-0 text-[10px] font-medium">
+                          {item.category}
+                        </Badge>
+                      ) : null}
+                    </div>
+                    {item.description ? (
+                      <p className="text-xs text-muted-foreground leading-relaxed line-clamp-2">
+                        {item.description}
+                      </p>
+                    ) : null}
+                  </CardContent>
+                </Card>
+              ))}
             </div>
           </div>
         </section>

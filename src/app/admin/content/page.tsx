@@ -9,5 +9,5 @@ export default async function AdminContentHomePage() {
   const useCase = new GetContentSettingsUseCase(repository);
   const content = await useCase.execute();
 
-  return <CmsHomeEditor initialContent={content.home} />;
+  return <CmsHomeEditor initialContent={content.home} recentGalleryItems={content.gallery.items} />;
 }

@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { createSafeActionClient } from "next-safe-action";
 import { ContentRepository } from "../repositories/content.repository";
 import { galleryCmsSchema } from "../schemas/content-settings.schema";
@@ -12,5 +13,11 @@ export const updateGalleryContentAction = actionClient
   .action(async ({ parsedInput }) => {
     const repository = new ContentRepository();
     const useCase = new UpdateGalleryContentUseCase(repository);
-    return await useCase.execute(parsedInput);
+    const result = await useCase.execute(parsedInput);
+
+    revalidatePath("/");
+    revalidatePath("/gallery");
+    revalidatePath("/admin/content");
+
+    return result;
   });
