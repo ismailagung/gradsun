@@ -32,10 +32,10 @@ export function SiteHeader({ branding }: SiteHeaderProps) {
             <Image
               src={logoSrc}
               alt={tNav("logoAlt")}
-              width={36}
-              height={36}
+              width={56}
+              height={56}
               priority
-              className="size-9 object-contain"
+              className="size-12 sm:size-14 object-contain"
               unoptimized
             />
             {showText && (

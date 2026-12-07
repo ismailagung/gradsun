@@ -66,9 +66,9 @@ export function AdminShell({
                 <Image
                   src="/gradsun-no-bg.png"
                   alt={tBrand("brand")}
-                  width={28}
-                  height={28}
-                  className="size-7 object-contain"
+                  width={40}
+                  height={40}
+                  className="size-10 object-contain"
                 />
               </Link>
               <Breadcrumb className="min-w-0">
