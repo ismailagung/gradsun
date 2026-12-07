@@ -12,6 +12,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/common/components/ui/dialog";
+import { ImageZoomStage } from "@/modules/content/components/image-zoom-stage";
 import { ContentRepository } from "@/modules/content/repositories/content.repository";
 import { DEFAULT_GALLERY_ITEMS } from "@/modules/content/schemas/content-settings.schema";
 
@@ -128,17 +129,8 @@ export default async function GalleryPage() {
                   </CardContent>
                 </Card>
               </DialogTrigger>
-              <DialogContent className="max-w-2xl bg-card border-border p-0 overflow-hidden">
-                <div className="relative aspect-[4/3] w-full bg-black">
-                  <Image
-                    src={item.imageUrl || "/logo-bg.jpg"}
-                    alt={item.title}
-                    fill
-                    unoptimized
-                    referrerPolicy="no-referrer"
-                    className="object-contain"
-                  />
-                </div>
+              <DialogContent className="max-w-3xl bg-card border-border p-0 overflow-hidden">
+                <ImageZoomStage src={item.imageUrl || "/logo-bg.jpg"} alt={item.title} />
                 <div className="p-6 space-y-2">
                   <div className="flex items-center justify-between">
                     <DialogTitle className="font-serif text-xl font-bold">{item.title}</DialogTitle>

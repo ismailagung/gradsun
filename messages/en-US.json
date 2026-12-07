@@ -23,7 +23,10 @@
     "active": "Active",
     "inactive": "Inactive",
     "completed": "Completed",
-    "pending": "Pending"
+    "pending": "Pending",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "zoomReset": "Reset zoom"
   },
   "nav": {
     "brand": "Gradsun",

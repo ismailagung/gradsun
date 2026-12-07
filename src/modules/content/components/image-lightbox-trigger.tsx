@@ -2,7 +2,6 @@
 
 import { cn } from "cn";
 import { ZoomIn } from "lucide-react";
-import Image from "next/image";
 import type * as React from "react";
 import { Button } from "@/common/components/ui/button";
 import {
@@ -13,7 +12,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/common/components/ui/dialog";
-import { isValidImagePreviewSrc, normalizeCmsImageUrl } from "../services/image-url.service";
+import { ImageZoomStage } from "./image-zoom-stage";
 
 interface ImageLightboxTriggerProps {
   src: string;
@@ -38,9 +37,6 @@ export function ImageLightboxTrigger({
   stopPropagation = false,
   compact = false,
 }: ImageLightboxTriggerProps) {
-  const normalizedSrc = normalizeCmsImageUrl(src) || "/logo-bg.jpg";
-  const resolvedSrc = isValidImagePreviewSrc(normalizedSrc) ? normalizedSrc : "/logo-bg.jpg";
-
   return (
     <Dialog>
       <div className={cn("group/preview relative", className)}>
@@ -65,19 +61,10 @@ export function ImageLightboxTrigger({
         </DialogTrigger>
       </div>
       <DialogContent
-        className="max-w-2xl bg-card border-border p-0 overflow-hidden"
+        className="max-w-3xl bg-card border-border p-0 overflow-hidden"
         onClick={stopPropagation ? (e) => e.stopPropagation() : undefined}
       >
-        <div className="relative h-[70vh] max-h-[680px] w-full bg-black">
-          <Image
-            src={resolvedSrc}
-            alt={alt}
-            fill
-            unoptimized
-            referrerPolicy="no-referrer"
-            className="object-contain"
-          />
-        </div>
+        <ImageZoomStage src={src} alt={alt} />
         <DialogHeader className="p-5 sm:p-6 text-left gap-1">
           <DialogTitle className="font-serif text-lg sm:text-xl font-bold">{title}</DialogTitle>
           {subtitle ? (

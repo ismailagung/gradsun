@@ -44,6 +44,7 @@ import {
   type GalleryPortfolioItem,
 } from "../schemas/content-settings.schema";
 import { ImageUploaderField } from "./image-uploader-field";
+import { ImageZoomStage } from "./image-zoom-stage";
 
 interface CmsGalleryEditorProps {
   initialContent: GalleryCms;
@@ -805,16 +806,11 @@ export function CmsGalleryEditor({ initialContent }: CmsGalleryEditorProps) {
         <DialogContent className="sm:max-w-[500px] p-0 overflow-hidden bg-card border">
           {lightboxItem && (
             <div>
-              <div className="relative aspect-[4/5] w-full bg-black">
-                <Image
-                  src={lightboxItem.imageUrl || "/logo-bg.jpg"}
-                  alt={lightboxItem.title}
-                  fill
-                  unoptimized
-                  referrerPolicy="no-referrer"
-                  className="object-contain"
-                />
-              </div>
+              <ImageZoomStage
+                key={lightboxItem.id}
+                src={lightboxItem.imageUrl || "/logo-bg.jpg"}
+                alt={lightboxItem.title}
+              />
               <div className="p-4 space-y-1">
                 <div className="flex items-center justify-between">
                   <h3 className="font-serif text-base font-bold text-foreground">
