@@ -7,8 +7,7 @@ import { SiteFooter } from "@/common/components/shared/site-footer";
 import { SiteHeader } from "@/common/components/shared/site-header";
 import { TooltipProvider } from "@/common/components/ui/tooltip";
 import { env } from "@/env";
-import { GeneralSettingsRepository } from "@/modules/settings/repositories/general-settings.repository";
-import { GetGeneralSettingsUseCase } from "@/modules/settings/use-cases/get-general-settings.use-case";
+import { getCachedGeneralSettings } from "@/modules/settings/services/general-settings-cache.service";
 import "./globals.css";
 
 const playfair = Playfair_Display({
@@ -55,10 +54,11 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const [locale, messages] = await Promise.all([getLocale(), getMessages()]);
-  const settingsRepo = new GeneralSettingsRepository();
-  const settingsUseCase = new GetGeneralSettingsUseCase(settingsRepo);
-  const settings = await settingsUseCase.execute();
+  const [locale, messages, settings] = await Promise.all([
+    getLocale(),
+    getMessages(),
+    getCachedGeneralSettings(),
+  ]);
 
   return (
     <html lang={locale.split("-")[0]} className={`${plusJakarta.variable} ${playfair.variable}`}>

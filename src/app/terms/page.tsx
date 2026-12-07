@@ -5,8 +5,7 @@ import { getTranslations } from "next-intl/server";
 import { Badge } from "@/common/components/ui/badge";
 import { Button } from "@/common/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/common/components/ui/card";
-import { GeneralSettingsRepository } from "@/modules/settings/repositories/general-settings.repository";
-import { GetGeneralSettingsUseCase } from "@/modules/settings/use-cases/get-general-settings.use-case";
+import { getCachedGeneralSettings } from "@/modules/settings/services/general-settings-cache.service";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("termsPage");
@@ -17,11 +16,10 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function TermsPage() {
-  const t = await getTranslations("termsPage");
-
-  const settingsRepo = new GeneralSettingsRepository();
-  const settingsUseCase = new GetGeneralSettingsUseCase(settingsRepo);
-  const settings = await settingsUseCase.execute();
+  const [t, settings] = await Promise.all([
+    getTranslations("termsPage"),
+    getCachedGeneralSettings(),
+  ]);
 
   const termsContent = settings.footer.termsOfService;
   const paragraphs = termsContent.split("\n").filter((p) => p.trim().length > 0);

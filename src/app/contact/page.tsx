@@ -1,8 +1,7 @@
 import { ArrowUpRight, Mail, MapPin } from "lucide-react";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { GeneralSettingsRepository } from "@/modules/settings/repositories/general-settings.repository";
-import { GetGeneralSettingsUseCase } from "@/modules/settings/use-cases/get-general-settings.use-case";
+import { getCachedGeneralSettings } from "@/modules/settings/services/general-settings-cache.service";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("contactPage");
@@ -85,11 +84,10 @@ function YouTubeIcon({ className }: { className?: string }) {
 }
 
 export default async function ContactPage() {
-  const t = await getTranslations("contactPage");
-
-  const settingsRepo = new GeneralSettingsRepository();
-  const settingsUseCase = new GetGeneralSettingsUseCase(settingsRepo);
-  const settings = await settingsUseCase.execute();
+  const [t, settings] = await Promise.all([
+    getTranslations("contactPage"),
+    getCachedGeneralSettings(),
+  ]);
 
   const footer = settings.footer;
 

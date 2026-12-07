@@ -45,14 +45,10 @@ import { Input } from "@/common/components/ui/input";
 import { ProofingGrid, type ProofingPhoto } from "@/modules/galleries/components/proofing-grid";
 import type { GeneralSettings } from "@/modules/settings/schemas/general-settings.schema";
 import {
-  buildInvoicePdfBytes,
-  buildTrackOrderDocumentFilename,
-  loadLogoAsJpeg,
   parseBankInstructionLines,
   resolveTrackOrderDocumentMode,
   type TrackOrderDocumentMode,
-  triggerPdfDownload,
-} from "../services/invoice-pdf.service";
+} from "../services/invoice-document-meta";
 import type { OrderLifecycleStatus } from "../services/order-lifecycle.service";
 
 export interface TrackedOrderAddon {
@@ -155,6 +151,13 @@ export function OrderTrackerView({
   };
 
   const handleDownloadDocument = async (order: TrackedOrder, mode: TrackOrderDocumentMode) => {
+    const {
+      buildInvoicePdfBytes,
+      buildTrackOrderDocumentFilename,
+      loadLogoAsJpeg,
+      triggerPdfDownload,
+    } = await import("../services/invoice-pdf.service");
+
     const resolvedBrandName = generalSettings?.branding.brandName || tInvoice("brand");
     const resolvedLogoUrl = generalSettings?.branding.logoUrl || "/gradsun-no-bg.png";
     const logoJpeg = await loadLogoAsJpeg(resolvedLogoUrl);

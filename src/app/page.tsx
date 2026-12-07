@@ -5,46 +5,61 @@ import { getTranslations } from "next-intl/server";
 import { Badge } from "@/common/components/ui/badge";
 import { Button } from "@/common/components/ui/button";
 import { Card, CardContent } from "@/common/components/ui/card";
+import { CACHE_TAGS, createSafeTaggedCache } from "@/common/lib/server-cache";
 import { ImageLightboxTrigger } from "@/modules/content/components/image-lightbox-trigger";
 import { LoopingGalleryShowcase } from "@/modules/content/components/looping-gallery-showcase";
 import { MobileSwipeShowcase } from "@/modules/content/components/mobile-swipe-showcase";
 import { PackageShowcaseCard } from "@/modules/content/components/package-showcase-card";
-import { ContentRepository } from "@/modules/content/repositories/content.repository";
+import { getCachedContentSettings } from "@/modules/content/services/content-cache.service";
 import { resolveRecentGalleryHighlights } from "@/modules/content/services/gallery-highlights.service";
 import { parseHeroHeadlineSegments } from "@/modules/content/services/hero-headline.service";
 import { resolvePackageShowcaseCards } from "@/modules/content/services/package-showcase.service";
-import { GetContentSettingsUseCase } from "@/modules/content/use-cases/get-content-settings.use-case";
 import { PackageRepository } from "@/modules/packages/repositories/package.repository";
-import { GeneralSettingsRepository } from "@/modules/settings/repositories/general-settings.repository";
-import { GetGeneralSettingsUseCase } from "@/modules/settings/use-cases/get-general-settings.use-case";
+import { getCachedGeneralSettings } from "@/modules/settings/services/general-settings-cache.service";
 import { HomeTestimonialsSection } from "@/modules/testimonials/components/home-testimonials-section";
 import { TestimonialRepository } from "@/modules/testimonials/repositories/testimonial.repository";
 import { GetApprovedTestimonialsUseCase } from "@/modules/testimonials/use-cases/get-approved-testimonials.use-case";
 
 export const dynamic = "force-dynamic";
 
+const getCachedHomePackages = createSafeTaggedCache(
+  () => new PackageRepository().findActivePackages(),
+  ["public-active-packages"],
+  [CACHE_TAGS.packages],
+  1800,
+);
+
+const getCachedHomeTestimonials = createSafeTaggedCache(
+  () => new GetApprovedTestimonialsUseCase(new TestimonialRepository()).execute(),
+  ["public-approved-testimonials"],
+  [CACHE_TAGS.testimonials],
+  1800,
+);
+
 export default async function HomePage() {
-  const contentRepo = new ContentRepository();
-  const getContentUseCase = new GetContentSettingsUseCase(contentRepo);
-  const settings = await getContentUseCase.execute();
+  const [
+    settings,
+    activePackages,
+    generalSettings,
+    approvedTestimonials,
+    tHero,
+    tPortfolio,
+    tPkg,
+    tTesti,
+    tMani,
+  ] = await Promise.all([
+    getCachedContentSettings(),
+    getCachedHomePackages(),
+    getCachedGeneralSettings(),
+    getCachedHomeTestimonials(),
+    getTranslations("hero"),
+    getTranslations("landingPortfolio"),
+    getTranslations("packagesSummary"),
+    getTranslations("testimonials"),
+    getTranslations("manifesto"),
+  ]);
+
   const homeContent = settings.home;
-
-  const packageRepo = new PackageRepository();
-  const activePackages = await packageRepo.findActivePackages();
-
-  const settingsRepo = new GeneralSettingsRepository();
-  const getGeneralSettings = new GetGeneralSettingsUseCase(settingsRepo);
-  const generalSettings = await getGeneralSettings.execute();
-
-  const testimonialRepo = new TestimonialRepository();
-  const getApprovedTestimonials = new GetApprovedTestimonialsUseCase(testimonialRepo);
-  const approvedTestimonials = await getApprovedTestimonials.execute();
-
-  const tHero = await getTranslations("hero");
-  const tPortfolio = await getTranslations("landingPortfolio");
-  const tPkg = await getTranslations("packagesSummary");
-  const tTesti = await getTranslations("testimonials");
-  const tMani = await getTranslations("manifesto");
 
   const recentGalleryHighlights = resolveRecentGalleryHighlights(settings.gallery?.items);
 

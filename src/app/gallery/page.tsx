@@ -3,17 +3,17 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { Button } from "@/common/components/ui/button";
 import { GalleryJustifiedShowcase } from "@/modules/content/components/gallery-justified-showcase";
-import { ContentRepository } from "@/modules/content/repositories/content.repository";
 import { DEFAULT_GALLERY_ITEMS } from "@/modules/content/schemas/content-settings.schema";
+import { getCachedContentSettings } from "@/modules/content/services/content-cache.service";
 
 export const dynamic = "force-dynamic";
 
 export default async function GalleryPage() {
-  const tNav = await getTranslations("nav");
-  const tPort = await getTranslations("portfolioPage");
-
-  const contentRepo = new ContentRepository();
-  const settings = await contentRepo.getContentSettings();
+  const [tNav, tPort, settings] = await Promise.all([
+    getTranslations("nav"),
+    getTranslations("portfolioPage"),
+    getCachedContentSettings(),
+  ]);
 
   const galleryTitle = settings.gallery?.title || tPort("headerTitle");
   const gallerySubtitle = settings.gallery?.subtitle || tPort("headerSubtitle");

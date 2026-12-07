@@ -22,12 +22,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/common/components/ui/table";
-import {
-  buildInvoicePdfBytes,
-  buildInvoicePdfFilename,
-  loadLogoAsJpeg,
-  triggerPdfDownload,
-} from "../services/invoice-pdf.service";
 import { PaymentProofUpload } from "./payment-proof-upload";
 import { WhatsAppDispatchButton } from "./whatsapp-dispatch-button";
 
@@ -101,6 +95,9 @@ export function InvoiceCard({
   };
 
   const handleDownloadPdf = async () => {
+    const { buildInvoicePdfBytes, buildInvoicePdfFilename, loadLogoAsJpeg, triggerPdfDownload } =
+      await import("../services/invoice-pdf.service");
+
     const paymentStatusLabel =
       invoice.paymentStatus === "PAID_FULL"
         ? t("paidFull")
