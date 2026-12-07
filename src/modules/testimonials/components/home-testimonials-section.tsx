@@ -3,6 +3,7 @@
 import { CheckCircle2, Loader2, MessageSquarePlus, Quote, Send } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type FormEvent, useState } from "react";
+import { SingleStepSwipeTrack } from "@/common/components/shared/single-step-swipe-track";
 import { Button } from "@/common/components/ui/button";
 import {
   Card,
@@ -17,6 +18,11 @@ import { Textarea } from "@/common/components/ui/textarea";
 import { submitTestimonialAction } from "../actions/submit-testimonial.action";
 import type { TestimonialRecord } from "../repositories/testimonial.repository";
 import { submitTestimonialSchema } from "../schemas/submit-testimonial.schema";
+import {
+  chunkTestimonialsIntoPages,
+  TESTIMONIAL_DESKTOP_PAGE_SIZE,
+  TESTIMONIAL_MOBILE_PAGE_SIZE,
+} from "../services/testimonial-pagination.service";
 
 interface HomeTestimonialsSectionProps {
   sectionTag: string;
@@ -82,6 +88,41 @@ export function HomeTestimonialsSection({
     }
   };
 
+  const mobilePages = chunkTestimonialsIntoPages(
+    approvedTestimonials,
+    TESTIMONIAL_MOBILE_PAGE_SIZE,
+  );
+  const desktopPages = chunkTestimonialsIntoPages(
+    approvedTestimonials,
+    TESTIMONIAL_DESKTOP_PAGE_SIZE,
+  );
+
+  const renderTestimonialCard = (item: TestimonialRecord) => (
+    <Card
+      key={item.id}
+      className="h-full border-border bg-card p-6 rounded-2xl shadow-xs flex flex-col justify-between gap-6 relative"
+    >
+      <Quote className="size-8 text-primary/20 absolute top-6 right-6" />
+      <CardContent className="p-0 pr-10 flex flex-col gap-4">
+        <p className="text-sm text-foreground/90 leading-relaxed italic whitespace-pre-wrap break-words">
+          {item.comment}
+        </p>
+      </CardContent>
+      <div className="pt-4 border-t border-border">
+        <div className="flex flex-col min-w-0 gap-0.5">
+          <span className="text-sm font-semibold text-foreground font-serif truncate">
+            {item.authorName}
+          </span>
+          <div className="flex items-center gap-1.5 text-xs text-muted-foreground flex-wrap">
+            <span className="truncate">{item.university}</span>
+            <span className="size-1 rounded-full bg-muted-foreground/60 shrink-0" />
+            <span>{resolveReviewYear(item)}</span>
+          </div>
+        </div>
+      </div>
+    </Card>
+  );
+
   return (
     <section
       id="testimonials"
@@ -113,33 +154,29 @@ export function HomeTestimonialsSection({
           </div>
         </Card>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {approvedTestimonials.map((item) => (
-            <Card
-              key={item.id}
-              className="border-border bg-card p-6 rounded-2xl shadow-xs flex flex-col justify-between gap-6 relative"
-            >
-              <Quote className="size-8 text-primary/20 absolute top-6 right-6" />
-              <CardContent className="p-0 pr-10 flex flex-col gap-4">
-                <p className="text-sm text-foreground/90 leading-relaxed italic whitespace-pre-wrap break-words">
-                  {item.comment}
-                </p>
-              </CardContent>
-              <div className="pt-4 border-t border-border">
-                <div className="flex flex-col min-w-0 gap-0.5">
-                  <span className="text-sm font-semibold text-foreground font-serif truncate">
-                    {item.authorName}
-                  </span>
-                  <div className="flex items-center gap-1.5 text-xs text-muted-foreground flex-wrap">
-                    <span className="truncate">{item.university}</span>
-                    <span className="size-1 rounded-full bg-muted-foreground/60 shrink-0" />
-                    <span>{resolveReviewYear(item)}</span>
-                  </div>
-                </div>
+        <>
+          <SingleStepSwipeTrack className="md:hidden">
+            {mobilePages.map((page) => (
+              <div
+                key={`mobile-page-${page.map((item) => item.id).join("-")}`}
+                className="grid grid-cols-1 gap-4"
+              >
+                {page.map(renderTestimonialCard)}
               </div>
-            </Card>
-          ))}
-        </div>
+            ))}
+          </SingleStepSwipeTrack>
+
+          <SingleStepSwipeTrack className="hidden md:block">
+            {desktopPages.map((page) => (
+              <div
+                key={`desktop-page-${page.map((item) => item.id).join("-")}`}
+                className="grid grid-cols-3 gap-6"
+              >
+                {page.map(renderTestimonialCard)}
+              </div>
+            ))}
+          </SingleStepSwipeTrack>
+        </>
       )}
 
       {/* Open Client Testimonial Submission Form */}
