@@ -16,6 +16,7 @@ const nextConfig: NextConfig = {
     ],
   },
   experimental: {
+    optimizePackageImports: ["lucide-react", "radix-ui"],
     serverActions: {
       bodySizeLimit: "15mb",
     },

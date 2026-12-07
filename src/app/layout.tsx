@@ -3,6 +3,7 @@ import { Playfair_Display, Plus_Jakarta_Sans } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages, getTranslations } from "next-intl/server";
 import { JsonLd } from "@/common/components/json-ld";
+import { NavigationProgress } from "@/common/components/shared/navigation-progress";
 import { SiteFooter } from "@/common/components/shared/site-footer";
 import { SiteHeader } from "@/common/components/shared/site-header";
 import { TooltipProvider } from "@/common/components/ui/tooltip";
@@ -65,6 +66,7 @@ export default async function RootLayout({
       <body className="font-sans antialiased bg-background text-foreground min-h-screen flex flex-col">
         <NextIntlClientProvider messages={messages}>
           <TooltipProvider>
+            <NavigationProgress />
             <JsonLd />
             <SiteHeader branding={settings.branding} />
             <div className="flex-1 flex flex-col">{children}</div>
