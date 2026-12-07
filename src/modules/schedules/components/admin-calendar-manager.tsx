@@ -42,6 +42,7 @@ import { rejectReservationAction } from "@/modules/reservations/actions/reject-r
 import { verifyPaymentAction } from "@/modules/reservations/actions/verify-payment.action";
 import { createBlackoutDateAction } from "../actions/create-blackout-date.action";
 import { deleteBlackoutDateAction } from "../actions/delete-blackout-date.action";
+import { unlockBlackoutDatesAction } from "../actions/unlock-blackout-dates.action";
 import {
   buildCalendarMonthGrid,
   type CalendarBookingItem,
@@ -115,6 +116,7 @@ export function AdminCalendarManager({
   const [isBlockDialogOpen, setIsBlockDialogOpen] = useState(false);
   const [singleBlockReason, setSingleBlockReason] = useState("");
   const [blackoutToUnlock, setBlackoutToUnlock] = useState<BlackoutDateRecord | null>(null);
+  const [unlockSingleDateTarget, setUnlockSingleDateTarget] = useState<string | null>(null);
   const [bookingToCancel, setBookingToCancel] = useState<CalendarBookingItem | null>(null);
 
   // Feedback
@@ -132,6 +134,12 @@ export function AdminCalendarManager({
 
   const selectedDayBookings = bookingsByDate[selectedDateStr] ?? [];
   const selectedBlackout = findBlackoutForDate(selectedDateStr, blackoutDates);
+  const multiSelectedBlockedDates = multiSelectedDates.filter((d) =>
+    Boolean(findBlackoutForDate(d, blackoutDates)),
+  );
+  const multiSelectedOpenDates = multiSelectedDates.filter(
+    (d) => !findBlackoutForDate(d, blackoutDates),
+  );
 
   const monthHeading = new Date(Date.UTC(viewYear, viewMonth, 1)).toLocaleDateString(
     displayLocale,
@@ -213,7 +221,7 @@ export function AdminCalendarManager({
   };
 
   const handleBulkBlock = async () => {
-    if (multiSelectedDates.length === 0 || !bulkReason.trim()) {
+    if (multiSelectedOpenDates.length === 0 || !bulkReason.trim()) {
       showError(t("actionError"));
       return;
     }
@@ -222,7 +230,7 @@ export function AdminCalendarManager({
     setErrorMsg(null);
 
     try {
-      const ranges = groupContiguousDatesToRanges(multiSelectedDates);
+      const ranges = groupContiguousDatesToRanges(multiSelectedOpenDates);
       const createdRecords: BlackoutDateRecord[] = [];
 
       for (const range of ranges) {
@@ -250,6 +258,33 @@ export function AdminCalendarManager({
         setMultiSelectedDates([]);
         setBulkReason("");
         showSuccess(t("actionSuccessBlocked"));
+      } else {
+        showError(t("actionError"));
+      }
+    } catch {
+      showError(t("actionError"));
+    } finally {
+      setIsBulkSaving(false);
+    }
+  };
+
+  const handleBulkUnlock = async () => {
+    if (multiSelectedBlockedDates.length === 0) {
+      showError(t("actionError"));
+      return;
+    }
+
+    setIsBulkSaving(true);
+    setErrorMsg(null);
+
+    try {
+      const res = await unlockBlackoutDatesAction({ dates: multiSelectedBlockedDates });
+      if (res?.data) {
+        setBlackoutDates(res.data);
+        setIsMultiSelectMode(false);
+        setMultiSelectedDates([]);
+        setBulkReason("");
+        showSuccess(t("actionSuccessUnlocked"));
       } else {
         showError(t("actionError"));
       }
@@ -297,7 +332,7 @@ export function AdminCalendarManager({
     });
   };
 
-  const handleConfirmUnlock = () => {
+  const handleConfirmUnlockPeriod = () => {
     if (!blackoutToUnlock) return;
     const targetId = blackoutToUnlock.id;
 
@@ -314,6 +349,29 @@ export function AdminCalendarManager({
         showError(t("actionError"));
       } finally {
         setBlackoutToUnlock(null);
+        setUnlockSingleDateTarget(null);
+      }
+    });
+  };
+
+  const handleConfirmUnlockSingleDate = () => {
+    if (!unlockSingleDateTarget) return;
+    const targetDate = unlockSingleDateTarget;
+
+    startTransition(async () => {
+      try {
+        const res = await unlockBlackoutDatesAction({ dates: [targetDate] });
+        if (res?.data) {
+          setBlackoutDates(res.data);
+          showSuccess(t("actionSuccessUnlocked"));
+        } else {
+          showError(t("actionError"));
+        }
+      } catch {
+        showError(t("actionError"));
+      } finally {
+        setBlackoutToUnlock(null);
+        setUnlockSingleDateTarget(null);
       }
     });
   };
@@ -641,22 +699,34 @@ export function AdminCalendarManager({
                   </div>
                 ) : (
                   <div className="flex flex-wrap gap-1.5">
-                    {multiSelectedDates.map((d) => (
-                      <Badge key={d} variant="outline" className="gap-1 font-mono text-[11px] pr-1">
-                        <span>{d}</span>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          className="h-4 w-4 p-0 hover:bg-transparent"
-                          onClick={() =>
-                            setMultiSelectedDates((prev) => prev.filter((item) => item !== d))
-                          }
+                    {multiSelectedDates.map((d) => {
+                      const isBlocked = Boolean(findBlackoutForDate(d, blackoutDates));
+                      return (
+                        <Badge
+                          key={d}
+                          variant="outline"
+                          className={`gap-1 font-mono text-[11px] pr-1 ${
+                            isBlocked
+                              ? "border-destructive/40 bg-destructive/10 text-destructive"
+                              : ""
+                          }`}
                         >
-                          <X className="size-3" />
-                        </Button>
-                      </Badge>
-                    ))}
+                          {isBlocked && <Lock className="size-2.5 shrink-0" />}
+                          <span>{d}</span>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="h-4 w-4 p-0 hover:bg-transparent"
+                            onClick={() =>
+                              setMultiSelectedDates((prev) => prev.filter((item) => item !== d))
+                            }
+                          >
+                            <X className="size-3" />
+                          </Button>
+                        </Badge>
+                      );
+                    })}
                   </div>
                 )}
 
@@ -673,27 +743,51 @@ export function AdminCalendarManager({
                   />
                 </div>
 
-                <div className="flex items-center justify-between gap-2 pt-2 border-t">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="h-8 text-xs"
-                    onClick={() => setMultiSelectedDates([])}
-                    disabled={multiSelectedDates.length === 0 || isBulkSaving}
-                  >
-                    {t("btnClearSelection")}
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    className="h-8 text-xs gap-1.5"
-                    disabled={multiSelectedDates.length === 0 || !bulkReason.trim() || isBulkSaving}
-                    onClick={handleBulkBlock}
-                  >
-                    <Lock className="size-3.5" />
-                    <span>{isBulkSaving ? t("btnLockingDates") : t("btnLockSelectedDates")}</span>
-                  </Button>
+                <div className="flex flex-col gap-2 pt-2 border-t">
+                  <div className="flex items-center justify-between gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="h-8 text-xs"
+                      onClick={() => setMultiSelectedDates([])}
+                      disabled={multiSelectedDates.length === 0 || isBulkSaving}
+                    >
+                      {t("btnClearSelection")}
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      className="h-8 text-xs gap-1.5"
+                      disabled={
+                        multiSelectedOpenDates.length === 0 || !bulkReason.trim() || isBulkSaving
+                      }
+                      onClick={handleBulkBlock}
+                    >
+                      <Lock className="size-3.5" />
+                      <span>{isBulkSaving ? t("btnLockingDates") : t("btnLockSelectedDates")}</span>
+                    </Button>
+                  </div>
+
+                  {multiSelectedBlockedDates.length > 0 && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="h-8 w-full text-xs gap-1.5 border-emerald-500/40 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10"
+                      disabled={isBulkSaving}
+                      onClick={handleBulkUnlock}
+                    >
+                      <LockOpen className="size-3.5" />
+                      <span>
+                        {isBulkSaving
+                          ? t("btnUnlockingDates")
+                          : t("btnUnlockSelectedDates", {
+                              count: multiSelectedBlockedDates.length,
+                            })}
+                      </span>
+                    </Button>
+                  )}
                 </div>
               </CardContent>
             </Card>
@@ -731,7 +825,10 @@ export function AdminCalendarManager({
                       variant="outline"
                       size="sm"
                       className="h-8 text-xs gap-1.5 border-emerald-500/40 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10"
-                      onClick={() => setBlackoutToUnlock(selectedBlackout)}
+                      onClick={() => {
+                        setBlackoutToUnlock(selectedBlackout);
+                        setUnlockSingleDateTarget(selectedDateStr);
+                      }}
                     >
                       <LockOpen className="size-3.5" />
                       <span>{t("btnUnlockDate")}</span>
@@ -933,6 +1030,75 @@ export function AdminCalendarManager({
               </CardContent>
             </Card>
           )}
+
+          {/* All Blocked Periods Card */}
+          <Card className="bg-card shadow-xs">
+            <CardHeader className="pb-3 border-b">
+              <div className="flex items-center justify-between gap-2">
+                <CardTitle className="font-serif text-sm font-semibold flex items-center gap-2">
+                  <Lock className="size-3.5 text-destructive" />
+                  <span>{t("blockedPeriodsTitle")}</span>
+                </CardTitle>
+                <Badge variant="outline" className="text-[10px] font-mono">
+                  {blackoutDates.length}
+                </Badge>
+              </div>
+            </CardHeader>
+            <CardContent className="pt-3">
+              {blackoutDates.length === 0 ? (
+                <p className="text-xs text-muted-foreground text-center py-3">
+                  {t("blockedPeriodsEmpty")}
+                </p>
+              ) : (
+                <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
+                  {blackoutDates.map((item) => (
+                    <div
+                      key={item.id}
+                      className="flex items-center justify-between gap-2 rounded-lg border border-border bg-muted/20 p-2.5 text-xs"
+                    >
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="h-auto p-0 flex-1 flex flex-col items-start text-left hover:bg-transparent min-w-0"
+                        onClick={() => {
+                          const [y = viewYear, m = viewMonth + 1] = item.startDate
+                            .split("-")
+                            .map((v) => Number.parseInt(v, 10));
+                          setViewYear(y);
+                          setViewMonth(m - 1);
+                          setIsMultiSelectMode(false);
+                          setSelectedDateStr(item.startDate);
+                        }}
+                      >
+                        <span className="font-mono font-semibold text-foreground truncate max-w-full">
+                          {item.startDate === item.endDate
+                            ? item.startDate
+                            : `${item.startDate} – ${item.endDate}`}
+                        </span>
+                        <span className="text-[11px] text-muted-foreground truncate max-w-full">
+                          {item.reason}
+                        </span>
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="h-7 px-2 text-[11px] shrink-0 border-emerald-500/40 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 gap-1"
+                        onClick={() => {
+                          setBlackoutToUnlock(item);
+                          setUnlockSingleDateTarget(null);
+                        }}
+                      >
+                        <LockOpen className="size-3" />
+                        <span>{t("btnUnlockPeriodShort")}</span>
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
         </div>
       </div>
 
@@ -997,33 +1163,76 @@ export function AdminCalendarManager({
       {/* Unlock Blackout Dialog */}
       <Dialog
         open={Boolean(blackoutToUnlock)}
-        onOpenChange={(open) => !open && setBlackoutToUnlock(null)}
+        onOpenChange={(open) => {
+          if (!open) {
+            setBlackoutToUnlock(null);
+            setUnlockSingleDateTarget(null);
+          }
+        }}
       >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="font-serif">{t("dialogUnlockTitle")}</DialogTitle>
-            <DialogDescription className="text-xs">{t("dialogUnlockDesc")}</DialogDescription>
+            <DialogDescription className="text-xs">
+              {blackoutToUnlock &&
+              unlockSingleDateTarget &&
+              blackoutToUnlock.startDate !== blackoutToUnlock.endDate
+                ? t("dialogUnlockSingleChoiceDesc", {
+                    period: `${blackoutToUnlock.startDate} – ${blackoutToUnlock.endDate}`,
+                    date: unlockSingleDateTarget,
+                  })
+                : t("dialogUnlockDesc")}
+            </DialogDescription>
           </DialogHeader>
-          <DialogFooter className="gap-2 sm:gap-2">
+          <DialogFooter className="gap-2 sm:gap-2 flex-wrap">
             <Button
               type="button"
               variant="outline"
               size="sm"
               className="h-8 text-xs"
               disabled={isPending}
-              onClick={() => setBlackoutToUnlock(null)}
+              onClick={() => {
+                setBlackoutToUnlock(null);
+                setUnlockSingleDateTarget(null);
+              }}
             >
               {t("btnCancel")}
             </Button>
-            <Button
-              type="button"
-              size="sm"
-              className="h-8 text-xs"
-              disabled={isPending}
-              onClick={handleConfirmUnlock}
-            >
-              {t("btnConfirmUnlock")}
-            </Button>
+            {blackoutToUnlock &&
+            unlockSingleDateTarget &&
+            blackoutToUnlock.startDate !== blackoutToUnlock.endDate ? (
+              <>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-8 text-xs border-emerald-500/40 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10"
+                  disabled={isPending}
+                  onClick={handleConfirmUnlockSingleDate}
+                >
+                  {t("btnUnlockOnlyThisDate", { date: unlockSingleDateTarget })}
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  className="h-8 text-xs"
+                  disabled={isPending}
+                  onClick={handleConfirmUnlockPeriod}
+                >
+                  {t("btnUnlockEntirePeriod")}
+                </Button>
+              </>
+            ) : (
+              <Button
+                type="button"
+                size="sm"
+                className="h-8 text-xs"
+                disabled={isPending}
+                onClick={handleConfirmUnlockPeriod}
+              >
+                {t("btnConfirmUnlock")}
+              </Button>
+            )}
           </DialogFooter>
         </DialogContent>
       </Dialog>

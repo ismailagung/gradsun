@@ -7,6 +7,7 @@ import {
   groupBookingsByDate,
   groupContiguousDatesToRanges,
   isManualBookingCode,
+  subtractDatesFromRange,
 } from "@/modules/schedules/services/admin-calendar.service";
 
 describe("Admin Calendar Service & Integration (TDD)", () => {
@@ -107,6 +108,29 @@ describe("Admin Calendar Service & Integration (TDD)", () => {
     expect(isManualBookingCode("GS-M-2026-4912")).toBe(true);
     expect(isManualBookingCode("GRAD-M-2026-0001")).toBe(true);
     expect(isManualBookingCode("GS-2026-4912")).toBe(false);
+  });
+
+  it("splits or trims a blackout range cleanly when unlocking partial dates", () => {
+    // Unlock middle day Dec 15 from Dec 13-19 -> Dec 13-14 and Dec 16-19
+    expect(subtractDatesFromRange("2026-12-13", "2026-12-19", new Set(["2026-12-15"]))).toEqual([
+      { startDate: "2026-12-13", endDate: "2026-12-14" },
+      { startDate: "2026-12-16", endDate: "2026-12-19" },
+    ]);
+
+    // Unlock multiple non-contiguous days Dec 14 and Dec 18-19
+    expect(
+      subtractDatesFromRange(
+        "2026-12-13",
+        "2026-12-19",
+        new Set(["2026-12-14", "2026-12-18", "2026-12-19"]),
+      ),
+    ).toEqual([
+      { startDate: "2026-12-13", endDate: "2026-12-13" },
+      { startDate: "2026-12-15", endDate: "2026-12-17" },
+    ]);
+
+    // Unlock entire single-day blackout -> empty array
+    expect(subtractDatesFromRange("2026-12-13", "2026-12-13", new Set(["2026-12-13"]))).toEqual([]);
   });
 
   it("moves blackout management out of General Settings into dedicated /admin/calendar page", () => {

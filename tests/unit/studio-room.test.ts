@@ -7,6 +7,7 @@ import { CreateBlackoutDateUseCase } from "@/modules/schedules/use-cases/create-
 import { DeleteBlackoutDateUseCase } from "@/modules/schedules/use-cases/delete-blackout-date.use-case";
 import { GetBlackoutDatesUseCase } from "@/modules/schedules/use-cases/get-blackout-dates.use-case";
 import { GetStudioRoomsUseCase } from "@/modules/schedules/use-cases/get-studio-rooms.use-case";
+import { UnlockBlackoutDatesUseCase } from "@/modules/schedules/use-cases/unlock-blackout-dates.use-case";
 
 describe("Schedules & Studios Domain Use Cases", () => {
   const mockStudioRoom: StudioRoom = {
@@ -202,6 +203,83 @@ describe("Schedules & Studios Domain Use Cases", () => {
         "Blackout date not found",
       );
       expect(repository.delete).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("UnlockBlackoutDatesUseCase", () => {
+    it("splits an existing blackout range when unlocking selected middle dates and preserves reason", async () => {
+      const decBlackout: BlackoutDate = {
+        id: "blk-dec",
+        studioRoomId: null,
+        startDate: new Date("2026-12-13T00:00:00.000Z"),
+        endDate: new Date("2026-12-19T00:00:00.000Z"),
+        reason: "Annual Studio Leave",
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      };
+      const split1: BlackoutDate = {
+        ...decBlackout,
+        id: "blk-dec-1",
+        startDate: new Date("2026-12-13T00:00:00.000Z"),
+        endDate: new Date("2026-12-14T00:00:00.000Z"),
+      };
+      const split2: BlackoutDate = {
+        ...decBlackout,
+        id: "blk-dec-2",
+        startDate: new Date("2026-12-16T00:00:00.000Z"),
+        endDate: new Date("2026-12-19T00:00:00.000Z"),
+      };
+
+      const findAllMock = vi
+        .fn()
+        .mockResolvedValueOnce([decBlackout])
+        .mockResolvedValueOnce([split1, split2]);
+
+      const repository = createMockBlackoutDateRepository({
+        findAll: findAllMock,
+      });
+      const useCase = new UnlockBlackoutDatesUseCase(repository);
+
+      const updated = await useCase.execute({ dates: ["2026-12-15"] });
+
+      expect(repository.delete).toHaveBeenCalledWith("blk-dec");
+      expect(repository.create).toHaveBeenCalledTimes(2);
+      expect(updated).toEqual([
+        {
+          id: "blk-dec-1",
+          startDate: "2026-12-13",
+          endDate: "2026-12-14",
+          reason: "Annual Studio Leave",
+        },
+        {
+          id: "blk-dec-2",
+          startDate: "2026-12-16",
+          endDate: "2026-12-19",
+          reason: "Annual Studio Leave",
+        },
+      ]);
+    });
+
+    it("deletes the blackout record completely when all its dates are unlocked", async () => {
+      const decBlackout: BlackoutDate = {
+        id: "blk-dec",
+        studioRoomId: null,
+        startDate: new Date("2026-12-13T00:00:00.000Z"),
+        endDate: new Date("2026-12-14T00:00:00.000Z"),
+        reason: "Short Break",
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      };
+
+      const findAllMock = vi.fn().mockResolvedValueOnce([decBlackout]).mockResolvedValueOnce([]);
+      const repository = createMockBlackoutDateRepository({ findAll: findAllMock });
+      const useCase = new UnlockBlackoutDatesUseCase(repository);
+
+      const updated = await useCase.execute({ dates: ["2026-12-13", "2026-12-14"] });
+
+      expect(repository.delete).toHaveBeenCalledWith("blk-dec");
+      expect(repository.create).not.toHaveBeenCalled();
+      expect(updated).toEqual([]);
     });
   });
 

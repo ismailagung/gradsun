@@ -113,3 +113,25 @@ export function findBlackoutForDate(
 ): BlackoutDateRecord | undefined {
   return blackouts.find((b) => b.startDate <= dateStr && dateStr <= b.endDate);
 }
+
+/** Subtracts a set of YYYY-MM-DD dates from a blackout range, returning minimal remaining contiguous sub-ranges. */
+export function subtractDatesFromRange(
+  startDate: string,
+  endDate: string,
+  datesToRemove: Set<string>,
+): { startDate: string; endDate: string }[] {
+  const [sy = 1970, sm = 1, sd = 1] = startDate.split("-").map((v) => Number.parseInt(v, 10));
+  const cursor = new Date(Date.UTC(sy, sm - 1, sd));
+  const remainingDates: string[] = [];
+
+  for (let guard = 0; guard < 400; guard++) {
+    const currentStr = cursor.toISOString().slice(0, 10);
+    if (currentStr > endDate) break;
+    if (!datesToRemove.has(currentStr)) {
+      remainingDates.push(currentStr);
+    }
+    cursor.setUTCDate(cursor.getUTCDate() + 1);
+  }
+
+  return groupContiguousDatesToRanges(remainingDates);
+}
