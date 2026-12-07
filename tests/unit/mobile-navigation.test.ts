@@ -31,6 +31,9 @@ describe("Mobile Floating Pill Navigation Dock", () => {
       ]);
       expect(items.find((item) => item.href === "/gallery")?.active).toBe(true);
       expect(items.find((item) => item.href === "/")?.active).toBe(false);
+      expect(items[2]?.href).toBe("/packages");
+      expect(items[2]?.featured).toBe(true);
+      expect(items.filter((item) => item.featured)).toHaveLength(1);
     });
   });
 
@@ -68,6 +71,7 @@ describe("Mobile Floating Pill Navigation Dock", () => {
       expect(dockSource).toContain("md:hidden");
       expect(dockSource).toContain("rounded-full");
       expect(dockSource).toContain("min-h-12");
+      expect(dockSource).toContain("item.featured");
       expect(dockSource).not.toContain("<button");
     });
 

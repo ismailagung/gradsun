@@ -72,6 +72,7 @@ export function getPublicMobileDockItems(
       label: tNav("mobilePackages"),
       icon: Camera,
       active: isNavActive(pathname, "/packages"),
+      featured: true,
     },
     {
       key: "track",
