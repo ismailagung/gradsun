@@ -35,7 +35,11 @@
     "btnBulkRemove": "Remove Selected ({count})",
     "btnClearSelection": "Clear",
     "selectAllRows": "Select all items",
-    "selectRowLabel": "Select {name}"
+    "selectRowLabel": "Select {name}",
+    "previousSlide": "Previous slide",
+    "nextSlide": "Next slide",
+    "goToSlide": "Go to slide {number}",
+    "slideCounter": "{current} / {total}"
   },
   "nav": {
     "brand": "Gradsun",

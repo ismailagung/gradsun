@@ -35,7 +35,11 @@
     "btnBulkRemove": "Hapus Terpilih ({count})",
     "btnClearSelection": "Batal Pilih",
     "selectAllRows": "Pilih semua item",
-    "selectRowLabel": "Pilih {name}"
+    "selectRowLabel": "Pilih {name}",
+    "previousSlide": "Slide sebelumnya",
+    "nextSlide": "Slide berikutnya",
+    "goToSlide": "Lihat slide {number}",
+    "slideCounter": "{current} / {total}"
   },
   "nav": {
     "brand": "Gradsun",

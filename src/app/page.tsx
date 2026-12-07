@@ -6,6 +6,7 @@ import { Badge } from "@/common/components/ui/badge";
 import { Button } from "@/common/components/ui/button";
 import { Card, CardContent } from "@/common/components/ui/card";
 import { ImageLightboxTrigger } from "@/modules/content/components/image-lightbox-trigger";
+import { MobileSwipeShowcase } from "@/modules/content/components/mobile-swipe-showcase";
 import { PackageShowcaseCard } from "@/modules/content/components/package-showcase-card";
 import { ContentRepository } from "@/modules/content/repositories/content.repository";
 import { resolveRecentGalleryHighlights } from "@/modules/content/services/gallery-highlights.service";
@@ -200,7 +201,7 @@ export default async function HomePage() {
               </p>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            <MobileSwipeShowcase desktopGridClassName="md:grid md:grid-cols-2 lg:grid-cols-3 md:gap-6">
               {recentGalleryHighlights.map((item) => (
                 <Card
                   key={item.id}
@@ -241,7 +242,7 @@ export default async function HomePage() {
                   </CardContent>
                 </Card>
               ))}
-            </div>
+            </MobileSwipeShowcase>
           </div>
         </section>
 
@@ -261,7 +262,7 @@ export default async function HomePage() {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <MobileSwipeShowcase desktopGridClassName="md:grid md:grid-cols-2 lg:grid-cols-4 md:gap-6">
             {showcaseCards.map((card, index) => (
               <PackageShowcaseCard
                 key={card.key}
@@ -278,7 +279,7 @@ export default async function HomePage() {
                 stagger={index % 2 === 1}
               />
             ))}
-          </div>
+          </MobileSwipeShowcase>
         </section>
 
         {/* 4. WALL OF LOVE / TESTIMONIALS */}
