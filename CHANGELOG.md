@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.1.0](https://github.com/ismailagung/gradsun/compare/gradsun-v1.0.0...gradsun-v1.1.0) (2026-12-07)
+
+
+### Features
+
+* upgrade storefront UX, performance, QRIS download, global toasts, and live previews ([#181](https://github.com/ismailagung/gradsun/issues/181)) ([384bb4b](https://github.com/ismailagung/gradsun/commit/384bb4b7104c1414ca8ea457b400fafb1b1ebb3e))
+
+
+### Documentation
+
+* **changelog:** enrich v1.0.0 net-delta release notes with v0.7.0-v0.9.0 milestones ([#178](https://github.com/ismailagung/gradsun/issues/178)) ([b1ddc44](https://github.com/ismailagung/gradsun/commit/b1ddc44d10cae6ff394a26e54b5b597fba9e5380))
+
 ## [1.0.0](https://github.com/ismailagung/gradsun/compare/gradsun-v0.6.0...gradsun-v1.0.0) (2026-12-08)
 
 ### Added
