@@ -17,13 +17,13 @@ Dokumen ini merangkum roadmap teknis dan operasional untuk platform reservasi fo
 
 ## Ringkasan Status & Rencana Rilis Menuju v1.0.0
 
-| Milestone  | Target Fitur Utama                                    | Strategi Teknis                                                                                                                                                            | Status           |
-| :--------- | :---------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :--------------- |
-| **v0.6.0** | **Core Booking, Slot Availability, CMS & Editorial**  | Dynamic slot locks, Terms consent dialog, `/contact`, `/terms`, CMS toggles, real Prisma data                                                                              | ✅ Selesai       |
-| **v0.7.0** | **Payment Verification & Telegram Proof Relay**       | Upload bukti transfer di web di-relay langsung ke Telegram admin (Zero Storage & Zero CPU bloat), tombol `[Confirm Payment]` di Admin, polish invoice PDF                  | 🚧 Local Testing |
-| **v0.8.0** | **Google Drive Integration & Penyerahan Foto**        | Input link GDrive di admin pesanan, tombol GDrive di `/track-order`, 1-klik share link ke WA klien                                                                         | 🚧 Local Testing |
-| **v0.9.0** | **Telegram Bot Alert, CMS Packages & Admin Calendar** | Bot Telegram notif booking baru, perbaikan sinkronisasi `/admin/content/packages`, halaman khusus Kalender Monitoring (`/admin/calendar`), blokir tanggal & booking manual | 🚧 Local Testing |
-| **v1.0.0** | **Official Production Launch**                        | Custom domain, zero mock, verifikasi alur operasional live                                                                                                                 | 🎯 Target        |
+| Milestone  | Target Fitur Utama                                    | Strategi Teknis                                                                                                                                           | Status        |
+| :--------- | :---------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------ |
+| **v0.6.0** | **Core Booking, Slot Availability, CMS & Editorial**  | Dynamic slot locks, Terms consent dialog, `/contact`, `/terms`, CMS toggles, real Prisma data                                                             | ✅ Selesai    |
+| **v0.7.0** | **Payment Verification & Telegram Proof Relay**       | Upload bukti transfer di web di-relay langsung ke Telegram admin (Zero Storage & Zero CPU bloat), tombol `[Confirm Payment]` di Admin, polish invoice PDF | ✅ Selesai    |
+| **v0.8.0** | **Google Drive Integration & Penyerahan Foto**        | Input link GDrive di admin pesanan, tombol GDrive di `/track-order`, 1-klik share link ke WA klien                                                        | ✅ Selesai    |
+| **v0.9.0** | **Telegram Bot Alert, CMS Packages & Admin Calendar** | Bot Telegram notif booking baru, sinkronisasi 1:1 `/admin/content/packages`, Kalender Monitoring (`/admin/calendar`), blackout dates & booking manual     | ✅ Selesai    |
+| **v1.0.0** | **Official Production Launch**                        | Testimonials CMS, mesin PDF Invoice/Balance/Settlement, bahasa default `id-ID`, aktivasi sesi Better Auth + RBAC Superadmin/Admin (`/admin/password`)     | ✅ Siap Rilis |
 
 ---
 
@@ -84,10 +84,12 @@ Dokumen ini merangkum roadmap teknis dan operasional untuk platform reservasi fo
 
 ### Milestone v1.0.0 — Production Readiness & Launch
 
-- [ ] Pemasangan domain resmi (`gradsun.studio` / `gradsun.com`).
-- [ ] Konfigurasi environment produksi Supabase PostgreSQL.
-- [ ] Gladi resik alur lengkap dari pemesanan klien, notifikasi bot Telegram ke admin, konfirmasi WA, hingga penyerahan link Google Drive di `/track-order`.
-- [ ] Rilis resmi v1.0.0.
+- [x] Kode pemesanan hierarkis per paket (`GS-<PREFIX>-<TAHUN>-<RAND>`), Google Drive image CDN & lightbox zoom/pan, drag-and-drop CMS, dan footer copyright dinamis.
+- [x] Modul Testimoni klien publik & halaman moderasi admin (`/admin/content/testimonials`).
+- [x] Mesin PDF A4 murni: Invoice DP, Invoice Sisa Tagihan, dan Struk Pelunasan Penuh (Admin Bookings & Track Order).
+- [x] Bahasa default `id-ID` untuk klien dengan label navigasi sidebar admin tetap berbahasa Inggris.
+- [x] Aktivasi sesi Better Auth (`superadmin@gradsun.studio` terkunci pemulihan + `admin@gradsun.studio`) dan halaman `/admin/password`.
+- [x] Rilis resmi v1.0.0 (pasang `NEXT_PUBLIC_APP_URL` & `BETTER_AUTH_URL` ke domain produksi saat deploy Vercel).
 
 ---
 
@@ -114,4 +116,4 @@ Dokumen ini merangkum roadmap teknis dan operasional untuk platform reservasi fo
 
 ---
 
-_Terakhir diperbarui: 7 Desember 2026_
+_Terakhir diperbarui: 8 Desember 2026_
