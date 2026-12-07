@@ -1,4 +1,7 @@
-export const DELETE_CONFIRMATION_KEYWORD = "HAPUS";
+export {
+  DELETE_CONFIRMATION_KEYWORD,
+  matchesDeleteConfirmationKeyword,
+} from "@/common/utils/delete-confirmation";
 
 export interface DeletionCandidate {
   status: string;
@@ -19,9 +22,4 @@ export function isBookingDeletionAllowed(status: string, paymentStatus: string):
  */
 export function requiresDeleteConfirmationKeyword(items: DeletionCandidate[]): boolean {
   return items.some((item) => item.paymentStatus === "PAID_FULL");
-}
-
-/** Validates whether user input matches the required confirmation keyword. */
-export function matchesDeleteConfirmationKeyword(input?: string | null): boolean {
-  return (input ?? "").trim().toUpperCase() === DELETE_CONFIRMATION_KEYWORD;
 }

@@ -2,7 +2,6 @@
 
 import { cn } from "cn";
 import {
-  AlertTriangle,
   Ban,
   Building,
   Calendar,
@@ -27,6 +26,7 @@ import {
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
+import { ConfirmDeleteDialog } from "@/common/components/shared/confirm-delete-dialog";
 import { Badge } from "@/common/components/ui/badge";
 import { Button } from "@/common/components/ui/button";
 import {
@@ -67,7 +67,6 @@ import { rejectReservationAction } from "@/modules/reservations/actions/reject-r
 import { updateReservationStatusAction } from "@/modules/reservations/actions/update-reservation-status.action";
 import { verifyPaymentAction } from "@/modules/reservations/actions/verify-payment.action";
 import {
-  DELETE_CONFIRMATION_KEYWORD,
   isBookingDeletionAllowed,
   matchesDeleteConfirmationKeyword,
   requiresDeleteConfirmationKeyword,
@@ -116,7 +115,6 @@ export function AdminBookingsManager({ initialBookings }: AdminBookingsManagerPr
   const [bookingToComplete, setBookingToComplete] = useState<BookingRecord | null>(null);
   const [selectedDeleteCodes, setSelectedDeleteCodes] = useState<string[]>([]);
   const [bookingsPendingDelete, setBookingsPendingDelete] = useState<BookingRecord[] | null>(null);
-  const [deleteKeywordInput, setDeleteKeywordInput] = useState<string>("");
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [gdriveUrlInput, setGdriveUrlInput] = useState<string>("");
   const [gdriveError, setGdriveError] = useState<string | null>(null);
@@ -136,7 +134,6 @@ export function AdminBookingsManager({ initialBookings }: AdminBookingsManagerPr
   const openDeleteDialog = (targets: BookingRecord[]) => {
     if (targets.length === 0) return;
     setBookingsPendingDelete(targets);
-    setDeleteKeywordInput("");
     setDeleteError(null);
   };
 
@@ -146,13 +143,13 @@ export function AdminBookingsManager({ initialBookings }: AdminBookingsManagerPr
     );
   };
 
-  const handleConfirmDelete = () => {
+  const handleConfirmDelete = (confirmationText: string) => {
     if (!bookingsPendingDelete || bookingsPendingDelete.length === 0) return;
 
     const targetNeedsKeyword = requiresDeleteConfirmationKeyword(
       bookingsPendingDelete.map(toDeletionCandidate),
     );
-    if (targetNeedsKeyword && !matchesDeleteConfirmationKeyword(deleteKeywordInput)) {
+    if (targetNeedsKeyword && !matchesDeleteConfirmationKeyword(confirmationText)) {
       setDeleteError(tBookings("deleteKeywordError"));
       return;
     }
@@ -164,7 +161,7 @@ export function AdminBookingsManager({ initialBookings }: AdminBookingsManagerPr
       try {
         const res = await deleteReservationsAction({
           codes,
-          confirmationText: deleteKeywordInput,
+          confirmationText,
         });
 
         if (res?.serverError || !res?.data) {
@@ -179,7 +176,6 @@ export function AdminBookingsManager({ initialBookings }: AdminBookingsManagerPr
           setSelectedBooking(null);
         }
         setBookingsPendingDelete(null);
-        setDeleteKeywordInput("");
         setActionSuccess(tBookings("deleteSuccess", { count: res.data.deletedCount }));
         setTimeout(() => setActionSuccess(null), 3000);
       } catch (err: unknown) {
@@ -1047,112 +1043,29 @@ export function AdminBookingsManager({ initialBookings }: AdminBookingsManagerPr
       </Dialog>
 
       {/* Permanent Delete / Bulk Remove History Confirmation Dialog */}
-      <Dialog
+      <ConfirmDeleteDialog
         open={Boolean(bookingsPendingDelete)}
         onOpenChange={(open) => {
           if (!open) {
             setBookingsPendingDelete(null);
-            setDeleteKeywordInput("");
             setDeleteError(null);
           }
         }}
-      >
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle className="font-serif text-destructive flex items-center gap-2">
-              <Trash2 className="size-5" />
-              <span>{tBookings("deleteDialogTitle")}</span>
-            </DialogTitle>
-            <DialogDescription className="text-xs pt-1 leading-relaxed">
-              {bookingsPendingDelete &&
-                tBookings("deleteDialogDesc", { count: bookingsPendingDelete.length })}
-            </DialogDescription>
-          </DialogHeader>
-
-          {bookingsPendingDelete ? (
-            <div className="space-y-3 py-1">
-              <div className="flex flex-wrap gap-1.5 rounded-md border bg-muted/30 p-2.5">
-                {bookingsPendingDelete.slice(0, 6).map((b) => (
-                  <Badge
-                    key={b.id}
-                    variant={b.paymentStatusKey === "paidFull" ? "default" : "secondary"}
-                    className="font-mono text-[11px]"
-                  >
-                    {b.id}
-                  </Badge>
-                ))}
-                {bookingsPendingDelete.length > 6 ? (
-                  <Badge variant="outline" className="text-[11px]">
-                    {tBookings("moreCountBadge", { count: bookingsPendingDelete.length - 6 })}
-                  </Badge>
-                ) : null}
-              </div>
-
-              {deleteDialogRequiresKeyword ? (
-                <div className="space-y-2.5 rounded-lg border border-destructive/40 bg-destructive/5 p-3">
-                  <div className="flex items-start gap-2 text-xs text-destructive">
-                    <AlertTriangle className="size-4 shrink-0 mt-0.5" />
-                    <span className="leading-relaxed">{tBookings("deletePaidFullWarning")}</span>
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="deleteKeywordInput" className="text-xs font-medium">
-                      {tBookings("deleteKeywordLabel", { keyword: DELETE_CONFIRMATION_KEYWORD })}
-                    </Label>
-                    <Input
-                      id="deleteKeywordInput"
-                      value={deleteKeywordInput}
-                      onChange={(e) => {
-                        setDeleteKeywordInput(e.target.value);
-                        if (deleteError) setDeleteError(null);
-                      }}
-                      placeholder={tBookings("deleteKeywordPlaceholder", {
-                        keyword: DELETE_CONFIRMATION_KEYWORD,
-                      })}
-                      className="h-8 text-xs font-mono uppercase bg-background"
-                    />
-                  </div>
-                </div>
-              ) : null}
-
-              {deleteError ? (
-                <p className="text-[11px] font-medium text-destructive">{deleteError}</p>
-              ) : null}
-            </div>
-          ) : null}
-
-          <DialogFooter className="gap-2 sm:gap-0 pt-3 border-t">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="h-8 text-xs"
-              onClick={() => {
-                setBookingsPendingDelete(null);
-                setDeleteKeywordInput("");
-                setDeleteError(null);
-              }}
-              disabled={isPending}
-            >
-              {tBookings("btnCancelDelete")}
-            </Button>
-            <Button
-              type="button"
-              variant="destructive"
-              size="sm"
-              className="h-8 text-xs font-semibold gap-1.5"
-              disabled={
-                isPending ||
-                (deleteDialogRequiresKeyword &&
-                  !matchesDeleteConfirmationKeyword(deleteKeywordInput))
-              }
-              onClick={handleConfirmDelete}
-            >
-              <Trash2 className="size-3.5" />
-              <span>{tBookings("btnConfirmDelete")}</span>
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+        title={tBookings("deleteDialogTitle")}
+        description={
+          bookingsPendingDelete
+            ? tBookings("deleteDialogDesc", { count: bookingsPendingDelete.length })
+            : ""
+        }
+        itemLabels={bookingsPendingDelete?.map((b) => b.id) ?? []}
+        requireKeyword={deleteDialogRequiresKeyword}
+        warningText={deleteDialogRequiresKeyword ? tBookings("deletePaidFullWarning") : null}
+        errorMessage={deleteError}
+        isPending={isPending}
+        confirmLabel={tBookings("btnConfirmDelete")}
+        cancelLabel={tBookings("btnCancelDelete")}
+        onConfirm={handleConfirmDelete}
+      />
 
       {/* Detailed Booking Information Dialog */}
       <Dialog open={!!selectedBooking} onOpenChange={(open) => !open && setSelectedBooking(null)}>

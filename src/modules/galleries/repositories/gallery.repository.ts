@@ -229,4 +229,12 @@ export class GalleryRepository implements IGalleryRepository {
 
     return result.count;
   }
+
+  async deleteByIds(ids: string[]): Promise<number> {
+    if (ids.length === 0) return 0;
+    const result = await prisma.gallery.deleteMany({
+      where: { id: { in: ids } },
+    });
+    return result.count;
+  }
 }

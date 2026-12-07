@@ -15,6 +15,11 @@ export interface ICustomerRepository {
   findAllCustomers(filter?: { search?: string; location?: string }): Promise<CustomerAggregation[]>;
 }
 
+export function toCustomerDirectoryId(clientPhone: string, clientName: string): string {
+  const normalizedPhone = clientPhone.replace(/\D/g, "") || clientName.toLowerCase();
+  return `cust-${normalizedPhone}`;
+}
+
 export class CustomerRepository implements ICustomerRepository {
   async findAllCustomers(filter?: {
     search?: string;
@@ -38,8 +43,8 @@ export class CustomerRepository implements ICustomerRepository {
     const customerMap = new Map<string, CustomerAggregation>();
 
     for (const r of reservations) {
-      const normalizedPhone = r.clientPhone.replace(/\D/g, "") || r.clientName.toLowerCase();
-      const existing = customerMap.get(normalizedPhone);
+      const customerId = toCustomerDirectoryId(r.clientPhone, r.clientName);
+      const existing = customerMap.get(customerId);
 
       const isPaid =
         r.paymentStatus === "DP_PAID" ||
@@ -50,8 +55,8 @@ export class CustomerRepository implements ICustomerRepository {
       const orderSpent = isPaid ? r.grandTotal : 0;
 
       if (!existing) {
-        customerMap.set(normalizedPhone, {
-          id: `cust-${normalizedPhone}`,
+        customerMap.set(customerId, {
+          id: customerId,
           name: r.clientName,
           phone: r.clientPhone,
           instagram: r.instagramHandle ?? null,
@@ -99,5 +104,28 @@ export class CustomerRepository implements ICustomerRepository {
     customers.sort((a, b) => b.totalSpent - a.totalSpent);
 
     return customers;
+  }
+
+  async deleteCustomersByIds(customerIds: string[]): Promise<number> {
+    if (customerIds.length === 0) return 0;
+    const targetIds = new Set(customerIds);
+    const reservations = await prisma.reservation.findMany({
+      select: {
+        id: true,
+        clientPhone: true,
+        clientName: true,
+      },
+    });
+
+    const reservationIdsToDelete = reservations
+      .filter((r) => targetIds.has(toCustomerDirectoryId(r.clientPhone, r.clientName)))
+      .map((r) => r.id);
+
+    if (reservationIdsToDelete.length === 0) return 0;
+
+    const result = await prisma.reservation.deleteMany({
+      where: { id: { in: reservationIdsToDelete } },
+    });
+    return result.count;
   }
 }

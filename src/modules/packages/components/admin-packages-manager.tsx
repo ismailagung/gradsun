@@ -3,6 +3,7 @@
 import { Edit, Layers, Loader2, Plus, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
+import { ConfirmDeleteDialog } from "@/common/components/shared/confirm-delete-dialog";
 import { Badge } from "@/common/components/ui/badge";
 import { Button } from "@/common/components/ui/button";
 import {
@@ -12,6 +13,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/common/components/ui/card";
+import { Checkbox } from "@/common/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -31,7 +33,7 @@ import {
   TableRow,
 } from "@/common/components/ui/table";
 import { createPackageAction } from "../actions/create-package.action";
-import { deletePackageAction } from "../actions/delete-package.action";
+import { deletePackagesAction } from "../actions/delete-packages.action";
 import { updatePackageAction } from "../actions/update-package.action";
 import type { PackageWithAddons } from "../repositories/package.repository";
 
@@ -41,12 +43,14 @@ interface AdminPackagesManagerProps {
 
 export function AdminPackagesManager({ initialPackages }: AdminPackagesManagerProps) {
   const tPackages = useTranslations("adminPackages");
+  const tCommon = useTranslations("common");
 
   const [packages, setPackages] = useState<PackageWithAddons[]>(initialPackages);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [editingPackageId, setEditingPackageId] = useState<string | null>(null);
-  const [deletingPackage, setDeletingPackage] = useState<PackageWithAddons | null>(null);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [packagesToDelete, setPackagesToDelete] = useState<PackageWithAddons[] | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   // Form Fields
   const [title, setTitle] = useState("");
@@ -97,9 +101,9 @@ export function AdminPackagesManager({ initialPackages }: AdminPackagesManagerPr
     setIsDialogOpen(true);
   };
 
-  const openDeleteDialog = (pkg: PackageWithAddons) => {
-    setDeletingPackage(pkg);
-    setIsDeleteDialogOpen(true);
+  const openDeleteDialog = (targets: PackageWithAddons[]) => {
+    setDeleteError(null);
+    setPackagesToDelete(targets);
   };
 
   const handleTitleChange = (val: string) => {
@@ -173,20 +177,37 @@ export function AdminPackagesManager({ initialPackages }: AdminPackagesManagerPr
     }
   };
 
-  const handleDelete = async () => {
-    if (!deletingPackage) return;
+  const selectedSet = new Set(selectedIds);
+  const allSelected = packages.length > 0 && selectedIds.length === packages.length;
+  const selectedTargets = packages.filter((p) => selectedSet.has(p.id));
+
+  const handleToggleSelect = (id: string, checked: boolean) => {
+    setSelectedIds((prev) =>
+      checked ? (prev.includes(id) ? prev : [...prev, id]) : prev.filter((item) => item !== id),
+    );
+  };
+
+  const handleDelete = async (confirmationText: string) => {
+    if (!packagesToDelete || packagesToDelete.length === 0) return;
     setIsDeleting(true);
+    setDeleteError(null);
 
     try {
-      const res = await deletePackageAction({ id: deletingPackage.id });
-      if (res?.data?.success) {
-        setPackages((prev) => prev.filter((p) => p.id !== deletingPackage.id));
-        setIsDeleteDialogOpen(false);
-        setDeletingPackage(null);
+      const res = await deletePackagesAction({
+        ids: packagesToDelete.map((p) => p.id),
+        confirmationText,
+      });
+      if (res?.data) {
+        const deletedSet = new Set(res.data.deletedIds);
+        setPackages((prev) => prev.filter((p) => !deletedSet.has(p.id)));
+        setSelectedIds((prev) => prev.filter((id) => !deletedSet.has(id)));
+        setPackagesToDelete(null);
+      } else if (res?.serverError) {
+        setDeleteError(res.serverError);
       }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
-      setErrorMessage(msg);
+      setDeleteError(msg);
     } finally {
       setIsDeleting(false);
     }
@@ -234,6 +255,38 @@ export function AdminPackagesManager({ initialPackages }: AdminPackagesManagerPr
               ? "package tier configured."
               : "package tiers configured in PostgreSQL database."}
           </CardDescription>
+
+          {selectedTargets.length > 0 ? (
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2">
+              <div className="flex items-center gap-2 text-xs font-medium text-foreground">
+                <Trash2 className="size-3.5 text-destructive" />
+                <span>{tCommon("bulkSelectedCount", { count: selectedTargets.length })}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-8 text-xs"
+                  onClick={() => setSelectedIds([])}
+                  disabled={isDeleting}
+                >
+                  {tCommon("btnClearSelection")}
+                </Button>
+                <Button
+                  type="button"
+                  variant="destructive"
+                  size="sm"
+                  className="h-8 gap-1.5 text-xs font-semibold"
+                  onClick={() => openDeleteDialog(selectedTargets)}
+                  disabled={isDeleting}
+                >
+                  <Trash2 className="size-3.5" />
+                  <span>{tCommon("btnBulkRemove", { count: selectedTargets.length })}</span>
+                </Button>
+              </div>
+            </div>
+          ) : null}
         </CardHeader>
         <CardContent>
           {packages.length === 0 ? (
@@ -244,6 +297,18 @@ export function AdminPackagesManager({ initialPackages }: AdminPackagesManagerPr
             <Table>
               <TableHeader>
                 <TableRow>
+                  <TableHead className="w-10">
+                    <Checkbox
+                      checked={
+                        allSelected ? true : selectedTargets.length > 0 ? "indeterminate" : false
+                      }
+                      disabled={packages.length === 0 || isDeleting}
+                      aria-label={tCommon("selectAllRows")}
+                      onCheckedChange={(checked) => {
+                        setSelectedIds(checked ? packages.map((p) => p.id) : []);
+                      }}
+                    />
+                  </TableHead>
                   <TableHead>{tPackages("thName")}</TableHead>
                   <TableHead>{tPackages("thDuration")}</TableHead>
                   <TableHead>{tPackages("thPrice")}</TableHead>
@@ -253,70 +318,86 @@ export function AdminPackagesManager({ initialPackages }: AdminPackagesManagerPr
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {packages.map((pkg) => (
-                  <TableRow key={pkg.id}>
-                    <TableCell>
-                      <div className="flex flex-col">
-                        <div className="flex items-center gap-1.5">
-                          <span className="font-medium text-foreground">{pkg.title}</span>
-                          {pkg.codePrefix ? (
-                            <Badge variant="outline" className="text-[10px] font-mono py-0 px-1.5">
-                              {pkg.codePrefix}
-                            </Badge>
-                          ) : null}
+                {packages.map((pkg) => {
+                  const isChecked = selectedSet.has(pkg.id);
+                  return (
+                    <TableRow key={pkg.id} className={isChecked ? "bg-muted/30" : undefined}>
+                      <TableCell>
+                        <Checkbox
+                          checked={isChecked}
+                          disabled={isDeleting}
+                          aria-label={tCommon("selectRowLabel", { name: pkg.title })}
+                          onCheckedChange={(checked) =>
+                            handleToggleSelect(pkg.id, Boolean(checked))
+                          }
+                        />
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex flex-col">
+                          <div className="flex items-center gap-1.5">
+                            <span className="font-medium text-foreground">{pkg.title}</span>
+                            {pkg.codePrefix ? (
+                              <Badge
+                                variant="outline"
+                                className="text-[10px] font-mono py-0 px-1.5"
+                              >
+                                {pkg.codePrefix}
+                              </Badge>
+                            ) : null}
+                          </div>
+                          <span className="font-mono text-[11px] text-muted-foreground">
+                            {pkg.slug}
+                          </span>
                         </div>
-                        <span className="font-mono text-[11px] text-muted-foreground">
-                          {pkg.slug}
-                        </span>
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-xs">
-                      {pkg.durationMinutes} {tPackages("minutesSuffix")}
-                    </TableCell>
-                    <TableCell className="font-mono text-xs font-semibold">
-                      {formatPrice(pkg.basePrice)}
-                    </TableCell>
-                    <TableCell className="text-xs text-muted-foreground">
-                      {pkg.editQuota} {tPackages("photosSuffix")}
-                    </TableCell>
-                    <TableCell>
-                      {pkg.isActive ? (
-                        <Badge
-                          variant="outline"
-                          className="border-emerald-500/50 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-xs"
-                        >
-                          {tPackages("statusActive")}
-                        </Badge>
-                      ) : (
-                        <Badge variant="secondary" className="text-xs">
-                          {tPackages("statusArchived")}
-                        </Badge>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex items-center justify-end gap-1">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="h-8 w-8 p-0"
-                          onClick={() => openEditDialog(pkg)}
-                          aria-label={tPackages("btnEdit")}
-                        >
-                          <Edit className="size-3.5" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="h-8 w-8 p-0 text-destructive hover:text-destructive"
-                          onClick={() => openDeleteDialog(pkg)}
-                          aria-label={tPackages("btnDelete")}
-                        >
-                          <Trash2 className="size-3.5" />
-                        </Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
+                      </TableCell>
+                      <TableCell className="text-xs">
+                        {pkg.durationMinutes} {tPackages("minutesSuffix")}
+                      </TableCell>
+                      <TableCell className="font-mono text-xs font-semibold">
+                        {formatPrice(pkg.basePrice)}
+                      </TableCell>
+                      <TableCell className="text-xs text-muted-foreground">
+                        {pkg.editQuota} {tPackages("photosSuffix")}
+                      </TableCell>
+                      <TableCell>
+                        {pkg.isActive ? (
+                          <Badge
+                            variant="outline"
+                            className="border-emerald-500/50 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-xs"
+                          >
+                            {tPackages("statusActive")}
+                          </Badge>
+                        ) : (
+                          <Badge variant="secondary" className="text-xs">
+                            {tPackages("statusArchived")}
+                          </Badge>
+                        )}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <div className="flex items-center justify-end gap-1">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-8 w-8 p-0"
+                            onClick={() => openEditDialog(pkg)}
+                            aria-label={tPackages("btnEdit")}
+                          >
+                            <Edit className="size-3.5" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-8 w-8 p-0 text-destructive hover:text-destructive"
+                            onClick={() => openDeleteDialog([pkg])}
+                            aria-label={tPackages("btnDelete")}
+                          >
+                            <Trash2 className="size-3.5" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
               </TableBody>
             </Table>
           )}
@@ -462,44 +543,21 @@ export function AdminPackagesManager({ initialPackages }: AdminPackagesManagerPr
       </Dialog>
 
       {/* Delete Confirmation Dialog */}
-      <Dialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle className="font-serif">{tPackages("dialogDeleteTitle")}</DialogTitle>
-            <DialogDescription className="text-xs font-sans">
-              {tPackages("dialogDeleteDesc")}
-            </DialogDescription>
-          </DialogHeader>
-
-          {deletingPackage && (
-            <div className="p-3 border rounded-md bg-muted/30 text-xs">
-              <span className="font-semibold text-foreground">{deletingPackage.title}</span>
-              <p className="text-muted-foreground mt-0.5">{deletingPackage.slug}</p>
-            </div>
-          )}
-
-          <DialogFooter className="gap-2 sm:gap-0">
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-8 text-xs"
-              onClick={() => setIsDeleteDialogOpen(false)}
-            >
-              {tPackages("btnCancel")}
-            </Button>
-            <Button
-              variant="destructive"
-              size="sm"
-              className="h-8 text-xs gap-1.5"
-              onClick={handleDelete}
-              disabled={isDeleting}
-            >
-              {isDeleting && <Loader2 className="size-3.5 animate-spin" />}
-              <span>{tPackages("btnDelete")}</span>
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <ConfirmDeleteDialog
+        open={Boolean(packagesToDelete)}
+        onOpenChange={(open) => {
+          if (!open) {
+            setPackagesToDelete(null);
+            setDeleteError(null);
+          }
+        }}
+        title={tPackages("dialogDeleteTitle")}
+        description={tPackages("dialogDeleteDesc")}
+        itemLabels={packagesToDelete?.map((p) => `${p.title} (${p.slug})`) ?? []}
+        errorMessage={deleteError}
+        isPending={isDeleting}
+        onConfirm={handleDelete}
+      />
     </div>
   );
 }

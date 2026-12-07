@@ -26,7 +26,16 @@
     "pending": "Menunggu",
     "zoomIn": "Perbesar",
     "zoomOut": "Perkecil",
-    "zoomReset": "Reset zoom"
+    "zoomReset": "Reset zoom",
+    "moreCountBadge": "+{count} lainnya",
+    "deleteKeywordLabel": "Ketik {keyword} untuk mengonfirmasi penghapusan permanen",
+    "deleteKeywordPlaceholder": "Ketik {keyword}",
+    "btnConfirmDelete": "Hapus Permanen",
+    "bulkSelectedCount": "{count} data dipilih untuk dihapus",
+    "btnBulkRemove": "Hapus Terpilih ({count})",
+    "btnClearSelection": "Batal Pilih",
+    "selectAllRows": "Pilih semua item",
+    "selectRowLabel": "Pilih {name}"
   },
   "nav": {
     "brand": "Gradsun",
@@ -1203,7 +1212,11 @@
     "btnCopyLink": "Salin Tautan",
     "statusSelecting": "Klien Memilih",
     "statusApproved": "Pilihan Disetujui",
-    "emptyGalleries": "Belum ada galeri pemilihan foto."
+    "emptyGalleries": "Belum ada galeri pemilihan foto.",
+    "dialogDeleteTitle": "Hapus Galeri Proofing",
+    "dialogDeleteDesc": "Anda akan menghapus permanen {count} data galeri proofing klien.",
+    "deleteSuccess": "{count} galeri berhasil dihapus permanen",
+    "deleteError": "Gagal menghapus galeri terpilih"
   },
   "adminCustomers": {
     "title": "Direktori Pelanggan",
@@ -1218,6 +1231,12 @@
     "thAction": "Aksi",
     "description": "Direktori klien wisuda terdahulu dan yang akan datang.",
     "btnContact": "Kirim Pesan",
+    "btnDelete": "Hapus",
+    "dialogDeleteTitle": "Hapus Data Pelanggan",
+    "dialogDeleteDesc": "Anda akan menghapus permanen {count} data pelanggan dari direktori.",
+    "dialogDeleteWarning": "Menghapus pelanggan juga akan menghapus seluruh riwayat booking dan galeri terkait.",
+    "deleteSuccess": "{count} data pelanggan berhasil dihapus permanen",
+    "deleteError": "Gagal menghapus data pelanggan terpilih",
     "emptyCustomers": "Tidak ada data pelanggan di direktori."
   },
   "booking": {

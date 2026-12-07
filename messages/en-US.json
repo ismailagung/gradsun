@@ -26,7 +26,16 @@
     "pending": "Pending",
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom out",
-    "zoomReset": "Reset zoom"
+    "zoomReset": "Reset zoom",
+    "moreCountBadge": "+{count} more",
+    "deleteKeywordLabel": "Type {keyword} to confirm permanent deletion",
+    "deleteKeywordPlaceholder": "Type {keyword}",
+    "btnConfirmDelete": "Delete Permanently",
+    "bulkSelectedCount": "{count} item(s) selected for removal",
+    "btnBulkRemove": "Remove Selected ({count})",
+    "btnClearSelection": "Clear",
+    "selectAllRows": "Select all items",
+    "selectRowLabel": "Select {name}"
   },
   "nav": {
     "brand": "Gradsun",
@@ -1203,7 +1212,11 @@
     "btnCopyLink": "Copy Link",
     "statusSelecting": "Client Selecting",
     "statusApproved": "Selection Approved",
-    "emptyGalleries": "No proofing galleries found."
+    "emptyGalleries": "No proofing galleries found.",
+    "dialogDeleteTitle": "Delete Proofing Galleries",
+    "dialogDeleteDesc": "You are about to permanently remove {count} proofing gallery record(s).",
+    "deleteSuccess": "{count} gallery record(s) deleted permanently",
+    "deleteError": "Failed to delete selected galleries"
   },
   "adminCustomers": {
     "title": "Customer Directory",
@@ -1218,6 +1231,12 @@
     "thAction": "Action",
     "description": "Directory of past and upcoming commencement clients.",
     "btnContact": "Message",
+    "btnDelete": "Delete",
+    "dialogDeleteTitle": "Delete Customer Records",
+    "dialogDeleteDesc": "You are about to permanently remove {count} customer record(s) from the directory.",
+    "dialogDeleteWarning": "Deleting customers will also permanently remove their linked booking records and galleries.",
+    "deleteSuccess": "{count} customer record(s) deleted permanently",
+    "deleteError": "Failed to delete selected customers",
     "emptyCustomers": "No customers found in directory."
   },
   "booking": {
