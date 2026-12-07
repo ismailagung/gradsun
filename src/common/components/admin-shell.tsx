@@ -88,7 +88,7 @@ export function AdminShell({
           </header>
 
           <main className="flex-1 min-w-0 p-4 pb-24 md:pb-4 lg:p-8">{children}</main>
-          <AdminMobileDock currentUser={currentUser} />
+          <AdminMobileDock />
         </SidebarInset>
       </SidebarProvider>
     </TooltipProvider>
