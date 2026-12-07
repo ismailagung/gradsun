@@ -20,7 +20,18 @@ import {
   DEFAULT_CONTENT_SETTINGS,
   type IContentRepository,
 } from "@/modules/content/repositories/content.repository";
-import type { PackagesCms } from "@/modules/content/schemas/content-settings.schema";
+import {
+  type PackagesCms,
+  packagesCmsSchema,
+} from "@/modules/content/schemas/content-settings.schema";
+import {
+  buildCardsSavePayload,
+  buildIntroSavePayload,
+  hasCardsChanges,
+  hasIntroChanges,
+  normalizeCardOrders,
+  resolvePackageShowcaseCards,
+} from "@/modules/content/services/package-showcase.service";
 import { UpdatePackagesContentUseCase } from "@/modules/content/use-cases/update-packages-content.use-case";
 import type {
   IPackageRepository,
@@ -190,6 +201,231 @@ describe("Packages CMS & Master Data Use Cases", () => {
           packages: validPackagesCms,
         }),
       );
+    });
+  });
+
+  describe("packagesCmsSchema cleanup", () => {
+    it("strips obsolete seasonTag, vowTitle, and vowSubtitle fields", () => {
+      const legacyInput = {
+        seasonTag: "Class of 2025",
+        title: "Packages Heading",
+        subtitle: "Packages Subtitle",
+        vowTitle: "Rain Guarantee",
+        vowSubtitle: "Free reschedule",
+        cards: [],
+      };
+
+      const parsed = packagesCmsSchema.parse(legacyInput);
+
+      expect(parsed).toEqual({
+        title: "Packages Heading",
+        subtitle: "Packages Subtitle",
+        cards: [],
+      });
+      expect("seasonTag" in parsed).toBe(false);
+      expect("vowTitle" in parsed).toBe(false);
+      expect("vowSubtitle" in parsed).toBe(false);
+    });
+  });
+
+  describe("resolvePackageShowcaseCards", () => {
+    const activePkg1: PackageWithAddons = {
+      ...mockPackage,
+      id: "pkg-1",
+      title: "Solo Classic",
+      slug: "solo-classic",
+      basePrice: 450000,
+      durationMinutes: 60,
+      editQuota: 25,
+      isActive: true,
+    };
+
+    const activePkg2: PackageWithAddons = {
+      ...mockPackage,
+      id: "pkg-2",
+      title: "Group Milestone",
+      slug: "group-milestone",
+      basePrice: 950000,
+      durationMinutes: 120,
+      editQuota: 60,
+      isActive: true,
+    };
+
+    const inactivePkg: PackageWithAddons = {
+      ...mockPackage,
+      id: "pkg-inactive",
+      title: "Archived Package",
+      slug: "archived-package",
+      basePrice: 300000,
+      durationMinutes: 30,
+      editQuota: 10,
+      isActive: false,
+    };
+
+    it("sorts cards by order, joins active packages, and excludes inactive packages", () => {
+      const cards = [
+        {
+          id: "c-2",
+          packageId: "pkg-2",
+          thumbnailUrl: "/uploads/group.webp",
+          badge: "Best Value",
+          customFeatures: ["60 edited photos", "2 hours"],
+          order: 2,
+        },
+        {
+          id: "c-inactive",
+          packageId: "pkg-inactive",
+          thumbnailUrl: "/uploads/old.webp",
+          badge: "Hidden",
+          customFeatures: ["Old feature"],
+          order: 3,
+        },
+        {
+          id: "c-1",
+          packageId: "solo-classic",
+          thumbnailUrl: "/uploads/solo.webp",
+          badge: "Most Popular",
+          customFeatures: ["25 edited photos"],
+          order: 1,
+        },
+      ];
+
+      const resolved = resolvePackageShowcaseCards(
+        cards,
+        [activePkg1, activePkg2, inactivePkg],
+        30,
+      );
+
+      expect(resolved).toHaveLength(2);
+      expect(resolved[0]).toMatchObject({
+        id: "pkg-1",
+        cardId: "c-1",
+        title: "Solo Classic",
+        thumbnailUrl: "/uploads/solo.webp",
+        badge: "Most Popular",
+        durationMinutes: 60,
+        editQuota: 25,
+        features: ["25 edited photos"],
+        order: 1,
+      });
+      expect(resolved[1]).toMatchObject({
+        id: "pkg-2",
+        cardId: "c-2",
+        title: "Group Milestone",
+        thumbnailUrl: "/uploads/group.webp",
+        badge: "Best Value",
+        durationMinutes: 120,
+        editQuota: 60,
+        features: ["60 edited photos", "2 hours"],
+        order: 2,
+      });
+    });
+
+    it("falls back to active packages when cards list is empty or has no active matches", () => {
+      const resolved = resolvePackageShowcaseCards([], [activePkg1, inactivePkg], 50, [
+        "Default feature",
+      ]);
+
+      expect(resolved).toHaveLength(1);
+      expect(resolved[0]).toMatchObject({
+        id: "pkg-1",
+        title: "Solo Classic",
+        thumbnailUrl: "/logo-bg.jpg",
+        badge: "",
+        features: ["Default feature"],
+      });
+    });
+  });
+
+  describe("CMS Packages Editor state & payload helpers", () => {
+    const persisted: PackagesCms = {
+      title: "Saved Title",
+      subtitle: "Saved Subtitle",
+      cards: [
+        {
+          id: "card-1",
+          packageId: "pkg-1",
+          thumbnailUrl: "/a.webp",
+          badge: "Popular",
+          customFeatures: ["Feat A"],
+          order: 1,
+        },
+        {
+          id: "card-2",
+          packageId: "pkg-2",
+          thumbnailUrl: "/b.webp",
+          badge: "",
+          customFeatures: ["Feat B"],
+          order: 2,
+        },
+      ],
+    };
+
+    const draft: PackagesCms = {
+      title: "Draft Title",
+      subtitle: "Saved Subtitle",
+      cards: [
+        {
+          id: "card-1",
+          packageId: "pkg-1",
+          thumbnailUrl: "/a-new.webp",
+          badge: "New Badge",
+          customFeatures: ["Feat A"],
+          order: 1,
+        },
+      ],
+    };
+
+    it("isolates intro and cards save payloads so unsaved drafts in the other section are not saved", () => {
+      expect(buildIntroSavePayload(draft, persisted)).toEqual({
+        title: "Draft Title",
+        subtitle: "Saved Subtitle",
+        cards: persisted.cards,
+      });
+
+      expect(buildCardsSavePayload(draft, persisted)).toEqual({
+        title: "Saved Title",
+        subtitle: "Saved Subtitle",
+        cards: draft.cards,
+      });
+    });
+
+    it("tracks unsaved changes independently for intro and cards", () => {
+      expect(hasIntroChanges(draft, persisted)).toBe(true);
+      expect(hasCardsChanges(draft, persisted)).toBe(true);
+      expect(hasIntroChanges(persisted, persisted)).toBe(false);
+      expect(hasCardsChanges(persisted, persisted)).toBe(false);
+    });
+
+    it("normalizes card order sequentially starting from 1", () => {
+      const normalized = normalizeCardOrders([
+        { ...persisted.cards[0], order: 5 },
+        { ...persisted.cards[1], order: 9 },
+      ]);
+
+      expect(normalized.map((c) => c.order)).toEqual([1, 2]);
+    });
+  });
+
+  describe("Storefront & CmsPackagesEditor structural integration", () => {
+    it("wires Home page to CMS cards and PackageRepository without hardcoded pkg1..pkg4 fallbacks in primary render", async () => {
+      const fs = await import("node:fs");
+      const path = await import("node:path");
+      const homeSource = fs.readFileSync(path.join(process.cwd(), "src/app/page.tsx"), "utf-8");
+      const flowSource = fs.readFileSync(
+        path.join(process.cwd(), "src/modules/reservations/components/packages-booking-flow.tsx"),
+        "utf-8",
+      );
+      const editorSource = fs.readFileSync(
+        path.join(process.cwd(), "src/modules/content/components/cms-packages-editor.tsx"),
+        "utf-8",
+      );
+
+      expect(homeSource).toContain("resolvePackageShowcaseCards");
+      expect(homeSource).toContain("PackageRepository");
+      expect(flowSource).toContain("pkg.badge");
+      expect(editorSource).not.toContain("sm:gap-0");
+      expect(editorSource).toContain("sm:gap-2");
     });
   });
 });

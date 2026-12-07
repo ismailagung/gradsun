@@ -108,7 +108,9 @@
     "errBookingFailed": "Failed to submit reservation. Please check slot availability.",
     "qrisTitle": "QRIS Payment Barcode",
     "qrisAlt": "QRIS Barcode",
-    "qrisHint": "Scan using mobile banking or supported e-wallets."
+    "qrisHint": "Scan using mobile banking or supported e-wallets.",
+    "cardScopeLabel": "{count} Edited Photos • Digital Delivery",
+    "cardDurationLabel": "{minutes} Mins"
   },
   "categories": {
     "tag": "Curated Session Styles",
@@ -717,7 +719,12 @@
     "placeholderFeature3": "e.g. Digital files delivered via Google Drive",
     "dpPill": "DP {percent}%",
     "cardOrderNumber": "#{order}",
-    "bulletNumber": "{num}."
+    "bulletNumber": "{num}.",
+    "unsavedChangesBadge": "Unsaved changes",
+    "inactivePackageBadge": "Inactive",
+    "inactivePackageWarning": "This package is currently inactive in Master Packages and will be hidden on the storefront.",
+    "hiddenOnStorefrontBadge": "Hidden (Inactive)",
+    "previewHomeStorefrontNote": "Home Storefront Arched Cards Preview"
   },
   "adminDashboard": {
     "title": "Studio Overview & Operations",

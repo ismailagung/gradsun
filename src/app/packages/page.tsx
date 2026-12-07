@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { ContentRepository } from "@/modules/content/repositories/content.repository";
+import { resolvePackageShowcaseCards } from "@/modules/content/services/package-showcase.service";
 import { GetContentSettingsUseCase } from "@/modules/content/use-cases/get-content-settings.use-case";
 import { PackageRepository } from "@/modules/packages/repositories/package.repository";
 import {
@@ -13,7 +14,12 @@ import { GetGeneralSettingsUseCase } from "@/modules/settings/use-cases/get-gene
 
 export const dynamic = "force-dynamic";
 
-export default async function PackagesBookingPage() {
+interface PackagesBookingPageProps {
+  searchParams?: Promise<{ package?: string }>;
+}
+
+export default async function PackagesBookingPage({ searchParams }: PackagesBookingPageProps) {
+  const resolvedSearchParams = searchParams ? await searchParams : {};
   const tPkg = await getTranslations("packagesPage");
   const tPkgSummary = await getTranslations("packagesSummary");
 
@@ -36,75 +42,26 @@ export default async function PackagesBookingPage() {
   defaultDate.setDate(defaultDate.getDate() + 1);
   const initialOccupiedSessions = await reservationRepo.findConfirmedSessions(null, defaultDate);
 
-  const formatPrice = (val: number) => {
-    return new Intl.NumberFormat("id-ID", {
-      style: "currency",
-      currency: "IDR",
-      maximumFractionDigits: 0,
-    }).format(val);
-  };
-
   // Derive dynamic tiers from CMS Presentation Cards joined with Master Packages
-  let packageTiers: PackageTierItem[] = [];
+  const resolvedCards = resolvePackageShowcaseCards(
+    cmsPackages?.cards ?? [],
+    activePackages,
+    globalDpPercent,
+    [tPkgSummary("pkg1Feat1"), tPkgSummary("pkg1Feat2"), tPkgSummary("pkg1Feat3")],
+  );
 
-  if (cmsPackages?.cards && cmsPackages.cards.length > 0) {
-    packageTiers = cmsPackages.cards
-      .map((card) => {
-        const pkg = activePackages.find(
-          (p) => p.id === card.packageId || p.slug === card.packageId,
-        );
-        if (!pkg) return null;
-
-        const dpAmount = Math.round((pkg.basePrice * globalDpPercent) / 100);
-        let iconType: "single" | "sparkles" | "group" = "single";
-        if (pkg.slug.includes("group") || pkg.slug.includes("cohort")) {
-          iconType = "group";
-        } else if (pkg.slug.includes("duo") || pkg.slug.includes("besties")) {
-          iconType = "sparkles";
-        }
-
-        return {
-          id: pkg.id,
-          title: pkg.title,
-          price: formatPrice(pkg.basePrice),
-          dpPrice: formatPrice(dpAmount),
-          duration: `${pkg.durationMinutes} Minutes`,
-          durationMinutes: pkg.durationMinutes,
-          scope: `${pkg.editQuota} Edited Photos • Studio Session`,
-          feats:
-            card.customFeatures && card.customFeatures.length > 0
-              ? card.customFeatures
-              : [tPkgSummary("pkg1Feat1"), tPkgSummary("pkg1Feat2"), tPkgSummary("pkg1Feat3")],
-          iconType,
-        };
-      })
-      .filter((tier): tier is PackageTierItem => tier !== null);
-  }
-
-  // Fallback to active master packages or default tiers if cards are not yet configured
-  if (packageTiers.length === 0 && activePackages.length > 0) {
-    packageTiers = activePackages.map((pkg) => {
-      const dpAmount = Math.round((pkg.basePrice * globalDpPercent) / 100);
-      let iconType: "single" | "sparkles" | "group" = "single";
-      if (pkg.slug.includes("group") || pkg.slug.includes("cohort")) {
-        iconType = "group";
-      } else if (pkg.slug.includes("duo") || pkg.slug.includes("besties")) {
-        iconType = "sparkles";
-      }
-
-      return {
-        id: pkg.id,
-        title: pkg.title,
-        price: formatPrice(pkg.basePrice),
-        dpPrice: formatPrice(dpAmount),
-        duration: `${pkg.durationMinutes} Minutes`,
-        durationMinutes: pkg.durationMinutes,
-        scope: `${pkg.editQuota} Edited Photos • Studio Session`,
-        feats: [tPkgSummary("pkg1Feat1"), tPkgSummary("pkg1Feat2"), tPkgSummary("pkg1Feat3")],
-        iconType,
-      };
-    });
-  }
+  let packageTiers: PackageTierItem[] = resolvedCards.map((card) => ({
+    id: card.id,
+    title: card.title,
+    badge: card.badge || undefined,
+    price: card.price,
+    dpPrice: card.dpPrice,
+    duration: tPkgSummary("cardDurationLabel", { minutes: card.durationMinutes }),
+    durationMinutes: card.durationMinutes,
+    scope: tPkgSummary("cardScopeLabel", { count: card.editQuota }),
+    feats: card.features,
+    iconType: card.iconType,
+  }));
 
   // Fallback if database is entirely unseeded
   if (packageTiers.length === 0) {
@@ -274,6 +231,7 @@ export default async function PackagesBookingPage() {
           labels={flowLabels}
           generalSettings={generalSettings}
           initialOccupiedSlots={initialOccupiedSessions}
+          initialPackageId={resolvedSearchParams.package}
         />
       </main>
     </div>

@@ -108,7 +108,9 @@
     "errBookingFailed": "Gagal membuat reservasi. Periksa kembali slot dan data Anda.",
     "qrisTitle": "QRIS Pembayaran",
     "qrisAlt": "Barcode QRIS",
-    "qrisHint": "Scan melalui mobile banking atau e-wallet (BCA, GoPay, OVO, ShopeePay, Dana)."
+    "qrisHint": "Scan melalui mobile banking atau e-wallet (BCA, GoPay, OVO, ShopeePay, Dana).",
+    "cardScopeLabel": "{count} Foto Edit • Pengiriman Digital",
+    "cardDurationLabel": "{minutes} Menit"
   },
   "categories": {
     "tag": "Gaya Sesi Pilihan",
@@ -717,7 +719,12 @@
     "placeholderFeature3": "cth. File digital dikirim via Google Drive",
     "dpPill": "DP {percent}%",
     "cardOrderNumber": "#{order}",
-    "bulletNumber": "{num}."
+    "bulletNumber": "{num}.",
+    "unsavedChangesBadge": "Perubahan belum disimpan",
+    "inactivePackageBadge": "Nonaktif",
+    "inactivePackageWarning": "Paket ini sedang nonaktif di Master Paket dan tidak akan tampil di etalase publik.",
+    "hiddenOnStorefrontBadge": "Tersembunyi (Nonaktif)",
+    "previewHomeStorefrontNote": "Pratinjau Kartu Etalase Publik"
   },
   "adminDashboard": {
     "title": "Operasional & Ikhtisar Studio",

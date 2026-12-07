@@ -61,11 +61,8 @@ export const packageCardPresentationSchema = z.object({
 });
 
 export const packagesCmsSchema = z.object({
-  seasonTag: z.string().optional(),
   title: z.string().min(1),
   subtitle: z.string().min(1),
-  vowTitle: z.string().optional(),
-  vowSubtitle: z.string().optional(),
   cards: z.array(packageCardPresentationSchema).default([]),
 });
 

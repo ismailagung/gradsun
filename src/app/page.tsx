@@ -6,7 +6,13 @@ import { Badge } from "@/common/components/ui/badge";
 import { Button } from "@/common/components/ui/button";
 import { Card, CardContent } from "@/common/components/ui/card";
 import { ContentRepository } from "@/modules/content/repositories/content.repository";
+import { resolvePackageShowcaseCards } from "@/modules/content/services/package-showcase.service";
 import { GetContentSettingsUseCase } from "@/modules/content/use-cases/get-content-settings.use-case";
+import { PackageRepository } from "@/modules/packages/repositories/package.repository";
+import { GeneralSettingsRepository } from "@/modules/settings/repositories/general-settings.repository";
+import { GetGeneralSettingsUseCase } from "@/modules/settings/use-cases/get-general-settings.use-case";
+
+export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
   const contentRepo = new ContentRepository();
@@ -14,11 +20,56 @@ export default async function HomePage() {
   const settings = await getContentUseCase.execute();
   const homeContent = settings.home;
 
+  const packageRepo = new PackageRepository();
+  const activePackages = await packageRepo.findActivePackages();
+
+  const settingsRepo = new GeneralSettingsRepository();
+  const getGeneralSettings = new GetGeneralSettingsUseCase(settingsRepo);
+  const generalSettings = await getGeneralSettings.execute();
+
   const tHero = await getTranslations("hero");
   const tPortfolio = await getTranslations("landingPortfolio");
   const tPkg = await getTranslations("packagesSummary");
   const tTesti = await getTranslations("testimonials");
   const tMani = await getTranslations("manifesto");
+
+  const resolvedPackages = resolvePackageShowcaseCards(
+    settings.packages?.cards ?? [],
+    activePackages,
+    generalSettings.orders.downPaymentPercent,
+    [tPkg("pkg1Feat1"), tPkg("pkg1Feat2"), tPkg("pkg1Feat3")],
+  ).slice(0, 4);
+
+  const showcaseCards =
+    resolvedPackages.length > 0
+      ? resolvedPackages.map((pkg) => ({
+          key: pkg.cardId,
+          href: `/packages?package=${encodeURIComponent(pkg.id)}`,
+          thumbnailUrl: pkg.thumbnailUrl,
+          imageAlt: pkg.title,
+          badge: pkg.badge,
+          title: pkg.title,
+          price: pkg.price,
+          scope: tPkg("cardScopeLabel", { count: pkg.editQuota }),
+          features: pkg.features,
+          duration: tPkg("cardDurationLabel", { minutes: pkg.durationMinutes }),
+        }))
+      : [1, 2, 3, 4].map((num) => ({
+          key: `fallback-pkg-${num}`,
+          href: "/packages",
+          thumbnailUrl: "/logo-bg.jpg",
+          imageAlt: tPkg(`pkg${num}ImageAlt` as "pkg1ImageAlt"),
+          badge: "",
+          title: tPkg(`pkg${num}Title` as "pkg1Title"),
+          price: tPkg(`pkg${num}Price` as "pkg1Price"),
+          scope: tPkg(`pkg${num}Scope` as "pkg1Scope"),
+          features: [
+            tPkg(`pkg${num}Feat1` as "pkg1Feat1"),
+            tPkg(`pkg${num}Feat2` as "pkg1Feat2"),
+            tPkg(`pkg${num}Feat3` as "pkg1Feat3"),
+          ],
+          duration: tPkg(`pkg${num}Duration` as "pkg1Duration"),
+        }));
 
   return (
     <div className="flex flex-col flex-1 bg-background text-foreground">
@@ -217,205 +268,61 @@ export default async function HomePage() {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {/* Card 1: Single Package 1 */}
-            <Card className="group flex flex-col rounded-t-[5rem] rounded-b-2xl border-border bg-card p-3 shadow-xs hover:shadow-md transition-all">
-              <div className="relative w-full aspect-[3/4] rounded-t-[4.5rem] rounded-b-xl overflow-hidden bg-muted mb-4">
-                <Image
-                  src="/logo-bg.jpg"
-                  alt={tPkg("pkg1ImageAlt")}
-                  fill
-                  className="object-cover group-hover:scale-105 transition-transform duration-500"
-                />
-              </div>
-              <CardContent className="p-2 flex flex-col flex-1 justify-between gap-3">
-                <div className="flex flex-col gap-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <h3 className="font-serif text-base sm:text-lg font-bold text-foreground group-hover:text-primary transition-colors">
-                      {tPkg("pkg1Title")}
-                    </h3>
-                    <Badge
-                      variant="outline"
-                      className="text-xs font-semibold border-primary/40 text-primary shrink-0"
-                    >
-                      {tPkg("pkg1Price")}
+            {showcaseCards.map((card, index) => (
+              <Card
+                key={card.key}
+                className={`group flex flex-col rounded-t-[5rem] rounded-b-2xl border-border bg-card p-3 shadow-xs hover:shadow-md transition-all ${
+                  index % 2 === 1 ? "lg:translate-y-4" : ""
+                }`}
+              >
+                <div className="relative w-full aspect-[3/4] rounded-t-[4.5rem] rounded-b-xl overflow-hidden bg-muted mb-4">
+                  <Image
+                    src={card.thumbnailUrl}
+                    alt={card.imageAlt}
+                    fill
+                    unoptimized
+                    className="object-cover group-hover:scale-105 transition-transform duration-500"
+                  />
+                  {card.badge ? (
+                    <Badge className="absolute top-3 left-3 bg-background/90 text-foreground backdrop-blur-xs text-[11px] font-medium shadow-xs border">
+                      {card.badge}
                     </Badge>
+                  ) : null}
+                </div>
+                <CardContent className="p-2 flex flex-col flex-1 justify-between gap-3">
+                  <div className="flex flex-col gap-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="font-serif text-base sm:text-lg font-bold text-foreground group-hover:text-primary transition-colors">
+                        {card.title}
+                      </h3>
+                      <Badge
+                        variant="outline"
+                        className="text-xs font-semibold border-primary/40 text-primary shrink-0"
+                      >
+                        {card.price}
+                      </Badge>
+                    </div>
+                    <p className="text-xs font-medium text-foreground/80">{card.scope}</p>
+                    <ul className="space-y-1.5 pt-2 text-xs text-muted-foreground border-t border-border/50">
+                      {card.features.map((feat) => (
+                        <li key={`${card.key}-${feat}`} className="flex items-start gap-2">
+                          <Check className="size-3.5 text-primary shrink-0 mt-0.5" />
+                          <span>{feat}</span>
+                        </li>
+                      ))}
+                    </ul>
                   </div>
-                  <p className="text-xs font-medium text-foreground/80">{tPkg("pkg1Scope")}</p>
-                  <ul className="space-y-1.5 pt-2 text-xs text-muted-foreground border-t border-border/50">
-                    <li className="flex items-start gap-2">
-                      <Check className="size-3.5 text-primary shrink-0 mt-0.5" />
-                      <span>{tPkg("pkg1Feat1")}</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <Check className="size-3.5 text-primary shrink-0 mt-0.5" />
-                      <span>{tPkg("pkg1Feat2")}</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <Check className="size-3.5 text-primary shrink-0 mt-0.5" />
-                      <span>{tPkg("pkg1Feat3")}</span>
-                    </li>
-                  </ul>
-                </div>
-                <div className="pt-2 border-t border-border/60 flex items-center justify-between">
-                  <Badge variant="secondary" className="text-[11px] font-normal">
-                    {tPkg("pkg1Duration")}
-                  </Badge>
-                  <Button variant="link" size="sm" asChild className="p-0 h-auto text-xs">
-                    <Link href="/packages">{tPkg("viewDetails")}</Link>
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Card 2: Single Package 2 */}
-            <Card className="group flex flex-col rounded-t-[5rem] rounded-b-2xl border-border bg-card p-3 shadow-xs hover:shadow-md transition-all lg:translate-y-4">
-              <div className="relative w-full aspect-[3/4] rounded-t-[4.5rem] rounded-b-xl overflow-hidden bg-muted mb-4">
-                <Image
-                  src="/logo-bg.jpg"
-                  alt={tPkg("pkg2ImageAlt")}
-                  fill
-                  className="object-cover group-hover:scale-105 transition-transform duration-500"
-                />
-              </div>
-              <CardContent className="p-2 flex flex-col flex-1 justify-between gap-3">
-                <div className="flex flex-col gap-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <h3 className="font-serif text-base sm:text-lg font-bold text-foreground group-hover:text-primary transition-colors">
-                      {tPkg("pkg2Title")}
-                    </h3>
-                    <Badge
-                      variant="outline"
-                      className="text-xs font-semibold border-primary/40 text-primary shrink-0"
-                    >
-                      {tPkg("pkg2Price")}
+                  <div className="pt-2 border-t border-border/60 flex items-center justify-between">
+                    <Badge variant="secondary" className="text-[11px] font-normal">
+                      {card.duration}
                     </Badge>
+                    <Button variant="link" size="sm" asChild className="p-0 h-auto text-xs">
+                      <Link href={card.href}>{tPkg("viewDetails")}</Link>
+                    </Button>
                   </div>
-                  <p className="text-xs font-medium text-foreground/80">{tPkg("pkg2Scope")}</p>
-                  <ul className="space-y-1.5 pt-2 text-xs text-muted-foreground border-t border-border/50">
-                    <li className="flex items-start gap-2">
-                      <Check className="size-3.5 text-primary shrink-0 mt-0.5" />
-                      <span>{tPkg("pkg2Feat1")}</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <Check className="size-3.5 text-primary shrink-0 mt-0.5" />
-                      <span>{tPkg("pkg2Feat2")}</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <Check className="size-3.5 text-primary shrink-0 mt-0.5" />
-                      <span>{tPkg("pkg2Feat3")}</span>
-                    </li>
-                  </ul>
-                </div>
-                <div className="pt-2 border-t border-border/60 flex items-center justify-between">
-                  <Badge variant="secondary" className="text-[11px] font-normal">
-                    {tPkg("pkg2Duration")}
-                  </Badge>
-                  <Button variant="link" size="sm" asChild className="p-0 h-auto text-xs">
-                    <Link href="/packages">{tPkg("viewDetails")}</Link>
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Card 3: Group Package 1 */}
-            <Card className="group flex flex-col rounded-t-[5rem] rounded-b-2xl border-border bg-card p-3 shadow-xs hover:shadow-md transition-all">
-              <div className="relative w-full aspect-[3/4] rounded-t-[4.5rem] rounded-b-xl overflow-hidden bg-muted mb-4">
-                <Image
-                  src="/logo-bg.jpg"
-                  alt={tPkg("pkg3ImageAlt")}
-                  fill
-                  className="object-cover group-hover:scale-105 transition-transform duration-500"
-                />
-              </div>
-              <CardContent className="p-2 flex flex-col flex-1 justify-between gap-3">
-                <div className="flex flex-col gap-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <h3 className="font-serif text-base sm:text-lg font-bold text-foreground group-hover:text-primary transition-colors">
-                      {tPkg("pkg3Title")}
-                    </h3>
-                    <Badge
-                      variant="outline"
-                      className="text-xs font-semibold border-primary/40 text-primary shrink-0"
-                    >
-                      {tPkg("pkg3Price")}
-                    </Badge>
-                  </div>
-                  <p className="text-xs font-medium text-foreground/80">{tPkg("pkg3Scope")}</p>
-                  <ul className="space-y-1.5 pt-2 text-xs text-muted-foreground border-t border-border/50">
-                    <li className="flex items-start gap-2">
-                      <Check className="size-3.5 text-primary shrink-0 mt-0.5" />
-                      <span>{tPkg("pkg3Feat1")}</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <Check className="size-3.5 text-primary shrink-0 mt-0.5" />
-                      <span>{tPkg("pkg3Feat2")}</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <Check className="size-3.5 text-primary shrink-0 mt-0.5" />
-                      <span>{tPkg("pkg3Feat3")}</span>
-                    </li>
-                  </ul>
-                </div>
-                <div className="pt-2 border-t border-border/60 flex items-center justify-between">
-                  <Badge variant="secondary" className="text-[11px] font-normal">
-                    {tPkg("pkg3Duration")}
-                  </Badge>
-                  <Button variant="link" size="sm" asChild className="p-0 h-auto text-xs">
-                    <Link href="/packages">{tPkg("viewDetails")}</Link>
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Card 4: Group Package 2 */}
-            <Card className="group flex flex-col rounded-t-[5rem] rounded-b-2xl border-border bg-card p-3 shadow-xs hover:shadow-md transition-all lg:translate-y-4">
-              <div className="relative w-full aspect-[3/4] rounded-t-[4.5rem] rounded-b-xl overflow-hidden bg-muted mb-4">
-                <Image
-                  src="/logo-bg.jpg"
-                  alt={tPkg("pkg4ImageAlt")}
-                  fill
-                  className="object-cover group-hover:scale-105 transition-transform duration-500"
-                />
-              </div>
-              <CardContent className="p-2 flex flex-col flex-1 justify-between gap-3">
-                <div className="flex flex-col gap-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <h3 className="font-serif text-base sm:text-lg font-bold text-foreground group-hover:text-primary transition-colors">
-                      {tPkg("pkg4Title")}
-                    </h3>
-                    <Badge
-                      variant="outline"
-                      className="text-xs font-semibold border-primary/40 text-primary shrink-0"
-                    >
-                      {tPkg("pkg4Price")}
-                    </Badge>
-                  </div>
-                  <p className="text-xs font-medium text-foreground/80">{tPkg("pkg4Scope")}</p>
-                  <ul className="space-y-1.5 pt-2 text-xs text-muted-foreground border-t border-border/50">
-                    <li className="flex items-start gap-2">
-                      <Check className="size-3.5 text-primary shrink-0 mt-0.5" />
-                      <span>{tPkg("pkg4Feat1")}</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <Check className="size-3.5 text-primary shrink-0 mt-0.5" />
-                      <span>{tPkg("pkg4Feat2")}</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <Check className="size-3.5 text-primary shrink-0 mt-0.5" />
-                      <span>{tPkg("pkg4Feat3")}</span>
-                    </li>
-                  </ul>
-                </div>
-                <div className="pt-2 border-t border-border/60 flex items-center justify-between">
-                  <Badge variant="secondary" className="text-[11px] font-normal">
-                    {tPkg("pkg4Duration")}
-                  </Badge>
-                  <Button variant="link" size="sm" asChild className="p-0 h-auto text-xs">
-                    <Link href="/packages">{tPkg("viewDetails")}</Link>
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
+                </CardContent>
+              </Card>
+            ))}
           </div>
         </section>
 
