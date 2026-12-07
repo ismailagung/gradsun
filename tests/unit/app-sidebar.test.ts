@@ -32,7 +32,12 @@ describe("Admin App Sidebar Navigation Structure (TDD)", () => {
     expect(contentGroup).toBeDefined();
 
     const urls = contentGroup?.items.map((i) => i.url);
-    expect(urls).toEqual(["/admin/content", "/admin/content/gallery", "/admin/content/packages"]);
+    expect(urls).toEqual([
+      "/admin/content",
+      "/admin/content/gallery",
+      "/admin/content/packages",
+      "/admin/content/testimonials",
+    ]);
   });
 
   it("highlights only the active admin page route without false matches", () => {

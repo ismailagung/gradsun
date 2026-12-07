@@ -7,6 +7,7 @@ import {
   Images,
   Layers,
   LayoutDashboard,
+  MessageSquareQuote,
   Settings,
   Sparkles,
   Users,
@@ -47,6 +48,11 @@ export function getAdminNavGroups(tNav: (key: string) => string): AdminNavGroup[
         { title: tNav("contentHome"), url: "/admin/content", icon: FileText },
         { title: tNav("contentGallery"), url: "/admin/content/gallery", icon: Images },
         { title: tNav("contentPackages"), url: "/admin/content/packages", icon: Sparkles },
+        {
+          title: tNav("contentTestimonials"),
+          url: "/admin/content/testimonials",
+          icon: MessageSquareQuote,
+        },
       ],
     },
   ];

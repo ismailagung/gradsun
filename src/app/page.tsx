@@ -1,4 +1,4 @@
-import { ArrowRight, Heart, Quote, Sparkles, Star } from "lucide-react";
+import { ArrowRight, Heart, Sparkles } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
@@ -13,6 +13,9 @@ import { GetContentSettingsUseCase } from "@/modules/content/use-cases/get-conte
 import { PackageRepository } from "@/modules/packages/repositories/package.repository";
 import { GeneralSettingsRepository } from "@/modules/settings/repositories/general-settings.repository";
 import { GetGeneralSettingsUseCase } from "@/modules/settings/use-cases/get-general-settings.use-case";
+import { HomeTestimonialsSection } from "@/modules/testimonials/components/home-testimonials-section";
+import { TestimonialRepository } from "@/modules/testimonials/repositories/testimonial.repository";
+import { GetApprovedTestimonialsUseCase } from "@/modules/testimonials/use-cases/get-approved-testimonials.use-case";
 
 export const dynamic = "force-dynamic";
 
@@ -28,6 +31,10 @@ export default async function HomePage() {
   const settingsRepo = new GeneralSettingsRepository();
   const getGeneralSettings = new GetGeneralSettingsUseCase(settingsRepo);
   const generalSettings = await getGeneralSettings.execute();
+
+  const testimonialRepo = new TestimonialRepository();
+  const getApprovedTestimonials = new GetApprovedTestimonialsUseCase(testimonialRepo);
+  const approvedTestimonials = await getApprovedTestimonials.execute();
 
   const tHero = await getTranslations("hero");
   const tPortfolio = await getTranslations("landingPortfolio");
@@ -334,119 +341,12 @@ export default async function HomePage() {
         </section>
 
         {/* 4. WALL OF LOVE / TESTIMONIALS */}
-        <section className="py-16 sm:py-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-12">
-            <div className="flex flex-col gap-2 max-w-xl">
-              <span className="text-xs font-semibold uppercase tracking-widest text-primary">
-                {homeContent.testimonialsSection?.tag || tTesti("tag")}
-              </span>
-              <h2 className="font-serif text-3xl sm:text-4xl text-foreground tracking-tight">
-                {homeContent.testimonialsSection?.title || tTesti("title")}
-              </h2>
-            </div>
-            <p className="text-sm text-muted-foreground max-w-md">
-              {homeContent.testimonialsSection?.subtitle || tTesti("subtitle")}
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {/* Testimonial 1 */}
-            <Card className="border-border bg-card p-6 rounded-2xl shadow-xs flex flex-col justify-between gap-6 relative">
-              <Quote className="size-8 text-primary/20 absolute top-6 right-6" />
-              <CardContent className="p-0 flex flex-col gap-4">
-                <div className="flex items-center gap-1 text-primary">
-                  <Star className="size-4 fill-primary" />
-                  <Star className="size-4 fill-primary" />
-                  <Star className="size-4 fill-primary" />
-                  <Star className="size-4 fill-primary" />
-                  <Star className="size-4 fill-primary" />
-                </div>
-                <p className="text-sm text-foreground/90 leading-relaxed italic">
-                  {tTesti("t1Quote")}
-                </p>
-              </CardContent>
-              <div className="flex items-center gap-3 pt-4 border-t border-border">
-                <div className="size-10 rounded-full bg-secondary flex items-center justify-center font-serif text-sm font-semibold text-primary">
-                  {tTesti("t1Initials")}
-                </div>
-                <div className="flex flex-col">
-                  <span className="text-sm font-semibold text-foreground font-serif">
-                    {tTesti("t1Author")}
-                  </span>
-                  <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                    <span>{tTesti("t1Role")}</span>
-                    <span className="size-1 rounded-full bg-muted-foreground/60" />
-                    <span>{tTesti("t1Year")}</span>
-                  </div>
-                </div>
-              </div>
-            </Card>
-
-            {/* Testimonial 2 */}
-            <Card className="border-border bg-card p-6 rounded-2xl shadow-xs flex flex-col justify-between gap-6 relative">
-              <Quote className="size-8 text-primary/20 absolute top-6 right-6" />
-              <CardContent className="p-0 flex flex-col gap-4">
-                <div className="flex items-center gap-1 text-primary">
-                  <Star className="size-4 fill-primary" />
-                  <Star className="size-4 fill-primary" />
-                  <Star className="size-4 fill-primary" />
-                  <Star className="size-4 fill-primary" />
-                  <Star className="size-4 fill-primary" />
-                </div>
-                <p className="text-sm text-foreground/90 leading-relaxed italic">
-                  {tTesti("t2Quote")}
-                </p>
-              </CardContent>
-              <div className="flex items-center gap-3 pt-4 border-t border-border">
-                <div className="size-10 rounded-full bg-secondary flex items-center justify-center font-serif text-sm font-semibold text-primary">
-                  {tTesti("t2Initials")}
-                </div>
-                <div className="flex flex-col">
-                  <span className="text-sm font-semibold text-foreground font-serif">
-                    {tTesti("t2Author")}
-                  </span>
-                  <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                    <span>{tTesti("t2Role")}</span>
-                    <span className="size-1 rounded-full bg-muted-foreground/60" />
-                    <span>{tTesti("t2Year")}</span>
-                  </div>
-                </div>
-              </div>
-            </Card>
-
-            {/* Testimonial 3 */}
-            <Card className="border-border bg-card p-6 rounded-2xl shadow-xs flex flex-col justify-between gap-6 relative">
-              <Quote className="size-8 text-primary/20 absolute top-6 right-6" />
-              <CardContent className="p-0 flex flex-col gap-4">
-                <div className="flex items-center gap-1 text-primary">
-                  <Star className="size-4 fill-primary" />
-                  <Star className="size-4 fill-primary" />
-                  <Star className="size-4 fill-primary" />
-                  <Star className="size-4 fill-primary" />
-                  <Star className="size-4 fill-primary" />
-                </div>
-                <p className="text-sm text-foreground/90 leading-relaxed italic">
-                  {tTesti("t3Quote")}
-                </p>
-              </CardContent>
-              <div className="flex items-center gap-3 pt-4 border-t border-border">
-                <div className="size-10 rounded-full bg-secondary flex items-center justify-center font-serif text-sm font-semibold text-primary">
-                  {tTesti("t3Initials")}
-                </div>
-                <div className="flex flex-col">
-                  <span className="text-sm font-semibold text-foreground font-serif">
-                    {tTesti("t3Author")}
-                  </span>
-                  <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                    <span>{tTesti("t3Role")}</span>
-                    <span className="size-1 rounded-full bg-muted-foreground/60" />
-                    <span>{tTesti("t3Year")}</span>
-                  </div>
-                </div>
-              </div>
-            </Card>
-          </div>
-        </section>
+        <HomeTestimonialsSection
+          sectionTag={homeContent.testimonialsSection?.tag || tTesti("tag")}
+          sectionTitle={homeContent.testimonialsSection?.title || tTesti("title")}
+          sectionSubtitle={homeContent.testimonialsSection?.subtitle || tTesti("subtitle")}
+          approvedTestimonials={approvedTestimonials}
+        />
 
         {/* 6. MASTER BOOKING MANIFESTO BANNER */}
         <section className="py-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full">
