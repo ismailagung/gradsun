@@ -76,7 +76,7 @@ async function loadLogoAsJpeg(src: string): Promise<InvoicePdfLogoJpeg | null> {
       img.src = src;
     });
 
-    const size = 128;
+    const size = 160;
     const canvas = document.createElement("canvas");
     canvas.width = size;
     canvas.height = size;
@@ -235,25 +235,25 @@ export function InvoiceCard({
       {/* Invoice Header */}
       <CardHeader className="border-b border-border/60 pb-6 print:pb-4">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-          <div className="flex items-start gap-3.5">
+          <div className="flex items-center gap-4">
             <Image
               src={resolvedLogoUrl}
               alt={resolvedBrandName}
-              width={44}
-              height={44}
-              className="size-11 object-contain shrink-0 mt-0.5"
+              width={64}
+              height={64}
+              className="size-14 sm:size-16 object-contain shrink-0"
               unoptimized
             />
-            <div>
-              <div className="flex items-center gap-2 mb-1">
-                <span className="text-xs font-semibold tracking-widest uppercase text-muted-foreground">
+            <div className="space-y-0.5">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="text-xs sm:text-sm font-semibold tracking-widest uppercase text-foreground/85">
                   {resolvedBrandName}
                 </span>
                 <Badge variant="outline" className="text-[10px] h-5 font-mono">
                   {invoice.code}
                 </Badge>
               </div>
-              <CardTitle className="text-xl sm:text-2xl font-serif tracking-tight">
+              <CardTitle className="text-xl sm:text-2xl font-serif tracking-tight leading-tight">
                 {t("title")}
               </CardTitle>
               <CardDescription className="text-xs">{t("subtitle")}</CardDescription>

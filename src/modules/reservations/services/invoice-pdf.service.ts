@@ -147,32 +147,34 @@ export function buildInvoicePdfBytes(payload: InvoicePdfPayload): Uint8Array<Arr
       payload.logoJpeg.height > 0,
   );
 
-  let cursorY = pageHeight - 54;
-  const headerTextX = hasLogo ? margin + 46 : margin;
+  const headerTopY = pageHeight - 48;
+  const logoSize = 46;
+  const headerTextX = hasLogo ? margin + logoSize + 12 : margin;
 
   if (hasLogo && payload.logoJpeg) {
-    const logoSize = 36;
-    const logoY = cursorY - 24;
+    const logoY = headerTopY - logoSize + 4;
     ops.push(
       `q ${logoSize.toFixed(1)} 0 0 ${logoSize.toFixed(1)} ${margin.toFixed(1)} ${logoY.toFixed(1)} cm /Im1 Do Q`,
     );
   }
 
-  // Header
-  text(headerTextX, cursorY, payload.brandName.toUpperCase(), { size: 9, bold: true, gray: 0.4 });
-  rightText(rightEdge, cursorY, payload.paymentStatusLabel.toUpperCase(), {
+  // Letterhead Header
+  text(headerTextX, headerTopY - 10, payload.brandName.toUpperCase(), {
+    size: 11,
+    bold: true,
+    gray: 0.25,
+  });
+  rightText(rightEdge, headerTopY - 10, payload.paymentStatusLabel.toUpperCase(), {
     size: 9,
     bold: true,
     gray: 0.15,
   });
-  cursorY -= 22;
 
-  text(headerTextX, cursorY, payload.title, { size: 20, bold: true, gray: 0.05 });
-  rightText(rightEdge, cursorY + 4, payload.code, { size: 11, bold: true, gray: 0.1 });
-  cursorY -= 16;
+  text(headerTextX, headerTopY - 33, payload.title, { size: 20, bold: true, gray: 0.05 });
+  rightText(rightEdge, headerTopY - 26, payload.code, { size: 11, bold: true, gray: 0.1 });
+  rightText(rightEdge, headerTopY - 40, payload.issueDateText, { size: 8.5, gray: 0.45 });
 
-  rightText(rightEdge, cursorY + 2, payload.issueDateText, { size: 9, gray: 0.45 });
-  cursorY -= 14;
+  let cursorY = headerTopY - 54;
   line(margin, cursorY, rightEdge, cursorY, 0.82, 1);
 
   // Metadata Columns
