@@ -6,6 +6,7 @@ import { Badge } from "@/common/components/ui/badge";
 import { Button } from "@/common/components/ui/button";
 import { Card, CardContent } from "@/common/components/ui/card";
 import { normalizeCmsImageUrl } from "../services/image-url.service";
+import { ImageLightboxTrigger } from "./image-lightbox-trigger";
 
 export interface PackageShowcaseCardProps {
   title: string;
@@ -63,7 +64,14 @@ export function PackageShowcaseCard({
       )}
     >
       {/* Arched Thumbnail */}
-      <div className="relative w-full aspect-[3/4] rounded-t-[4.5rem] rounded-b-xl overflow-hidden bg-muted mb-4">
+      <ImageLightboxTrigger
+        src={thumbnailUrl || "/logo-bg.jpg"}
+        alt={imageAlt}
+        title={title}
+        subtitle={description || price}
+        stopPropagation
+        className="w-full aspect-[3/4] rounded-t-[4.5rem] rounded-b-xl overflow-hidden bg-muted mb-4"
+      >
         <Image
           src={normalizeCmsImageUrl(thumbnailUrl || "/logo-bg.jpg") || "/logo-bg.jpg"}
           alt={imageAlt}
@@ -80,7 +88,7 @@ export function PackageShowcaseCard({
             {inactiveLabel}
           </Badge>
         ) : null}
-      </div>
+      </ImageLightboxTrigger>
 
       {/* Card Body */}
       <CardContent className="p-2 flex flex-col flex-1 justify-between gap-3">

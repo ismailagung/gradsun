@@ -4,6 +4,7 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { Button } from "@/common/components/ui/button";
 import { Card, CardContent } from "@/common/components/ui/card";
+import { ImageLightboxTrigger } from "@/modules/content/components/image-lightbox-trigger";
 import { PackageShowcaseCard } from "@/modules/content/components/package-showcase-card";
 import { ContentRepository } from "@/modules/content/repositories/content.repository";
 import { resolvePackageShowcaseCards } from "@/modules/content/services/package-showcase.service";
@@ -117,7 +118,12 @@ export default async function HomePage() {
             <div className="lg:col-span-5 relative flex justify-center items-center">
               <div className="relative w-full max-w-sm sm:max-w-md">
                 {/* Main Arched Frame */}
-                <div className="relative rounded-t-[10rem] rounded-b-3xl overflow-hidden border border-border bg-card shadow-xl aspect-[3/4]">
+                <ImageLightboxTrigger
+                  src={homeContent.hero.heroImageUrl || "/logo-bg.jpg"}
+                  alt={tHero("imageAlt")}
+                  title={tHero("imageAlt")}
+                  className="rounded-t-[10rem] rounded-b-3xl overflow-hidden border border-border bg-card shadow-xl aspect-[3/4]"
+                >
                   <Image
                     src={homeContent.hero.heroImageUrl || "/logo-bg.jpg"}
                     alt={tHero("imageAlt")}
@@ -128,11 +134,17 @@ export default async function HomePage() {
                     priority
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-foreground/60 via-transparent to-transparent pointer-events-none" />
-                </div>
+                </ImageLightboxTrigger>
 
                 {/* Floating Polaroid Offset Card */}
                 <div className="absolute -bottom-6 -left-6 sm:-left-8 w-44 sm:w-52 p-2.5 rounded-2xl bg-white border-2 border-border shadow-2xl rotate-[-3deg] transition-transform duration-300 hover:rotate-0">
-                  <div className="relative w-full aspect-[4/3] rounded-xl overflow-hidden bg-muted border border-border/40">
+                  <ImageLightboxTrigger
+                    src={homeContent.hero.polaroidImageUrl || "/logo-bg.jpg"}
+                    alt={tHero("imageAlt")}
+                    title={homeContent.hero.badgeTitle || tHero("badgeTitle")}
+                    compact
+                    className="w-full aspect-[4/3] rounded-xl overflow-hidden bg-muted border border-border/40"
+                  >
                     <Image
                       src={homeContent.hero.polaroidImageUrl || "/logo-bg.jpg"}
                       alt={tHero("imageAlt")}
@@ -141,7 +153,7 @@ export default async function HomePage() {
                       referrerPolicy="no-referrer"
                       className="object-cover"
                     />
-                  </div>
+                  </ImageLightboxTrigger>
                   <div className="pt-2 px-1 flex items-center justify-between">
                     <span className="text-[11px] font-medium text-muted-foreground italic">
                       {homeContent.hero.badgeTitle || tHero("badgeTitle")}
@@ -174,14 +186,20 @@ export default async function HomePage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
               {/* Portfolio Card 1 */}
               <Card className="group border-border bg-card p-3 rounded-3xl shadow-xs hover:shadow-lg transition-all">
-                <div className="relative aspect-[4/5] w-full rounded-2xl overflow-hidden bg-muted mb-3">
+                <ImageLightboxTrigger
+                  src="/logo-bg.jpg"
+                  alt={tPortfolio("item1Alt")}
+                  title={tPortfolio("item1Title")}
+                  subtitle={tPortfolio("item1Desc")}
+                  className="aspect-[4/5] w-full rounded-2xl overflow-hidden bg-muted mb-3"
+                >
                   <Image
                     src="/logo-bg.jpg"
                     alt={tPortfolio("item1Alt")}
                     fill
                     className="object-cover group-hover:scale-105 transition-transform duration-500"
                   />
-                </div>
+                </ImageLightboxTrigger>
                 <CardContent className="p-2 flex flex-col gap-1.5">
                   <h3 className="font-serif text-base sm:text-lg font-bold text-foreground group-hover:text-primary transition-colors">
                     {tPortfolio("item1Title")}
@@ -194,14 +212,20 @@ export default async function HomePage() {
 
               {/* Portfolio Card 2 */}
               <Card className="group border-border bg-card p-3 rounded-3xl shadow-xs hover:shadow-lg transition-all lg:translate-y-4">
-                <div className="relative aspect-[4/5] w-full rounded-2xl overflow-hidden bg-muted mb-3">
+                <ImageLightboxTrigger
+                  src="/logo-bg.jpg"
+                  alt={tPortfolio("item2Alt")}
+                  title={tPortfolio("item2Title")}
+                  subtitle={tPortfolio("item2Desc")}
+                  className="aspect-[4/5] w-full rounded-2xl overflow-hidden bg-muted mb-3"
+                >
                   <Image
                     src="/logo-bg.jpg"
                     alt={tPortfolio("item2Alt")}
                     fill
                     className="object-cover group-hover:scale-105 transition-transform duration-500"
                   />
-                </div>
+                </ImageLightboxTrigger>
                 <CardContent className="p-2 flex flex-col gap-1.5">
                   <h3 className="font-serif text-base sm:text-lg font-bold text-foreground group-hover:text-primary transition-colors">
                     {tPortfolio("item2Title")}
@@ -214,14 +238,20 @@ export default async function HomePage() {
 
               {/* Portfolio Card 3 */}
               <Card className="group border-border bg-card p-3 rounded-3xl shadow-xs hover:shadow-lg transition-all">
-                <div className="relative aspect-[4/5] w-full rounded-2xl overflow-hidden bg-muted mb-3">
+                <ImageLightboxTrigger
+                  src="/logo-bg.jpg"
+                  alt={tPortfolio("item3Alt")}
+                  title={tPortfolio("item3Title")}
+                  subtitle={tPortfolio("item3Desc")}
+                  className="aspect-[4/5] w-full rounded-2xl overflow-hidden bg-muted mb-3"
+                >
                   <Image
                     src="/logo-bg.jpg"
                     alt={tPortfolio("item3Alt")}
                     fill
                     className="object-cover group-hover:scale-105 transition-transform duration-500"
                   />
-                </div>
+                </ImageLightboxTrigger>
                 <CardContent className="p-2 flex flex-col gap-1.5">
                   <h3 className="font-serif text-base sm:text-lg font-bold text-foreground group-hover:text-primary transition-colors">
                     {tPortfolio("item3Title")}
@@ -234,14 +264,20 @@ export default async function HomePage() {
 
               {/* Portfolio Card 4 */}
               <Card className="group border-border bg-card p-3 rounded-3xl shadow-xs hover:shadow-lg transition-all lg:translate-y-4">
-                <div className="relative aspect-[4/5] w-full rounded-2xl overflow-hidden bg-muted mb-3">
+                <ImageLightboxTrigger
+                  src="/logo-bg.jpg"
+                  alt={tPortfolio("item4Alt")}
+                  title={tPortfolio("item4Title")}
+                  subtitle={tPortfolio("item4Desc")}
+                  className="aspect-[4/5] w-full rounded-2xl overflow-hidden bg-muted mb-3"
+                >
                   <Image
                     src="/logo-bg.jpg"
                     alt={tPortfolio("item4Alt")}
                     fill
                     className="object-cover group-hover:scale-105 transition-transform duration-500"
                   />
-                </div>
+                </ImageLightboxTrigger>
                 <CardContent className="p-2 flex flex-col gap-1.5">
                   <h3 className="font-serif text-base sm:text-lg font-bold text-foreground group-hover:text-primary transition-colors">
                     {tPortfolio("item4Title")}

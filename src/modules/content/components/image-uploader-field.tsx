@@ -15,6 +15,7 @@ import {
   isValidImagePreviewSrc,
   normalizeCmsImageUrl,
 } from "../services/image-url.service";
+import { ImageLightboxTrigger } from "./image-lightbox-trigger";
 
 interface ImageUploaderFieldProps {
   label: string;
@@ -201,16 +202,21 @@ export function ImageUploaderField({
 
       <div className="flex items-center gap-3">
         {/* Thumbnail Preview */}
-        <div
-          className={`relative shrink-0 overflow-hidden border border-border bg-muted flex items-center justify-center ${
-            aspectRatio === "arch"
-              ? "w-16 h-22 rounded-t-2xl rounded-b-sm shadow-2xs"
-              : aspectRatio === "landscape"
-                ? "w-24 h-16 rounded-md shadow-2xs"
-                : "size-16 rounded-md shadow-2xs"
-          }`}
-        >
-          {canRenderPreview ? (
+        {canRenderPreview ? (
+          <ImageLightboxTrigger
+            src={previewSrc}
+            alt={label}
+            title={label}
+            subtitle={description}
+            compact
+            className={`shrink-0 overflow-hidden border border-border bg-muted flex items-center justify-center ${
+              aspectRatio === "arch"
+                ? "w-16 h-22 rounded-t-2xl rounded-b-sm shadow-2xs"
+                : aspectRatio === "landscape"
+                  ? "w-24 h-16 rounded-md shadow-2xs"
+                  : "size-16 rounded-md shadow-2xs"
+            }`}
+          >
             <Image
               src={previewSrc}
               alt={label}
@@ -220,10 +226,20 @@ export function ImageUploaderField({
               className="object-cover"
               onError={() => setFailedSrc(value)}
             />
-          ) : (
+          </ImageLightboxTrigger>
+        ) : (
+          <div
+            className={`relative shrink-0 overflow-hidden border border-border bg-muted flex items-center justify-center ${
+              aspectRatio === "arch"
+                ? "w-16 h-22 rounded-t-2xl rounded-b-sm shadow-2xs"
+                : aspectRatio === "landscape"
+                  ? "w-24 h-16 rounded-md shadow-2xs"
+                  : "size-16 rounded-md shadow-2xs"
+            }`}
+          >
             <ImageIcon className="size-6 text-muted-foreground" />
-          )}
-        </div>
+          </div>
+        )}
 
         {/* Controls */}
         <div className="flex-1 space-y-1.5 min-w-0">
