@@ -4,9 +4,25 @@ export const PERMISSIONS = {
   CAN_UPLOAD_PHOTOS: "can_upload_photos",
   CAN_VIEW_CALLSHEET: "can_view_callsheet",
   CAN_MANAGE_STUDIOS: "can_manage_studios",
+  CAN_CHANGE_OWN_PASSWORD: "can_change_own_password",
+  CAN_RESET_ADMIN_PASSWORD: "can_reset_admin_password",
 } as const;
 
 export type PermissionKey = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
+
+export const STAFF_OPERATIONAL_PERMISSIONS: PermissionKey[] = [
+  PERMISSIONS.CAN_MANAGE_PACKAGES,
+  PERMISSIONS.CAN_APPROVE_BOOKINGS,
+  PERMISSIONS.CAN_UPLOAD_PHOTOS,
+  PERMISSIONS.CAN_VIEW_CALLSHEET,
+  PERMISSIONS.CAN_MANAGE_STUDIOS,
+];
+
+export const ADMIN_PORTAL_PERMISSIONS: PermissionKey[] = [
+  ...STAFF_OPERATIONAL_PERMISSIONS,
+  PERMISSIONS.CAN_CHANGE_OWN_PASSWORD,
+  PERMISSIONS.CAN_RESET_ADMIN_PASSWORD,
+];
 
 export interface UserWithPermissions {
   id: string;

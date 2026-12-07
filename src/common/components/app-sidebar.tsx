@@ -5,6 +5,7 @@ import {
   CalendarDays,
   FileText,
   Images,
+  KeyRound,
   Layers,
   LayoutDashboard,
   MessageSquareQuote,
@@ -39,6 +40,7 @@ export function getAdminNavGroups(tNav: (key: string) => string): AdminNavGroup[
         { title: tNav("packages"), url: "/admin/packages", icon: Layers },
         { title: tNav("customers"), url: "/admin/customers", icon: Users },
         { title: tNav("generalSettings"), url: "/admin/settings", icon: Settings },
+        { title: tNav("changePassword"), url: "/admin/password", icon: KeyRound },
       ],
     },
     {
@@ -58,11 +60,18 @@ export function getAdminNavGroups(tNav: (key: string) => string): AdminNavGroup[
   ];
 }
 
-export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
+export interface AppSidebarProps extends React.ComponentProps<typeof Sidebar> {
+  currentUser?: {
+    name: string;
+    email: string;
+  };
+}
+
+export function AppSidebar({ currentUser, ...props }: AppSidebarProps) {
   const tNav = useTranslations("adminNav");
   const navGroups = getAdminNavGroups(tNav);
 
-  const user = {
+  const user = currentUser ?? {
     name: tNav("staffName"),
     email: tNav("staffEmail"),
   };

@@ -1,6 +1,10 @@
 import type { PrismaClient } from "@prisma/client";
 import { describe, expect, it, vi } from "vitest";
 import {
+  AUTH_ROLE_ACCOUNTS,
+  seedAuthAccounts,
+} from "@/infrastructure/prisma/seeders/auth-accounts.seeder";
+import {
   COMMENCEMENT_PACKAGES,
   seedPackages,
 } from "@/infrastructure/prisma/seeders/packages.seeder";
@@ -157,6 +161,72 @@ describe("Database Seeders (Idempotent & Realistic Synthetic Data)", () => {
       expect(result).toHaveLength(3);
       expect(mockCreate).not.toHaveBeenCalled();
       expect(mockUpdate).toHaveBeenCalledTimes(3);
+    });
+  });
+
+  describe("Auth Accounts Seeder", () => {
+    it("defines superadmin and admin accounts with matching operational rights and distinct password governance", () => {
+      expect(AUTH_ROLE_ACCOUNTS).toHaveLength(2);
+      const superadmin = AUTH_ROLE_ACCOUNTS.find((a) => a.email === "superadmin@gradsun.studio");
+      const admin = AUTH_ROLE_ACCOUNTS.find((a) => a.email === "admin@gradsun.studio");
+
+      expect(superadmin).toBeDefined();
+      expect(superadmin?.permissions).toContain("can_reset_admin_password");
+      expect(superadmin?.permissions).not.toContain("can_change_own_password");
+      expect(superadmin?.preserveExistingPassword).toBe(false);
+
+      expect(admin).toBeDefined();
+      expect(admin?.permissions).toContain("can_change_own_password");
+      expect(admin?.permissions).not.toContain("can_reset_admin_password");
+      expect(admin?.preserveExistingPassword).toBe(true);
+    });
+
+    it("seeds staff accounts and preserves customized admin password on subsequent runs", async () => {
+      const accountUpdate = vi.fn();
+      const accountCreate = vi.fn();
+      const mockPrisma = {
+        permission: {
+          upsert: vi
+            .fn()
+            .mockImplementation(({ create }) => ({ id: `perm-${create.key}`, ...create })),
+        },
+        role: {
+          upsert: vi
+            .fn()
+            .mockImplementation(({ create }) => ({ id: `role-${create.name}`, ...create })),
+        },
+        rolePermission: {
+          deleteMany: vi.fn(),
+          createMany: vi.fn(),
+        },
+        user: {
+          upsert: vi.fn().mockImplementation(({ create }) => ({
+            id: `usr-${create.email}`,
+            email: create.email,
+            name: create.name,
+          })),
+        },
+        userRole: {
+          deleteMany: vi.fn(),
+          create: vi.fn(),
+        },
+        account: {
+          findFirst: vi
+            .fn()
+            .mockResolvedValueOnce({ id: "acc-superadmin", password: "old-super-hash" })
+            .mockResolvedValueOnce({ id: "acc-admin", password: "custom-admin-hash" }),
+          update: accountUpdate,
+          create: accountCreate,
+        },
+      } as unknown as PrismaClient;
+
+      const hasher = vi.fn().mockResolvedValue("hashed-bootstrap");
+      const result = await seedAuthAccounts(mockPrisma, hasher);
+
+      expect(result).toHaveLength(2);
+      expect(hasher).toHaveBeenCalledTimes(1);
+      expect(accountUpdate).toHaveBeenCalledTimes(1);
+      expect(accountCreate).not.toHaveBeenCalled();
     });
   });
 

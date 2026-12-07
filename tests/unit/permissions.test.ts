@@ -54,4 +54,29 @@ describe("Granular Permission RBAC (TDD)", () => {
     expect(hasAnyPermission(mockStaffUser, permissionsToCheck)).toBe(true);
     expect(hasAnyPermission(mockStaffUser, [PERMISSIONS.CAN_MANAGE_STUDIOS])).toBe(false);
   });
+
+  it("separates superadmin password recovery permission from admin own-password change permission", () => {
+    const superadminPermissions = [
+      PERMISSIONS.CAN_MANAGE_PACKAGES,
+      PERMISSIONS.CAN_APPROVE_BOOKINGS,
+      PERMISSIONS.CAN_UPLOAD_PHOTOS,
+      PERMISSIONS.CAN_VIEW_CALLSHEET,
+      PERMISSIONS.CAN_MANAGE_STUDIOS,
+      PERMISSIONS.CAN_RESET_ADMIN_PASSWORD,
+    ];
+    const adminPermissions = [
+      PERMISSIONS.CAN_MANAGE_PACKAGES,
+      PERMISSIONS.CAN_APPROVE_BOOKINGS,
+      PERMISSIONS.CAN_UPLOAD_PHOTOS,
+      PERMISSIONS.CAN_VIEW_CALLSHEET,
+      PERMISSIONS.CAN_MANAGE_STUDIOS,
+      PERMISSIONS.CAN_CHANGE_OWN_PASSWORD,
+    ];
+
+    expect(hasPermission(superadminPermissions, PERMISSIONS.CAN_RESET_ADMIN_PASSWORD)).toBe(true);
+    expect(hasPermission(superadminPermissions, PERMISSIONS.CAN_CHANGE_OWN_PASSWORD)).toBe(false);
+
+    expect(hasPermission(adminPermissions, PERMISSIONS.CAN_CHANGE_OWN_PASSWORD)).toBe(true);
+    expect(hasPermission(adminPermissions, PERMISSIONS.CAN_RESET_ADMIN_PASSWORD)).toBe(false);
+  });
 });

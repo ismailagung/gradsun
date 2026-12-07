@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "cn";
-import { ArrowLeft, Lightbulb, LightbulbOff, Sparkles } from "lucide-react";
+import { AlertCircle, ArrowLeft, Lightbulb, LightbulbOff, Sparkles } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -11,16 +11,42 @@ import { Button } from "@/common/components/ui/button";
 import { Card, CardContent } from "@/common/components/ui/card";
 import { Field, FieldGroup, FieldLabel } from "@/common/components/ui/field";
 import { Input } from "@/common/components/ui/input";
+import { authClient } from "@/infrastructure/auth/auth-client";
 
 export function LoginForm({ className, ...props }: React.ComponentProps<"div">) {
   const router = useRouter();
   const tAuth = useTranslations("auth");
   const tBrand = useTranslations("nav");
+  const [email, setEmail] = React.useState("");
+  const [password, setPassword] = React.useState("");
   const [showPassword, setShowPassword] = React.useState(false);
+  const [showForgotHint, setShowForgotHint] = React.useState(false);
+  const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
+  const [isPending, setIsPending] = React.useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    router.push("/admin");
+    setErrorMessage(null);
+    setIsPending(true);
+
+    try {
+      const result = await authClient.signIn.email({
+        email: email.trim(),
+        password,
+      });
+
+      if (result.error) {
+        setErrorMessage(tAuth("invalidCredentials"));
+        setIsPending(false);
+        return;
+      }
+
+      router.push("/admin");
+      router.refresh();
+    } catch {
+      setErrorMessage(tAuth("loginFailed"));
+      setIsPending(false);
+    }
   };
 
   return (
@@ -49,12 +75,29 @@ export function LoginForm({ className, ...props }: React.ComponentProps<"div">) 
                 </p>
               </div>
 
+              {errorMessage && (
+                <div className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-xs text-destructive">
+                  <AlertCircle className="size-4 shrink-0 mt-0.5" />
+                  <span>{errorMessage}</span>
+                </div>
+              )}
+
+              {showForgotHint && (
+                <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-300">
+                  {tAuth("forgotPasswordHint")}
+                </div>
+              )}
+
               <Field>
                 <FieldLabel htmlFor="email">{tAuth("emailLabel")}</FieldLabel>
                 <Input
                   id="email"
                   type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
                   placeholder={tAuth("emailPlaceholder")}
+                  autoComplete="email"
+                  disabled={isPending}
                   required
                   className="h-9 text-xs"
                 />
@@ -63,18 +106,25 @@ export function LoginForm({ className, ...props }: React.ComponentProps<"div">) 
               <Field>
                 <div className="flex items-center justify-between">
                   <FieldLabel htmlFor="password">{tAuth("passwordLabel")}</FieldLabel>
-                  <Link
-                    href="#"
-                    className="text-xs text-muted-foreground hover:text-foreground underline-offset-2 hover:underline"
+                  <Button
+                    type="button"
+                    variant="link"
+                    size="xs"
+                    onClick={() => setShowForgotHint((prev) => !prev)}
+                    className="h-auto p-0 text-xs text-muted-foreground hover:text-foreground"
                   >
                     {tAuth("forgotPassword")}
-                  </Link>
+                  </Button>
                 </div>
                 <div className="relative">
                   <Input
                     id="password"
                     type={showPassword ? "text" : "password"}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
                     placeholder={tAuth("passwordPlaceholder")}
+                    autoComplete="current-password"
+                    disabled={isPending}
                     required
                     className="h-9 pr-9 text-xs font-mono"
                   />
@@ -96,9 +146,14 @@ export function LoginForm({ className, ...props }: React.ComponentProps<"div">) 
               </Field>
 
               <Field>
-                <Button type="submit" size="default" className="w-full h-9 font-medium">
+                <Button
+                  type="submit"
+                  size="default"
+                  disabled={isPending}
+                  className="w-full h-9 font-medium"
+                >
                   <Sparkles className="size-3.5 mr-1.5" />
-                  <span>{tAuth("signInButton")}</span>
+                  <span>{isPending ? tAuth("signingIn") : tAuth("signInButton")}</span>
                 </Button>
               </Field>
 

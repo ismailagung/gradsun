@@ -1,40 +1,26 @@
 import { type NextRequest, NextResponse } from "next/server";
-import { env } from "@/env";
 
 export interface CheckAdminAccessOptions {
   pathname: string;
-  nodeEnv?: string;
   sessionToken?: string | null;
   hasAuthHeader?: boolean;
-  hasBypassHeader?: boolean;
 }
 
 export function checkAdminAccess(options: CheckAdminAccessOptions): {
   allowed: boolean;
   redirectUrl?: string;
 } {
-  const {
-    pathname,
-    nodeEnv = env.NODE_ENV,
-    sessionToken,
-    hasAuthHeader,
-    hasBypassHeader,
-  } = options;
+  const { pathname, sessionToken, hasAuthHeader } = options;
 
   if (!pathname.startsWith("/admin")) {
     return { allowed: true };
   }
 
-  // Development bypass: allow direct access during UI prototyping and design review
-  if (nodeEnv === "development") {
+  if (sessionToken || hasAuthHeader) {
     return { allowed: true };
   }
 
-  if (sessionToken || hasAuthHeader || hasBypassHeader) {
-    return { allowed: true };
-  }
-
-  return { allowed: false, redirectUrl: "/?auth=required" };
+  return { allowed: false, redirectUrl: "/login" };
 }
 
 export function middleware(request: NextRequest) {
@@ -45,18 +31,15 @@ export function middleware(request: NextRequest) {
     request.cookies.get("__Secure-better-auth.session_token")?.value;
 
   const hasAuthHeader = Boolean(request.headers.get("authorization")?.startsWith("Bearer "));
-  const hasBypassHeader = Boolean(request.headers.get("x-admin-bypass"));
 
   const access = checkAdminAccess({
     pathname,
     sessionToken,
     hasAuthHeader,
-    hasBypassHeader,
   });
 
   if (!access.allowed && access.redirectUrl) {
-    const loginUrl = new URL("/", request.url);
-    loginUrl.searchParams.set("auth", "required");
+    const loginUrl = new URL(access.redirectUrl, request.url);
     return NextResponse.redirect(loginUrl);
   }
 
