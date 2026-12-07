@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { updateReservationStatusSchema } from "@/modules/reservations/schemas/update-reservation-status.schema";
 import {
   calculateOrderLifecycle,
   combineDateAndTime,
@@ -153,5 +154,74 @@ describe("UpdateReservationStatusUseCase (TDD)", () => {
 
     expect(mockRepo.updateStatus).toHaveBeenCalledWith("GS-2025-0842", "EDITING");
     expect(result.status).toBe("EDITING");
+  });
+
+  it("persists normalized gdriveUrl when marking reservation as COMPLETED", async () => {
+    const gdriveLink = "https://drive.google.com/drive/folders/gradsun-session-123";
+    const mockRepo: IUpdateReservationStatusRepository = {
+      findByCode: vi.fn().mockResolvedValue({
+        id: "res-123",
+        code: "GS-2025-0842",
+        status: "EDITING",
+      }),
+      updateStatus: vi.fn().mockResolvedValue({
+        id: "res-123",
+        code: "GS-2025-0842",
+        status: "COMPLETED",
+        gdriveUrl: gdriveLink,
+      }),
+    };
+
+    const useCase = new UpdateReservationStatusUseCase(mockRepo);
+    const result = await useCase.execute({
+      code: "GS-2025-0842",
+      status: "COMPLETED",
+      gdriveUrl: `  ${gdriveLink}  `,
+    });
+
+    expect(mockRepo.updateStatus).toHaveBeenCalledWith("GS-2025-0842", "COMPLETED", gdriveLink);
+    expect(result.status).toBe("COMPLETED");
+    expect(result.gdriveUrl).toBe(gdriveLink);
+  });
+
+  it("clears gdriveUrl to null when empty string is submitted", async () => {
+    const mockRepo: IUpdateReservationStatusRepository = {
+      findByCode: vi.fn().mockResolvedValue({
+        id: "res-123",
+        code: "GS-2025-0842",
+        status: "COMPLETED",
+      }),
+      updateStatus: vi.fn().mockResolvedValue({
+        id: "res-123",
+        code: "GS-2025-0842",
+        status: "COMPLETED",
+        gdriveUrl: null,
+      }),
+    };
+
+    const useCase = new UpdateReservationStatusUseCase(mockRepo);
+    await useCase.execute({
+      code: "GS-2025-0842",
+      status: "COMPLETED",
+      gdriveUrl: "",
+    });
+
+    expect(mockRepo.updateStatus).toHaveBeenCalledWith("GS-2025-0842", "COMPLETED", null);
+  });
+
+  it("validates gdriveUrl format in updateReservationStatusSchema", () => {
+    const invalid = updateReservationStatusSchema.safeParse({
+      code: "GS-2025-0842",
+      status: "COMPLETED",
+      gdriveUrl: "not-a-valid-url",
+    });
+    expect(invalid.success).toBe(false);
+
+    const valid = updateReservationStatusSchema.safeParse({
+      code: "GS-2025-0842",
+      status: "COMPLETED",
+      gdriveUrl: "https://drive.google.com/drive/folders/abc",
+    });
+    expect(valid.success).toBe(true);
   });
 });

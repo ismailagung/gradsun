@@ -9,10 +9,12 @@ export interface IUpdateReservationStatusRepository {
   updateStatus(
     code: string,
     status: string,
+    gdriveUrl?: string | null,
   ): Promise<{
     id: string;
     code: string;
     status: string;
+    gdriveUrl?: string | null;
   }>;
 }
 
@@ -27,6 +29,12 @@ export class UpdateReservationStatusUseCase {
 
     if (booking.status === "CANCELLED" && input.status !== "CONFIRMED") {
       throw new Error("Cannot update status of a cancelled reservation");
+    }
+
+    if (input.gdriveUrl !== undefined) {
+      const trimmed = input.gdriveUrl.trim();
+      const normalizedUrl = trimmed === "" ? null : trimmed;
+      return this.repository.updateStatus(input.code, input.status, normalizedUrl);
     }
 
     return this.repository.updateStatus(input.code, input.status);

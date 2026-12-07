@@ -104,6 +104,7 @@ export default async function AdminBookingsPage() {
       dpAmount: formatPrice(dpAmount),
       remainingBalance: formatPrice(remaining),
       notes: r.instagramHandle ? `IG: ${r.instagramHandle}` : "",
+      gdriveUrl: r.gdriveUrl ?? null,
       createdAt: new Date(r.createdAt).toLocaleDateString("id-ID", {
         day: "numeric",
         month: "short",
