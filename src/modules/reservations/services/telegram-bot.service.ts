@@ -53,6 +53,7 @@ export function formatBookingAlertMessage(payload: TelegramBookingAlertPayload):
   const adminUrl = resolveAdminBookingsUrl(payload.adminBookingsUrl);
   const lines = [
     `📸 NEW BOOKING RECEIVED — ${payload.code}`,
+    "⏳ Status: Awaiting DP Payment",
     "",
     `📅 Session Date: ${payload.sessionDate}`,
     `⏰ Session Time: ${payload.startTime} - ${payload.endTime} WIB`,
@@ -67,7 +68,7 @@ export function formatBookingAlertMessage(payload: TelegramBookingAlertPayload):
     `💰 Grand Total: IDR ${formatIdr(payload.grandTotal)}`,
     `💳 Down Payment (${payload.dpPercent}%): IDR ${formatIdr(payload.dpAmount)}`,
     "",
-    "⚠️ Action Required: Please check the latest incoming WhatsApp messages for manual DP transfer confirmation from this client, then verify and approve in Admin Dashboard:",
+    "⚠️ Action Required: Awaiting DP transfer receipt (uploaded via web to Telegram, or sent via WhatsApp for manual admin verification):",
     adminUrl,
   ].filter((line): line is string => line !== null);
 

@@ -12,6 +12,44 @@ describe("Invoice PDF Download Generator (TDD)", () => {
     expect(buildInvoicePdfFilename("GS / 2026 * 01")).toBe("Invoice-GS-2026-01.pdf");
   });
 
+  it("embeds JPEG logo XObject when provided", () => {
+    const fakeJpegBytes = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0xff, 0xd9]);
+    const bytes = buildInvoicePdfBytes({
+      code: "GS-SP1-2026-1583",
+      brandName: "Gradsun Studio",
+      title: "Booking Invoice",
+      issueDateText: "08 Dec 2026",
+      paymentStatusLabel: "Unpaid",
+      clientName: "Nadia Parker",
+      clientPhone: "081234567890",
+      sessionDateText: "Sunday, 20 December 2026",
+      sessionTimeText: "09:00 - 10:00 WIB",
+      studioRoomText: "Main Atelier Studio",
+      items: [
+        {
+          name: "Commencement Package",
+          quantity: 1,
+          unitPriceFormatted: "Rp 450.000",
+          subtotalFormatted: "Rp 450.000",
+        },
+      ],
+      grandTotalLabel: "Grand Total",
+      grandTotalFormatted: "Rp 450.000",
+      paymentInstructionsTitle: "Payment Instructions",
+      bankLines: ["Bank Central Asia (BCA)", "8720192831"],
+      logoJpeg: {
+        bytes: fakeJpegBytes,
+        width: 120,
+        height: 120,
+      },
+    });
+
+    const pdfText = new TextDecoder("latin1").decode(bytes);
+    expect(pdfText).toContain("/Subtype /Image");
+    expect(pdfText).toContain("/Filter /DCTDecode");
+    expect(pdfText).toContain("/Im1 Do");
+  });
+
   it("generates a valid PDF 1.4 document with xref table and invoice content", () => {
     const bytes = buildInvoicePdfBytes({
       code: "GS-SP1-2026-1583",
@@ -69,5 +107,6 @@ describe("Invoice PDF Download Generator (TDD)", () => {
 
     expect(content).toContain("buildInvoicePdfBytes");
     expect(content).toContain("downloadInvoice");
+    expect(content).toContain("resolvedLogoUrl");
   });
 });

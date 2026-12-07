@@ -6,6 +6,12 @@ export interface InvoicePdfLineItem {
   subtotalFormatted: string;
 }
 
+export interface InvoicePdfLogoJpeg {
+  bytes: Uint8Array;
+  width: number;
+  height: number;
+}
+
 export interface InvoicePdfPayload {
   code: string;
   brandName: string;
@@ -28,6 +34,7 @@ export interface InvoicePdfPayload {
   remainingBalanceFormatted?: string;
   paymentInstructionsTitle: string;
   bankLines: string[];
+  logoJpeg?: InvoicePdfLogoJpeg | null;
 }
 
 /**
@@ -84,7 +91,8 @@ function wrapText(text: string, maxChars: number): string[] {
 }
 
 /**
- * Builds a deterministic A4 PDF 1.4 document representing the booking invoice.
+ * Builds a deterministic A4 PDF 1.4 document representing the booking invoice,
+ * optionally embedding the studio logo (JPEG XObject) and CMS booking terms.
  */
 export function buildInvoicePdfBytes(payload: InvoicePdfPayload): Uint8Array<ArrayBuffer> {
   const pageWidth = 595;
@@ -132,10 +140,26 @@ export function buildInvoicePdfBytes(payload: InvoicePdfPayload): Uint8Array<Arr
     );
   };
 
+  const hasLogo = Boolean(
+    payload.logoJpeg &&
+      payload.logoJpeg.bytes.length > 0 &&
+      payload.logoJpeg.width > 0 &&
+      payload.logoJpeg.height > 0,
+  );
+
   let cursorY = pageHeight - 54;
+  const headerTextX = hasLogo ? margin + 46 : margin;
+
+  if (hasLogo && payload.logoJpeg) {
+    const logoSize = 36;
+    const logoY = cursorY - 24;
+    ops.push(
+      `q ${logoSize.toFixed(1)} 0 0 ${logoSize.toFixed(1)} ${margin.toFixed(1)} ${logoY.toFixed(1)} cm /Im1 Do Q`,
+    );
+  }
 
   // Header
-  text(margin, cursorY, payload.brandName.toUpperCase(), { size: 9, bold: true, gray: 0.4 });
+  text(headerTextX, cursorY, payload.brandName.toUpperCase(), { size: 9, bold: true, gray: 0.4 });
   rightText(rightEdge, cursorY, payload.paymentStatusLabel.toUpperCase(), {
     size: 9,
     bold: true,
@@ -143,7 +167,7 @@ export function buildInvoicePdfBytes(payload: InvoicePdfPayload): Uint8Array<Arr
   });
   cursorY -= 22;
 
-  text(margin, cursorY, payload.title, { size: 20, bold: true, gray: 0.05 });
+  text(headerTextX, cursorY, payload.title, { size: 20, bold: true, gray: 0.05 });
   rightText(rightEdge, cursorY + 4, payload.code, { size: 11, bold: true, gray: 0.1 });
   cursorY -= 16;
 
@@ -179,7 +203,7 @@ export function buildInvoicePdfBytes(payload: InvoicePdfPayload): Uint8Array<Arr
   rightY -= 13;
   text(colRightX, rightY, payload.studioRoomText, { size: 9.5, gray: 0.25 });
 
-  cursorY = Math.min(leftY, rightY) - 24;
+  cursorY = Math.min(leftY, rightY) - 22;
 
   // Table Header
   fillBox(margin, cursorY - 6, contentWidth, 22, 0.95);
@@ -193,7 +217,7 @@ export function buildInvoicePdfBytes(payload: InvoicePdfPayload): Uint8Array<Arr
   rightText(qtyRightX, cursorY + 2, "QTY", { size: 8.5, bold: true, gray: 0.25 });
   rightText(unitRightX, cursorY + 2, "UNIT PRICE", { size: 8.5, bold: true, gray: 0.25 });
   rightText(rightEdge - 8, cursorY + 2, "SUBTOTAL", { size: 8.5, bold: true, gray: 0.25 });
-  cursorY -= 24;
+  cursorY -= 22;
 
   for (const item of payload.items) {
     const wrappedName = wrapText(item.name, 42);
@@ -207,16 +231,16 @@ export function buildInvoicePdfBytes(payload: InvoicePdfPayload): Uint8Array<Arr
       text(margin + 8, cursorY, wrappedName[i] ?? "", { size: 9, gray: 0.35 });
     }
 
-    cursorY -= 10;
+    cursorY -= 9;
     line(margin, cursorY, rightEdge, cursorY, 0.91, 0.5);
-    cursorY -= 14;
+    cursorY -= 13;
   }
 
   // Totals
   fillBox(margin, cursorY - 6, contentWidth, 24, 0.96);
   text(margin + 8, cursorY + 2, payload.grandTotalLabel, { size: 10.5, bold: true });
   rightText(rightEdge - 8, cursorY + 2, payload.grandTotalFormatted, { size: 11, bold: true });
-  cursorY -= 22;
+  cursorY -= 20;
 
   if (payload.downPaymentLabel && payload.downPaymentFormatted) {
     text(margin + 8, cursorY, payload.downPaymentLabel, { size: 9.5, bold: true, gray: 0.15 });
@@ -225,7 +249,7 @@ export function buildInvoicePdfBytes(payload: InvoicePdfPayload): Uint8Array<Arr
       bold: true,
       gray: 0.1,
     });
-    cursorY -= 16;
+    cursorY -= 15;
   }
 
   if (payload.remainingBalanceLabel && payload.remainingBalanceFormatted) {
@@ -234,71 +258,105 @@ export function buildInvoicePdfBytes(payload: InvoicePdfPayload): Uint8Array<Arr
       size: 9,
       gray: 0.4,
     });
-    cursorY -= 22;
+    cursorY -= 18;
   }
 
   // Payment Instructions Box
-  cursorY -= 8;
+  cursorY -= 6;
   line(margin, cursorY, rightEdge, cursorY, 0.85, 0.75);
-  cursorY -= 18;
+  cursorY -= 16;
   text(margin, cursorY, payload.paymentInstructionsTitle.toUpperCase(), {
     size: 8.5,
     bold: true,
     gray: 0.4,
   });
-  cursorY -= 15;
+  cursorY -= 14;
   for (const bankLine of payload.bankLines) {
     for (const wrapped of wrapText(bankLine, 84)) {
       text(margin, cursorY, wrapped, { size: 9.5, gray: 0.2 });
-      cursorY -= 13;
+      cursorY -= 12.5;
     }
   }
 
   // Footer
-  text(margin, 44, `${payload.brandName} • ${payload.code}`, { size: 8.5, gray: 0.55 });
+  text(margin, 40, `${payload.brandName} • ${payload.code}`, { size: 8.5, gray: 0.55 });
 
   const streamContent = ops.join("\n");
   const encoder = new TextEncoder();
   const streamBytes = encoder.encode(streamContent);
 
-  const objects: string[] = [
-    ["1 0 obj", "<< /Type /Catalog /Pages 2 0 R >>", "endobj", ""].join("\n"),
-    ["2 0 obj", "<< /Type /Pages /Kids [3 0 R] /Count 1 >>", "endobj", ""].join("\n"),
-    [
-      "3 0 obj",
-      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageWidth} ${pageHeight}] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>`,
-      "endobj",
-      "",
-    ].join("\n"),
-    ["4 0 obj", "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>", "endobj", ""].join("\n"),
-    ["5 0 obj", "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>", "endobj", ""].join(
-      "\n",
+  const pageResources = hasLogo
+    ? "<< /Font << /F1 4 0 R /F2 5 0 R >> /XObject << /Im1 7 0 R >> >>"
+    : "<< /Font << /F1 4 0 R /F2 5 0 R >> >>";
+
+  const binaryObjects: Uint8Array[] = [
+    encoder.encode(["1 0 obj", "<< /Type /Catalog /Pages 2 0 R >>", "endobj", ""].join("\n")),
+    encoder.encode(
+      ["2 0 obj", "<< /Type /Pages /Kids [3 0 R] /Count 1 >>", "endobj", ""].join("\n"),
     ),
-    [
-      "6 0 obj",
-      `<< /Length ${streamBytes.length} >>`,
-      "stream",
-      streamContent,
-      "endstream",
-      "endobj",
-      "",
-    ].join("\n"),
+    encoder.encode(
+      [
+        "3 0 obj",
+        `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageWidth} ${pageHeight}] /Resources ${pageResources} /Contents 6 0 R >>`,
+        "endobj",
+        "",
+      ].join("\n"),
+    ),
+    encoder.encode(
+      ["4 0 obj", "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>", "endobj", ""].join(
+        "\n",
+      ),
+    ),
+    encoder.encode(
+      ["5 0 obj", "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>", "endobj", ""].join(
+        "\n",
+      ),
+    ),
+    encoder.encode(
+      [
+        "6 0 obj",
+        `<< /Length ${streamBytes.length} >>`,
+        "stream",
+        streamContent,
+        "endstream",
+        "endobj",
+        "",
+      ].join("\n"),
+    ),
   ];
+
+  if (hasLogo && payload.logoJpeg) {
+    const imgPrefix = encoder.encode(
+      [
+        "7 0 obj",
+        `<< /Type /XObject /Subtype /Image /Width ${payload.logoJpeg.width} /Height ${payload.logoJpeg.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${payload.logoJpeg.bytes.length} >>`,
+        "stream",
+        "",
+      ].join("\n"),
+    );
+    const imgSuffix = encoder.encode(["", "endstream", "endobj", ""].join("\n"));
+    const combinedImg = new Uint8Array(
+      imgPrefix.length + payload.logoJpeg.bytes.length + imgSuffix.length,
+    );
+    combinedImg.set(imgPrefix, 0);
+    combinedImg.set(payload.logoJpeg.bytes, imgPrefix.length);
+    combinedImg.set(imgSuffix, imgPrefix.length + payload.logoJpeg.bytes.length);
+    binaryObjects.push(combinedImg);
+  }
 
   const headerBytes = encoder.encode("%PDF-1.4\n");
   const chunks: Uint8Array[] = [headerBytes];
   const offsets: number[] = [0];
   let byteOffset = headerBytes.length;
 
-  for (const obj of objects) {
+  for (const objBytes of binaryObjects) {
     offsets.push(byteOffset);
-    const bytes = encoder.encode(obj);
-    chunks.push(bytes);
-    byteOffset += bytes.length;
+    chunks.push(objBytes);
+    byteOffset += objBytes.length;
   }
 
   const xrefStart = byteOffset;
-  const xrefLines = [`xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`];
+  const xrefLines = [`xref\n0 ${binaryObjects.length + 1}\n0000000000 65535 f \n`];
   for (let i = 1; i < offsets.length; i += 1) {
     const padded = String(offsets[i] ?? 0).padStart(10, "0");
     xrefLines.push(`${padded} 00000 n \n`);
@@ -306,7 +364,7 @@ export function buildInvoicePdfBytes(payload: InvoicePdfPayload): Uint8Array<Arr
   xrefLines.push(
     [
       "trailer",
-      `<< /Size ${objects.length + 1} /Root 1 0 R >>`,
+      `<< /Size ${binaryObjects.length + 1} /Root 1 0 R >>`,
       "startxref",
       String(xrefStart),
       "%%EOF",

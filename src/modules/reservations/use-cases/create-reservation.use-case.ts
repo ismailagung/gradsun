@@ -146,7 +146,7 @@ export class CreateReservationUseCase {
       const dpPercent = settings?.orders.downPaymentPercent ?? 50;
       const dpAmount = Math.round((pricing.packagePrice * dpPercent) / 100);
       try {
-        await this.telegramNotifier({
+        const alertResult = (await this.telegramNotifier({
           code: reservation.code,
           clientName: createPayload.clientName,
           clientPhone: createPayload.clientPhone,
@@ -160,7 +160,14 @@ export class CreateReservationUseCase {
           grandTotal: reservation.grandTotal,
           dpAmount,
           dpPercent,
-        });
+        })) as { ok?: boolean; skipped?: boolean; error?: string } | undefined;
+
+        if (alertResult && alertResult.ok === false && !alertResult.skipped) {
+          console.error(
+            "Failed to send Telegram booking alert:",
+            alertResult.error || "Unknown Telegram error",
+          );
+        }
       } catch (err) {
         console.error("Failed to send Telegram booking alert:", err);
       }

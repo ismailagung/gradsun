@@ -1,6 +1,7 @@
 "use client";
 
 import { Check, Copy, Download, Printer, QrCode } from "lucide-react";
+import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Badge } from "@/common/components/ui/badge";
@@ -21,7 +22,11 @@ import {
   TableHeader,
   TableRow,
 } from "@/common/components/ui/table";
-import { buildInvoicePdfBytes, buildInvoicePdfFilename } from "../services/invoice-pdf.service";
+import {
+  buildInvoicePdfBytes,
+  buildInvoicePdfFilename,
+  type InvoicePdfLogoJpeg,
+} from "../services/invoice-pdf.service";
 import { PaymentProofUpload } from "./payment-proof-upload";
 import { WhatsAppDispatchButton } from "./whatsapp-dispatch-button";
 
@@ -56,11 +61,64 @@ interface InvoiceCardProps {
   invoice: InvoiceData;
   dpPercent?: number;
   whatsappNumber?: string;
+  logoUrl?: string;
+  brandName?: string;
 }
 
-export function InvoiceCard({ invoice, dpPercent, whatsappNumber }: InvoiceCardProps) {
+async function loadLogoAsJpeg(src: string): Promise<InvoicePdfLogoJpeg | null> {
+  try {
+    const img = new window.Image();
+    img.crossOrigin = "anonymous";
+
+    await new Promise<void>((resolve, reject) => {
+      img.onload = () => resolve();
+      img.onerror = () => reject(new Error("Logo load failed"));
+      img.src = src;
+    });
+
+    const size = 128;
+    const canvas = document.createElement("canvas");
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, size, size);
+
+    const scale = Math.min(size / (img.naturalWidth || size), size / (img.naturalHeight || size));
+    const drawW = (img.naturalWidth || size) * scale;
+    const drawH = (img.naturalHeight || size) * scale;
+    ctx.drawImage(img, (size - drawW) / 2, (size - drawH) / 2, drawW, drawH);
+
+    const dataUrl = canvas.toDataURL("image/jpeg", 0.92);
+    const base64 = dataUrl.split(",")[1];
+    if (!base64) return null;
+
+    const binaryStr = window.atob(base64);
+    const bytes = new Uint8Array(binaryStr.length);
+    for (let i = 0; i < binaryStr.length; i += 1) {
+      bytes[i] = binaryStr.charCodeAt(i);
+    }
+
+    return { bytes, width: size, height: size };
+  } catch {
+    return null;
+  }
+}
+
+export function InvoiceCard({
+  invoice,
+  dpPercent,
+  whatsappNumber,
+  logoUrl,
+  brandName,
+}: InvoiceCardProps) {
   const t = useTranslations("invoice");
   const [copied, setCopied] = useState(false);
+
+  const resolvedLogoUrl = logoUrl || "/gradsun-no-bg.png";
+  const resolvedBrandName = brandName || t("brand");
 
   const effectiveDpPercent = dpPercent ?? 30;
   const dpAmount = Math.round((invoice.packagePrice * effectiveDpPercent) / 100);
@@ -83,7 +141,7 @@ export function InvoiceCard({ invoice, dpPercent, whatsappNumber }: InvoiceCardP
     window.print();
   };
 
-  const handleDownloadPdf = () => {
+  const handleDownloadPdf = async () => {
     const paymentStatusLabel =
       invoice.paymentStatus === "PAID_FULL"
         ? t("paidFull")
@@ -91,9 +149,11 @@ export function InvoiceCard({ invoice, dpPercent, whatsappNumber }: InvoiceCardP
           ? t("dpPaid")
           : t("unpaid");
 
+    const logoJpeg = await loadLogoAsJpeg(resolvedLogoUrl);
+
     const pdfBytes = buildInvoicePdfBytes({
       code: invoice.code,
-      brandName: t("brand"),
+      brandName: resolvedBrandName,
       title: t("title"),
       issueDateText: t("issueDateLabel", { date: formattedIssueDate }),
       paymentStatusLabel,
@@ -135,6 +195,7 @@ export function InvoiceCard({ invoice, dpPercent, whatsappNumber }: InvoiceCardP
         invoice.paymentStatus !== "PAID_FULL" ? formatCurrency(remainingBalance) : undefined,
       paymentInstructionsTitle: t("paymentInstructions"),
       bankLines: [t("bankName"), t("accountNumber"), t("accountHolder")],
+      logoJpeg,
     });
 
     const blob = new Blob([pdfBytes], { type: "application/pdf" });
@@ -174,19 +235,29 @@ export function InvoiceCard({ invoice, dpPercent, whatsappNumber }: InvoiceCardP
       {/* Invoice Header */}
       <CardHeader className="border-b border-border/60 pb-6 print:pb-4">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-          <div>
-            <div className="flex items-center gap-2 mb-1">
-              <span className="text-xs font-semibold tracking-widest uppercase text-muted-foreground">
-                {t("brand")}
-              </span>
-              <Badge variant="outline" className="text-[10px] h-5 font-mono">
-                {invoice.code}
-              </Badge>
+          <div className="flex items-start gap-3.5">
+            <Image
+              src={resolvedLogoUrl}
+              alt={resolvedBrandName}
+              width={44}
+              height={44}
+              className="size-11 object-contain shrink-0 mt-0.5"
+              unoptimized
+            />
+            <div>
+              <div className="flex items-center gap-2 mb-1">
+                <span className="text-xs font-semibold tracking-widest uppercase text-muted-foreground">
+                  {resolvedBrandName}
+                </span>
+                <Badge variant="outline" className="text-[10px] h-5 font-mono">
+                  {invoice.code}
+                </Badge>
+              </div>
+              <CardTitle className="text-xl sm:text-2xl font-serif tracking-tight">
+                {t("title")}
+              </CardTitle>
+              <CardDescription className="text-xs">{t("subtitle")}</CardDescription>
             </div>
-            <CardTitle className="text-xl sm:text-2xl font-serif tracking-tight">
-              {t("title")}
-            </CardTitle>
-            <CardDescription className="text-xs">{t("subtitle")}</CardDescription>
           </div>
           <div className="flex flex-col items-start sm:items-end gap-1.5">
             <Badge

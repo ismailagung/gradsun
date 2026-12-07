@@ -52,6 +52,7 @@ describe("Telegram Bot Service (TDD)", () => {
     });
 
     expect(message).toContain("GS-2026-8841");
+    expect(message).toContain("Awaiting DP Payment");
     expect(message).toContain("Adinda Prameswari");
     expect(message).toContain("081234567890");
     expect(message).toContain("adinda@example.com");
