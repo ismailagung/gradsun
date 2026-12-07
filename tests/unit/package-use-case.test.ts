@@ -3,7 +3,10 @@ import type {
   IPackageRepository,
   PackageWithAddons,
 } from "@/modules/packages/repositories/package.repository";
-import type { CreatePackageInput } from "@/modules/packages/schemas/create-package.schema";
+import {
+  type CreatePackageInput,
+  packageCodePrefixSchema,
+} from "@/modules/packages/schemas/create-package.schema";
 import { CreatePackageUseCase } from "@/modules/packages/use-cases/create-package.use-case";
 import { GetActivePackagesUseCase } from "@/modules/packages/use-cases/get-active-packages.use-case";
 
@@ -161,6 +164,15 @@ describe("Packages Domain Use Cases", () => {
         'Add-on "Free Item" price must be a positive number',
       );
       expect(repository.create).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("packageCodePrefixSchema", () => {
+    it("normalizes uppercase alphanumeric prefixes and maps empty strings to null", () => {
+      expect(packageCodePrefixSchema.parse(" sp1 ")).toBe("SP1");
+      expect(packageCodePrefixSchema.parse("   ")).toBeNull();
+      expect(packageCodePrefixSchema.parse(null)).toBeNull();
+      expect(() => packageCodePrefixSchema.parse("SP/1")).toThrow();
     });
   });
 });

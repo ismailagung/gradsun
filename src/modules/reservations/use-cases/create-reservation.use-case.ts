@@ -4,6 +4,7 @@ import type {
   IReservationRepository,
 } from "../repositories/reservation.repository";
 import type { CreateReservationInput } from "../schemas/create-reservation.schema";
+import { generateUniqueBookingCode } from "../services/booking-code.service";
 import { calculateInvoicePricing } from "../services/pricing-calculator.service";
 import {
   generateAvailableSlots,
@@ -104,7 +105,7 @@ export class CreateReservationUseCase {
       addons: input.addons,
     });
 
-    const bookingCode = await this.generateUniqueCode(sessionDateObj);
+    const bookingCode = await this.generateUniqueCode(sessionDateObj, pkg.codePrefix);
 
     const formatInstagram = (val?: string | null) => {
       if (!val) return null;
@@ -174,28 +175,23 @@ export class CreateReservationUseCase {
     };
   }
 
-  private async generateUniqueCode(date: Date): Promise<string> {
-    const year = date.getUTCFullYear();
-    let prefix = "GS-";
+  private async generateUniqueCode(date: Date, packagePrefix?: string | null): Promise<string> {
+    let rootPrefix: string | null = null;
     if (this.settingsRepo) {
       try {
         const settings = await this.settingsRepo.getSettings();
-        if (settings?.orders?.trackingCodePrefix) {
-          prefix = settings.orders.trackingCodePrefix;
-        }
+        rootPrefix = settings?.orders?.trackingCodePrefix ?? null;
       } catch {
-        prefix = "GS-";
+        rootPrefix = null;
       }
     }
-    for (let attempts = 0; attempts < 5; attempts++) {
-      const randomDigits = Math.floor(1000 + Math.random() * 9000);
-      const code = `${prefix}${year}-${randomDigits}`;
-      const existing = await this.repository.findByCode(code);
-      if (!existing) {
-        return code;
-      }
-    }
-    const fallbackTimestamp = Date.now().toString().slice(-4);
-    return `${prefix}${year}-${fallbackTimestamp}`;
+
+    return generateUniqueBookingCode({
+      rootPrefix,
+      packagePrefix,
+      date,
+      isManual: false,
+      isCodeTaken: async (code) => Boolean(await this.repository.findByCode(code)),
+    });
   }
 }

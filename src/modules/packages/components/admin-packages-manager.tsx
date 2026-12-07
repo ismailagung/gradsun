@@ -51,6 +51,7 @@ export function AdminPackagesManager({ initialPackages }: AdminPackagesManagerPr
   // Form Fields
   const [title, setTitle] = useState("");
   const [slug, setSlug] = useState("");
+  const [codePrefix, setCodePrefix] = useState("");
   const [description, setDescription] = useState("");
   const [durationMinutes, setDurationMinutes] = useState(45);
   const [basePrice, setBasePrice] = useState(1500000);
@@ -65,6 +66,7 @@ export function AdminPackagesManager({ initialPackages }: AdminPackagesManagerPr
   const resetForm = () => {
     setTitle("");
     setSlug("");
+    setCodePrefix("");
     setDescription("");
     setDurationMinutes(45);
     setBasePrice(1500000);
@@ -84,6 +86,7 @@ export function AdminPackagesManager({ initialPackages }: AdminPackagesManagerPr
     setEditingPackageId(pkg.id);
     setTitle(pkg.title);
     setSlug(pkg.slug);
+    setCodePrefix(pkg.codePrefix ?? "");
     setDescription(pkg.description ?? "");
     setDurationMinutes(pkg.durationMinutes);
     setBasePrice(pkg.basePrice);
@@ -125,6 +128,7 @@ export function AdminPackagesManager({ initialPackages }: AdminPackagesManagerPr
           id: editingPackageId,
           title: title.trim(),
           slug: slug.trim(),
+          codePrefix: codePrefix.trim().toUpperCase() || null,
           description: description.trim() || null,
           durationMinutes,
           basePrice,
@@ -144,6 +148,7 @@ export function AdminPackagesManager({ initialPackages }: AdminPackagesManagerPr
         const res = await createPackageAction({
           title: title.trim(),
           slug: slug.trim(),
+          codePrefix: codePrefix.trim().toUpperCase() || null,
           description: description.trim() || null,
           durationMinutes,
           basePrice,
@@ -252,7 +257,14 @@ export function AdminPackagesManager({ initialPackages }: AdminPackagesManagerPr
                   <TableRow key={pkg.id}>
                     <TableCell>
                       <div className="flex flex-col">
-                        <span className="font-medium text-foreground">{pkg.title}</span>
+                        <div className="flex items-center gap-1.5">
+                          <span className="font-medium text-foreground">{pkg.title}</span>
+                          {pkg.codePrefix ? (
+                            <Badge variant="outline" className="text-[10px] font-mono py-0 px-1.5">
+                              {pkg.codePrefix}
+                            </Badge>
+                          ) : null}
+                        </div>
                         <span className="font-mono text-[11px] text-muted-foreground">
                           {pkg.slug}
                         </span>
@@ -354,6 +366,23 @@ export function AdminPackagesManager({ initialPackages }: AdminPackagesManagerPr
                   className="h-8 text-xs font-mono"
                 />
               </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="pkg-code-prefix" className="text-xs font-medium">
+                {tPackages("fieldCodePrefix")}
+              </Label>
+              <Input
+                id="pkg-code-prefix"
+                value={codePrefix}
+                placeholder={tPackages("placeholderCodePrefix")}
+                maxLength={10}
+                onChange={(e) =>
+                  setCodePrefix(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))
+                }
+                className="h-8 text-xs font-mono uppercase"
+              />
+              <p className="text-[11px] text-muted-foreground">{tPackages("hintCodePrefix")}</p>
             </div>
 
             <div className="space-y-1.5">

@@ -5,6 +5,7 @@ import type {
   IReservationRepository,
 } from "../repositories/reservation.repository";
 import type { CreateManualReservationInput } from "../schemas/create-manual-reservation.schema";
+import { generateUniqueBookingCode } from "../services/booking-code.service";
 import { calculateInvoicePricing } from "../services/pricing-calculator.service";
 import {
   formatMinutesToTime,
@@ -56,7 +57,7 @@ export class CreateManualReservationUseCase {
       addons: [],
     });
 
-    const bookingCode = await this.generateManualCode(sessionDateObj);
+    const bookingCode = await this.generateManualCode(sessionDateObj, pkg.codePrefix);
     const trimmedIg = input.instagramHandle?.trim() || "";
     const formattedIg = trimmedIg
       ? trimmedIg.startsWith("@")
@@ -107,28 +108,23 @@ export class CreateManualReservationUseCase {
     };
   }
 
-  private async generateManualCode(date: Date): Promise<string> {
-    const year = date.getUTCFullYear();
-    let rawPrefix = "GS-";
+  private async generateManualCode(date: Date, packagePrefix?: string | null): Promise<string> {
+    let rootPrefix: string | null = null;
     if (this.settingsRepo) {
       try {
         const settings = await this.settingsRepo.getSettings();
-        if (settings?.orders?.trackingCodePrefix) {
-          rawPrefix = settings.orders.trackingCodePrefix;
-        }
+        rootPrefix = settings?.orders?.trackingCodePrefix ?? null;
       } catch {
-        rawPrefix = "GS-";
+        rootPrefix = null;
       }
     }
-    const basePrefix = rawPrefix.endsWith("-") ? rawPrefix : `${rawPrefix}-`;
-    for (let attempt = 0; attempt < 5; attempt++) {
-      const randomDigits = Math.floor(1000 + Math.random() * 9000);
-      const code = `${basePrefix}M-${year}-${randomDigits}`;
-      const existing = await this.repository.findByCode(code);
-      if (!existing) {
-        return code;
-      }
-    }
-    return `${basePrefix}M-${year}-${Date.now().toString().slice(-4)}`;
+
+    return generateUniqueBookingCode({
+      rootPrefix,
+      packagePrefix,
+      date,
+      isManual: true,
+      isCodeTaken: async (code) => Boolean(await this.repository.findByCode(code)),
+    });
   }
 }

@@ -118,6 +118,21 @@ describe("CreateReservationUseCase (TDD)", () => {
     expect(createdData.endTime).toBe("10:45");
   });
 
+  it("includes package codePrefix after root studio prefix when configured", async () => {
+    const repository = createMockRepo({
+      findPackageById: vi.fn().mockResolvedValue({ ...mockPackage, codePrefix: "SP1" }),
+    });
+    const settingsRepo: IGeneralSettingsRepository = {
+      getSettings: vi.fn().mockResolvedValue(DEFAULT_GENERAL_SETTINGS),
+      updateSettings: vi.fn(),
+    };
+    const useCase = new CreateReservationUseCase(repository, settingsRepo);
+
+    const result = await useCase.execute(validInput);
+
+    expect(result.code).toMatch(/^GS-SP1-2026-\d{4}$/);
+  });
+
   it("forwards clientEmail to repository when provided during booking", async () => {
     const repository = createMockRepo();
     const useCase = new CreateReservationUseCase(repository);

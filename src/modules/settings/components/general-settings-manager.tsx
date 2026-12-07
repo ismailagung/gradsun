@@ -56,6 +56,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/common/components/ui/tabs";
 import { Textarea } from "@/common/components/ui/textarea";
 import { ImageUploaderField } from "@/modules/content/components/image-uploader-field";
+import { normalizeCodeSegment } from "@/modules/reservations/services/booking-code.service";
 import { updateGeneralSettingsAction } from "../actions/update-general-settings.action";
 import { DEFAULT_GENERAL_SETTINGS, type GeneralSettings } from "../schemas/general-settings.schema";
 
@@ -1000,8 +1001,7 @@ export function GeneralSettingsManager({ initialSettings }: GeneralSettingsManag
                         {t("labelPrefix")}
                       </Label>
                       <Badge variant="outline" className="text-[10px] font-mono py-0">
-                        {t("previewPrefixLabel")} {settings.orders.trackingCodePrefix}
-                        {t("previewSampleNumber")}
+                        {`${t("previewPrefixLabel")} ${normalizeCodeSegment(settings.orders.trackingCodePrefix) || "GS"}-${t("previewSampleNumber")}`}
                       </Badge>
                     </div>
                     <Input
