@@ -56,14 +56,11 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/common/components/ui/tabs";
 import { Textarea } from "@/common/components/ui/textarea";
 import { ImageUploaderField } from "@/modules/content/components/image-uploader-field";
-import type { BlackoutDateRecord } from "@/modules/schedules/use-cases/get-blackout-dates.use-case";
 import { updateGeneralSettingsAction } from "../actions/update-general-settings.action";
 import { DEFAULT_GENERAL_SETTINGS, type GeneralSettings } from "../schemas/general-settings.schema";
-import { BlackoutDatesPanel } from "./blackout-dates-panel";
 
 interface GeneralSettingsManagerProps {
   initialSettings: GeneralSettings;
-  initialBlackoutDates?: BlackoutDateRecord[];
 }
 
 const AUTHENTIC_PACKAGES = [
@@ -134,10 +131,7 @@ function sanitizeSettings(initial?: Partial<GeneralSettings> | null): GeneralSet
   };
 }
 
-export function GeneralSettingsManager({
-  initialSettings,
-  initialBlackoutDates = [],
-}: GeneralSettingsManagerProps) {
+export function GeneralSettingsManager({ initialSettings }: GeneralSettingsManagerProps) {
   const t = useTranslations("adminSettings");
   const [settings, setSettings] = useState<GeneralSettings>(() =>
     sanitizeSettings(initialSettings),
@@ -304,13 +298,6 @@ export function GeneralSettingsManager({
           >
             <Receipt className="size-3.5" />
             <span>{t("tabOrders")}</span>
-          </TabsTrigger>
-          <TabsTrigger
-            value="schedules"
-            className="gap-2 text-xs font-medium px-4 h-7 transition-all data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:font-semibold data-[state=active]:shadow-xs data-[state=active]:border data-[state=active]:border-border/60 [&[data-state=active]>svg]:text-primary"
-          >
-            <Calendar className="size-3.5" />
-            <span>{t("tabSchedules")}</span>
           </TabsTrigger>
         </TabsList>
 
@@ -1180,13 +1167,6 @@ export function GeneralSettingsManager({
               <p className="text-[11px] text-muted-foreground">{t("hintTermsAndConditions")}</p>
             </CardContent>
           </Card>
-        </TabsContent>
-
-        {/* ============================================================== */}
-        {/* TAB 5: SCHEDULES & HOLIDAY BLACKOUT DATES */}
-        {/* ============================================================== */}
-        <TabsContent value="schedules" className="space-y-6">
-          <BlackoutDatesPanel initialBlackoutDates={initialBlackoutDates} />
         </TabsContent>
       </Tabs>
 

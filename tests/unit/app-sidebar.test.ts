@@ -18,6 +18,7 @@ describe("Admin App Sidebar Navigation Structure (TDD)", () => {
     expect(urls).toEqual([
       "/admin",
       "/admin/bookings",
+      "/admin/calendar",
       "/admin/packages",
       "/admin/customers",
       "/admin/settings",

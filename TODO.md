@@ -17,13 +17,13 @@ Dokumen ini merangkum roadmap teknis dan operasional untuk platform reservasi fo
 
 ## Ringkasan Status & Rencana Rilis Menuju v1.0.0
 
-| Milestone  | Target Fitur Utama                                   | Strategi Teknis                                                                                                                                           | Status           |
-| :--------- | :--------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------- | :--------------- |
-| **v0.6.0** | **Core Booking, Slot Availability, CMS & Editorial** | Dynamic slot locks, Terms consent dialog, `/contact`, `/terms`, CMS toggles, real Prisma data                                                             | ✅ Selesai       |
-| **v0.7.0** | **Payment Verification & Telegram Proof Relay**      | Upload bukti transfer di web di-relay langsung ke Telegram admin (Zero Storage & Zero CPU bloat), tombol `[Confirm Payment]` di Admin, polish invoice PDF | 🚧 Local Testing |
-| **v0.8.0** | **Google Drive Integration & Penyerahan Foto**       | Input link GDrive di admin pesanan, tombol GDrive di `/track-order`, 1-klik share link ke WA klien                                                        | 🚧 Local Testing |
-| **v0.9.0** | **Telegram Bot Alert, CMS Packages Fix & Blackout**  | Bot Telegram notif booking baru, perbaikan sinkronisasi `/admin/content/packages`, Kalender hari libur di CMS                                             | 🚧 Local Testing |
-| **v1.0.0** | **Official Production Launch**                       | Custom domain, zero mock, verifikasi alur operasional live                                                                                                | 🎯 Target        |
+| Milestone  | Target Fitur Utama                                    | Strategi Teknis                                                                                                                                                            | Status           |
+| :--------- | :---------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :--------------- |
+| **v0.6.0** | **Core Booking, Slot Availability, CMS & Editorial**  | Dynamic slot locks, Terms consent dialog, `/contact`, `/terms`, CMS toggles, real Prisma data                                                                              | ✅ Selesai       |
+| **v0.7.0** | **Payment Verification & Telegram Proof Relay**       | Upload bukti transfer di web di-relay langsung ke Telegram admin (Zero Storage & Zero CPU bloat), tombol `[Confirm Payment]` di Admin, polish invoice PDF                  | 🚧 Local Testing |
+| **v0.8.0** | **Google Drive Integration & Penyerahan Foto**        | Input link GDrive di admin pesanan, tombol GDrive di `/track-order`, 1-klik share link ke WA klien                                                                         | 🚧 Local Testing |
+| **v0.9.0** | **Telegram Bot Alert, CMS Packages & Admin Calendar** | Bot Telegram notif booking baru, perbaikan sinkronisasi `/admin/content/packages`, halaman khusus Kalender Monitoring (`/admin/calendar`), blokir tanggal & booking manual | 🚧 Local Testing |
+| **v1.0.0** | **Official Production Launch**                        | Custom domain, zero mock, verifikasi alur operasional live                                                                                                                 | 🎯 Target        |
 
 ---
 
@@ -71,8 +71,8 @@ Dokumen ini merangkum roadmap teknis dan operasional untuk platform reservasi fo
   - [x] Buat utilitas servis `sendTelegramBookingAlert` menggunakan bot Telegram Gradsun.
   - [x] Trigger notifikasi otomatis saat klien berhasil membuat pesanan di web (`CreateReservationUseCase`):
     - Isi pesan Telegram: Kode Booking, Nama Klien, Paket Foto, Kampus/Lokasi, Tanggal & Jam, Nilai DP, link ke Admin Dashboard, dan himbauan cek WhatsApp terbaru.
-  - [x] UI Manajemen Jadwal & Hari Libur (Blackout Dates) di CMS Settings:
-    - Kalender admin untuk menandai tanggal libur/cuti fotografer sehingga slot otomatis terkunci di web.
+  - [x] Halaman khusus Kalender Monitoring & Manajemen Hari Libur (`/admin/calendar` + menu sidebar):
+    - Kalender bulanan admin untuk memantau jadwal pesanan klien, melihat detail klien per tanggal, memblokir/membuka tanggal libur (single & multi-select), serta membuat _manual booking_ di luar web agar slot otomatis terkunci.
   - [x] Perbaikan `/admin/content/packages` & Sinkronisasi Storefront:
     - [x] Hubungkan 4 kartu _arched_ di Home (`src/app/page.tsx`) dengan `content.packages.cards` + Master `Package` (foto `thumbnailUrl`, `badge`, harga, durasi, kuota, fitur dinamis — hilangkan data _hardcoded_).
     - [x] Tampilkan `badge` kartu CMS pada wizard pemilihan paket di `/packages` (`PackagesBookingFlow`), serta selaraskan _Live Preview_ di `CmsPackagesEditor` dengan tampilan asli storefront.

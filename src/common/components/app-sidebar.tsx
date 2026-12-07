@@ -2,6 +2,7 @@
 
 import {
   CalendarCheck,
+  CalendarDays,
   FileText,
   Images,
   Layers,
@@ -33,6 +34,7 @@ export function getAdminNavGroups(tNav: (key: string) => string): AdminNavGroup[
       items: [
         { title: tNav("dashboard"), url: "/admin", icon: LayoutDashboard },
         { title: tNav("bookings"), url: "/admin/bookings", icon: CalendarCheck },
+        { title: tNav("calendar"), url: "/admin/calendar", icon: CalendarDays },
         { title: tNav("packages"), url: "/admin/packages", icon: Layers },
         { title: tNav("customers"), url: "/admin/customers", icon: Users },
         { title: tNav("generalSettings"), url: "/admin/settings", icon: Settings },

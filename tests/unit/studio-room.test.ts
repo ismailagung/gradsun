@@ -217,26 +217,21 @@ describe("Schedules & Studios Domain Use Cases", () => {
         path.join(process.cwd(), "src/modules/reservations/components/packages-booking-flow.tsx"),
         "utf-8",
       );
-      const settingsPageSource = fs.readFileSync(
-        path.join(process.cwd(), "src/app/admin/settings/page.tsx"),
+      const calendarPageSource = fs.readFileSync(
+        path.join(process.cwd(), "src/app/admin/calendar/page.tsx"),
         "utf-8",
       );
-      const settingsManagerSource = fs.readFileSync(
-        path.join(process.cwd(), "src/modules/settings/components/general-settings-manager.tsx"),
-        "utf-8",
-      );
-      const blackoutPanelSource = fs.readFileSync(
-        path.join(process.cwd(), "src/modules/settings/components/blackout-dates-panel.tsx"),
+      const calendarManagerSource = fs.readFileSync(
+        path.join(process.cwd(), "src/modules/schedules/components/admin-calendar-manager.tsx"),
         "utf-8",
       );
 
       expect(packagesPageSource).toContain("GetBlackoutDatesUseCase");
       expect(packagesPageSource).toContain("blackoutDates");
       expect(bookingFlowSource).toContain("isDateBlackedOut");
-      expect(settingsPageSource).toContain("GetBlackoutDatesUseCase");
-      expect(settingsManagerSource).toContain("BlackoutDatesPanel");
-      expect(blackoutPanelSource).toContain("createBlackoutDateAction");
-      expect(blackoutPanelSource).toContain("deleteBlackoutDateAction");
+      expect(calendarPageSource).toContain("GetBlackoutDatesUseCase");
+      expect(calendarManagerSource).toContain("createBlackoutDateAction");
+      expect(calendarManagerSource).toContain("deleteBlackoutDateAction");
     });
   });
 });
