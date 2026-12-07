@@ -43,7 +43,9 @@
     "home": "Beranda",
     "portfolio": "Gallery",
     "packages": "Paket & Reservasi",
+    "mobilePackages": "Paket",
     "trackOrder": "Lacak Pesanan",
+    "mobileTrackOrder": "Lacak",
     "contact": "Kontak",
     "admin": "Admin Studio",
     "bookSession": "Pesan Sesi",
@@ -569,7 +571,13 @@
     "viewGallery": "Galeri Publik",
     "viewPackages": "Paket Pemesanan",
     "viewTracking": "Pelacakan Pesanan",
-    "signingOut": "Keluar..."
+    "signingOut": "Keluar...",
+    "mobileHome": "Overview",
+    "mobileBookings": "Bookings",
+    "mobileCalendar": "Calendar",
+    "mobileCms": "CMS",
+    "mobileMenu": "Menu",
+    "mobileNav": "Navigasi cepat admin"
   },
   "adminCms": {
     "title": "Studio Manajemen Konten",

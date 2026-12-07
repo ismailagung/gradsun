@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import type * as React from "react";
+import { AdminMobileDock } from "@/common/components/admin-mobile-dock";
 import { AppSidebar } from "@/common/components/app-sidebar";
 import {
   Breadcrumb,
@@ -72,7 +73,8 @@ export function AdminShell({
             </div>
           </header>
 
-          <main className="flex-1 p-4 lg:p-8">{children}</main>
+          <main className="flex-1 p-4 pb-24 md:pb-4 lg:p-8">{children}</main>
+          <AdminMobileDock />
         </SidebarInset>
       </SidebarProvider>
     </TooltipProvider>

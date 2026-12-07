@@ -43,7 +43,9 @@
     "home": "Home",
     "portfolio": "Gallery",
     "packages": "Packages & Booking",
+    "mobilePackages": "Packages",
     "trackOrder": "Track Order",
+    "mobileTrackOrder": "Track",
     "contact": "Contact",
     "admin": "Studio Admin",
     "bookSession": "Book a Session",
@@ -569,7 +571,13 @@
     "viewGallery": "Public Gallery",
     "viewPackages": "Booking Packages",
     "viewTracking": "Order Tracking",
-    "signingOut": "Signing out..."
+    "signingOut": "Signing out...",
+    "mobileHome": "Overview",
+    "mobileBookings": "Bookings",
+    "mobileCalendar": "Calendar",
+    "mobileCms": "CMS",
+    "mobileMenu": "Menu",
+    "mobileNav": "Admin quick navigation"
   },
   "adminCms": {
     "title": "Content Management Studio",

@@ -1,10 +1,12 @@
 "use client";
 
 import { cn } from "cn";
+import { Camera, Home, Images, Search, Send } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Button } from "@/common/components/ui/button";
+import { type MobileDockItem, MobileFloatingDock } from "./mobile-floating-dock";
 
 export interface NavItem {
   href: string;
@@ -43,6 +45,57 @@ export function shouldRenderSiteHeader(pathname: string | null | undefined): boo
     return false;
   }
   return true;
+}
+
+export function getPublicMobileDockItems(
+  pathname: string | null | undefined,
+  tNav: (key: string) => string,
+): MobileDockItem[] {
+  return [
+    {
+      key: "home",
+      href: "/",
+      label: tNav("home"),
+      icon: Home,
+      active: isNavActive(pathname, "/"),
+    },
+    {
+      key: "gallery",
+      href: "/gallery",
+      label: tNav("portfolio"),
+      icon: Images,
+      active: isNavActive(pathname, "/gallery"),
+    },
+    {
+      key: "packages",
+      href: "/packages",
+      label: tNav("mobilePackages"),
+      icon: Camera,
+      active: isNavActive(pathname, "/packages"),
+    },
+    {
+      key: "track",
+      href: "/track-order",
+      label: tNav("mobileTrackOrder"),
+      icon: Search,
+      active: isNavActive(pathname, "/track-order"),
+    },
+    {
+      key: "contact",
+      href: "/contact",
+      label: tNav("contact"),
+      icon: Send,
+      active: isNavActive(pathname, "/contact"),
+    },
+  ];
+}
+
+export function PublicMobileDock() {
+  const pathname = usePathname();
+  const tNav = useTranslations("nav");
+  const items = getPublicMobileDockItems(pathname, tNav);
+
+  return <MobileFloatingDock ariaLabel={tNav("mainNav")} items={items} />;
 }
 
 export function MainNav() {
