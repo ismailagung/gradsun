@@ -80,6 +80,7 @@ export default async function TrackOrderPage(props: TrackOrderPageProps) {
           minute: "2-digit",
         })} WIB`,
         currentStepIndex: lifecycle.currentStepIndex,
+        gdriveUrl: reservation.gdriveUrl ?? null,
         shippingAwb: gallery?.paxelTrackingNumber ?? undefined,
         galleryId: gallery?.id,
         photos:

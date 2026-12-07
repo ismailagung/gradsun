@@ -12,6 +12,7 @@ import {
   ExternalLink,
   Eye,
   FileText,
+  FolderOpen,
   Mail,
   MessageCircle,
   MoreHorizontal,
@@ -49,6 +50,7 @@ import {
   DropdownMenuTrigger,
 } from "@/common/components/ui/dropdown-menu";
 import { Input } from "@/common/components/ui/input";
+import { Label } from "@/common/components/ui/label";
 import {
   Table,
   TableBody,
@@ -75,6 +77,7 @@ export interface BookingRecord {
   dpAmount: string;
   remainingBalance: string;
   notes: string;
+  gdriveUrl?: string | null;
   createdAt: string;
   paymentStatusKey: "paidFull" | "dpPaid" | "unpaid";
   paymentVariant: "default" | "secondary" | "outline";
@@ -100,8 +103,32 @@ export function AdminBookingsManager({ initialBookings }: AdminBookingsManagerPr
   const [bookings, setBookings] = useState<BookingRecord[]>(initialBookings ?? []);
   const [selectedBooking, setSelectedBooking] = useState<BookingRecord | null>(null);
   const [bookingToReject, setBookingToReject] = useState<BookingRecord | null>(null);
+  const [bookingToComplete, setBookingToComplete] = useState<BookingRecord | null>(null);
+  const [gdriveUrlInput, setGdriveUrlInput] = useState<string>("");
+  const [gdriveError, setGdriveError] = useState<string | null>(null);
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+
+  const openCompleteDialog = (booking: BookingRecord) => {
+    setBookingToComplete(booking);
+    setGdriveUrlInput(booking.gdriveUrl ?? "");
+    setGdriveError(null);
+  };
+
+  const formatGdriveWhatsAppUrl = (booking: BookingRecord, url: string) => {
+    let digits = booking.phone.replace(/\D/g, "");
+    if (digits.startsWith("0")) {
+      digits = `62${digits.slice(1)}`;
+    } else if (!digits.startsWith("62")) {
+      digits = `62${digits}`;
+    }
+    const text = tBookings("gdriveWhatsAppTemplate", {
+      name: booking.client,
+      code: booking.id,
+      url,
+    });
+    return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
+  };
 
   const handleVerifyDP = (code: string) => {
     startTransition(async () => {
@@ -215,15 +242,27 @@ export function AdminBookingsManager({ initialBookings }: AdminBookingsManagerPr
     });
   };
 
-  const handleMarkCompleted = (code: string) => {
+  const handleMarkCompleted = (code: string, rawGdriveUrl: string) => {
+    const trimmedUrl = rawGdriveUrl.trim();
+    if (trimmedUrl.length > 0 && !/^https?:\/\/\S+$/i.test(trimmedUrl)) {
+      setGdriveError(tBookings("gdriveInvalidUrl"));
+      return;
+    }
+
+    setGdriveError(null);
     startTransition(async () => {
       try {
-        await updateReservationStatusAction({ code, status: "COMPLETED" });
+        await updateReservationStatusAction({
+          code,
+          status: "COMPLETED",
+          gdriveUrl: trimmedUrl,
+        });
         setActionSuccess(tBookings("statusCompletedSuccess"));
         setTimeout(() => setActionSuccess(null), 3000);
       } catch {
         // optimistically update view for staff
       }
+      const normalizedUrl = trimmedUrl === "" ? null : trimmedUrl;
       setBookings((prev) =>
         prev.map((b) =>
           b.id === code
@@ -231,6 +270,7 @@ export function AdminBookingsManager({ initialBookings }: AdminBookingsManagerPr
                 ...b,
                 sessionStatusKey: "filterCompleted",
                 sessionVariant: "default",
+                gdriveUrl: normalizedUrl,
               }
             : b,
         ),
@@ -242,10 +282,12 @@ export function AdminBookingsManager({ initialBookings }: AdminBookingsManagerPr
                 ...prev,
                 sessionStatusKey: "filterCompleted",
                 sessionVariant: "default",
+                gdriveUrl: normalizedUrl,
               }
             : null,
         );
       }
+      setBookingToComplete(null);
     });
   };
 
@@ -661,12 +703,22 @@ export function AdminBookingsManager({ initialBookings }: AdminBookingsManagerPr
                             )}
                           {item.sessionStatusKey === "filterEditing" && (
                             <DropdownMenuItem
-                              onClick={() => handleMarkCompleted(item.id)}
+                              onClick={() => openCompleteDialog(item)}
                               disabled={isPending}
                               className="cursor-pointer gap-2 text-emerald-600 dark:text-emerald-400"
                             >
                               <CheckCircle2 className="size-3.5" />
                               <span>{tBookings("btnMarkCompleted")}</span>
+                            </DropdownMenuItem>
+                          )}
+                          {item.sessionStatusKey === "filterCompleted" && (
+                            <DropdownMenuItem
+                              onClick={() => openCompleteDialog(item)}
+                              disabled={isPending}
+                              className="cursor-pointer gap-2 text-primary"
+                            >
+                              <FolderOpen className="size-3.5" />
+                              <span>{tBookings("btnEditGdriveLink")}</span>
                             </DropdownMenuItem>
                           )}
                           {item.sessionStatusKey !== "filterCancelled" && (
@@ -689,6 +741,82 @@ export function AdminBookingsManager({ initialBookings }: AdminBookingsManagerPr
           </Table>
         </CardContent>
       </Card>
+
+      {/* Complete Order & Google Drive Link Dialog */}
+      <Dialog
+        open={Boolean(bookingToComplete)}
+        onOpenChange={(open) => {
+          if (!open) {
+            setBookingToComplete(null);
+            setGdriveError(null);
+          }
+        }}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="font-serif text-foreground flex items-center gap-2">
+              <FolderOpen className="size-5 text-primary" />
+              <span>{tBookings("completeDialogTitle")}</span>
+            </DialogTitle>
+            <DialogDescription className="text-xs pt-1 leading-relaxed">
+              {bookingToComplete &&
+                tBookings("completeDialogDesc", {
+                  code: bookingToComplete.id,
+                  client: bookingToComplete.client,
+                })}
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-2 py-2">
+            <Label htmlFor="gdriveUrlInput" className="text-xs font-medium">
+              {tBookings("gdriveInputLabel")}
+            </Label>
+            <Input
+              id="gdriveUrlInput"
+              type="url"
+              value={gdriveUrlInput}
+              onChange={(e) => {
+                setGdriveUrlInput(e.target.value);
+                if (gdriveError) setGdriveError(null);
+              }}
+              placeholder={tBookings("gdrivePlaceholder")}
+              className="h-8 text-xs font-mono"
+            />
+            {gdriveError ? (
+              <p className="text-[11px] font-medium text-destructive">{gdriveError}</p>
+            ) : null}
+          </div>
+
+          <DialogFooter className="gap-2 sm:gap-0 pt-3 border-t">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-8 text-xs"
+              onClick={() => {
+                setBookingToComplete(null);
+                setGdriveError(null);
+              }}
+              disabled={isPending}
+            >
+              {tBookings("btnCancelComplete")}
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              className="h-8 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white"
+              disabled={isPending}
+              onClick={() => {
+                if (bookingToComplete) {
+                  handleMarkCompleted(bookingToComplete.id, gdriveUrlInput);
+                }
+              }}
+            >
+              {tBookings("btnConfirmComplete")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Reject Confirmation Dialog */}
       <Dialog
@@ -834,6 +962,62 @@ export function AdminBookingsManager({ initialBookings }: AdminBookingsManagerPr
                       {tBookings("labelCreatedAt")}
                     </span>
                     <span>{selectedBooking.createdAt}</span>
+                  </div>
+                  <div className="sm:col-span-2">
+                    <span className="text-muted-foreground block text-[11px]">
+                      {tBookings("labelGdriveDelivery")}
+                    </span>
+                    <div className="flex flex-wrap items-center justify-between gap-2 mt-1">
+                      {selectedBooking.gdriveUrl ? (
+                        <a
+                          href={selectedBooking.gdriveUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="font-mono text-primary hover:underline flex items-center gap-1 break-all"
+                        >
+                          <FolderOpen className="size-3 shrink-0" />
+                          <span>{selectedBooking.gdriveUrl}</span>
+                          <ExternalLink className="size-3 shrink-0 opacity-70" />
+                        </a>
+                      ) : (
+                        <span className="text-muted-foreground italic">
+                          {tBookings("noGdriveLink")}
+                        </span>
+                      )}
+                      <div className="flex items-center gap-1.5">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="h-8 text-xs gap-1"
+                          onClick={() => openCompleteDialog(selectedBooking)}
+                        >
+                          <FolderOpen className="size-3" />
+                          <span>{tBookings("btnEditGdriveLink")}</span>
+                        </Button>
+                        {selectedBooking.gdriveUrl ? (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            className="h-8 text-xs gap-1 text-emerald-600 dark:text-emerald-400"
+                            asChild
+                          >
+                            <a
+                              href={formatGdriveWhatsAppUrl(
+                                selectedBooking,
+                                selectedBooking.gdriveUrl,
+                              )}
+                              target="_blank"
+                              rel="noreferrer"
+                            >
+                              <MessageCircle className="size-3" />
+                              <span>{tBookings("btnSendGdriveWhatsApp")}</span>
+                            </a>
+                          </Button>
+                        ) : null}
+                      </div>
+                    </div>
                   </div>
                   <div className="sm:col-span-2">
                     <span className="text-muted-foreground block text-[11px]">

@@ -11,6 +11,7 @@ import {
   Copy,
   ExternalLink,
   FileText,
+  FolderOpen,
   Mail,
   MapPin,
   MessageCircle,
@@ -62,6 +63,7 @@ export interface TrackedOrder {
   balanceAmount: number;
   createdAt: string;
   currentStepIndex: number;
+  gdriveUrl?: string | null;
   shippingAwb?: string;
   galleryId?: string;
   photos?: ProofingPhoto[];
@@ -649,6 +651,40 @@ export function OrderTrackerView({
             </Card>
           </div>
 
+          {/* Google Drive Final Delivery Card (Active when link is attached & session concluded/completed) */}
+          {activeOrder.gdriveUrl &&
+            (activeOrder.status === "COMPLETED" ||
+              activeOrder.status === "DELIVERED" ||
+              activeOrder.status === "IN_EDITING" ||
+              activeOrder.status === "SHOOTING_COMPLETED") && (
+              <Card className="border-emerald-500/30 bg-emerald-500/5 p-6 sm:p-8 rounded-3xl shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                <div className="flex items-start gap-3.5">
+                  <div className="size-11 rounded-2xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                    <FolderOpen className="size-5" />
+                  </div>
+                  <div className="space-y-1">
+                    <h3 className="font-serif text-lg font-bold text-foreground">
+                      {t("gdriveReadyTitle")}
+                    </h3>
+                    <p className="text-xs text-muted-foreground leading-relaxed max-w-xl">
+                      {t("gdriveReadyDesc")}
+                    </p>
+                  </div>
+                </div>
+
+                <Button
+                  asChild
+                  size="lg"
+                  className="w-full sm:w-auto h-10 rounded-xl gap-2 font-serif text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs shrink-0"
+                >
+                  <a href={activeOrder.gdriveUrl} target="_blank" rel="noopener noreferrer">
+                    <ExternalLink className="size-4" />
+                    <span>{t("openGdriveCta")}</span>
+                  </a>
+                </Button>
+              </Card>
+            )}
+
           {/* Photo Proofing Gallery Section (Active if real photos exist) */}
           {activeOrder.photos && activeOrder.photos.length > 0 ? (
             <Card className="border-border bg-card p-6 sm:p-8 rounded-3xl shadow-sm flex flex-col gap-6">
@@ -670,7 +706,7 @@ export function OrderTrackerView({
                 galleryStatus={activeOrder.status}
               />
             </Card>
-          ) : (
+          ) : !activeOrder.gdriveUrl ? (
             <Card className="border-border bg-card/60 p-6 rounded-3xl text-center flex flex-col items-center justify-center gap-3">
               <div className="size-10 rounded-full bg-secondary/80 flex items-center justify-center text-muted-foreground">
                 <Camera className="size-5" />
@@ -684,7 +720,7 @@ export function OrderTrackerView({
                 </p>
               </div>
             </Card>
-          )}
+          ) : null}
         </div>
       ) : hasSearched ? (
         /* Empty State when order not found or email mismatch */

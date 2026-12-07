@@ -10,20 +10,20 @@ Dokumen ini merangkum roadmap teknis dan operasional untuk platform reservasi fo
    - Penyimpanan Foto Sesi Klien: **Google Drive Eksternal** (kapasitas besar gratis/workspace studio, tanpa membebani storage Supabase).
 2. **Komunikasi & Notifikasi Efisien:**
    - **Notifikasi Admin Booking Baru:** **Telegram Bot API** (100% gratis, tanpa biaya langganan, tanpa risiko suspend/banned).
-   - **Komunikasi Klien & Konfirmasi Pembayaran:** **WhatsApp Direct URL** (`wa.me/...`) manual (tanpa gateway berbayar pihak ketiga).
-   - **Zero Upload Form di Web:** Tidak ada form upload bukti transfer di web (klien mengirim bukti transfer langsung ke chat WhatsApp admin; admin cukup klik verifikasi di dashboard).
+   - **Komunikasi Klien & Konfirmasi Pembayaran:** **WhatsApp Direct URL** (`wa.me/...`) manual sebagai alternatif fallback (tanpa gateway berbayar pihak ketiga).
+   - **Zero-Storage Proof Relay di Web:** Bukti transfer yang diunggah klien di web ditampung sementara di RAM lalu langsung di-forward ke Bot Telegram Admin tanpa disimpan ke database maupun storage Supabase.
 
 ---
 
 ## Ringkasan Status & Rencana Rilis Menuju v1.0.0
 
-| Milestone  | Target Fitur Utama                                   | Strategi Teknis                                                                                                                                           | Status     |
-| :--------- | :--------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------- | :--------- |
-| **v0.6.0** | **Core Booking, Slot Availability, CMS & Editorial** | Dynamic slot locks, Terms consent dialog, `/contact`, `/terms`, CMS toggles, real Prisma data                                                             | ✅ Selesai |
-| **v0.7.0** | **Payment Verification & Telegram Proof Relay**      | Upload bukti transfer di web di-relay langsung ke Telegram admin (Zero Storage & Zero CPU bloat), tombol `[Confirm Payment]` di Admin, polish invoice PDF | ⏳ Next    |
-| **v0.8.0** | **Google Drive Integration & Penyerahan Foto**       | Input link GDrive di admin pesanan, tombol GDrive di `/track-order`, 1-klik share link ke WA klien                                                        | ⏳ Planned |
-| **v0.9.0** | **Telegram Bot Alert & Blackout Dates UI**           | Bot Telegram kirim notifikasi instan ke HP admin saat ada booking baru; Kalender hari libur di CMS                                                        | ⏳ Planned |
-| **v1.0.0** | **Official Production Launch**                       | Custom domain, zero mock, verifikasi alur operasional live                                                                                                | 🎯 Target  |
+| Milestone  | Target Fitur Utama                                   | Strategi Teknis                                                                                                                                           | Status           |
+| :--------- | :--------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------- | :--------------- |
+| **v0.6.0** | **Core Booking, Slot Availability, CMS & Editorial** | Dynamic slot locks, Terms consent dialog, `/contact`, `/terms`, CMS toggles, real Prisma data                                                             | ✅ Selesai       |
+| **v0.7.0** | **Payment Verification & Telegram Proof Relay**      | Upload bukti transfer di web di-relay langsung ke Telegram admin (Zero Storage & Zero CPU bloat), tombol `[Confirm Payment]` di Admin, polish invoice PDF | 🚧 Local Testing |
+| **v0.8.0** | **Google Drive Integration & Penyerahan Foto**       | Input link GDrive di admin pesanan, tombol GDrive di `/track-order`, 1-klik share link ke WA klien                                                        | 🚧 Local Testing |
+| **v0.9.0** | **Telegram Bot Alert, CMS Packages Fix & Blackout**  | Bot Telegram notif booking baru, perbaikan sinkronisasi `/admin/content/packages`, Kalender hari libur di CMS                                             | ⏳ Next          |
+| **v1.0.0** | **Official Production Launch**                       | Custom domain, zero mock, verifikasi alur operasional live                                                                                                | 🎯 Target        |
 
 ---
 
@@ -37,11 +37,11 @@ Dokumen ini merangkum roadmap teknis dan operasional untuk platform reservasi fo
   - **Instant Visual Alert di HP Admin:** Grup Telegram admin langsung menerima foto struk fisik/m-banking lengkap dengan caption Nama Klien, Kode Booking, Paket, Tanggal Sesi, Nominal DP, dan tautan langsung ke dashboard admin.
   - **Dual Action (Web Upload + Fallback WhatsApp):** Klien bisa upload langsung di web atau memilih kirim manual via tombol chat WhatsApp.
 - **Daftar Pekerjaan:**
-  - [ ] Sediakan form upload foto struk bukti bayar di `/invoice/[code]` dan modal konfirmasi pemesanan (dengan validasi frontend maksimal 4 MB).
-  - [ ] Implementasikan utilitas Server Action `sendPaymentProofToTelegramAction` menggunakan native `fetch` (zero library bloat) yang mem-forward foto langsung ke Bot Telegram Admin.
-  - [ ] Sediakan tombol alternatif terstruktur **[Kirim Bukti Pembayaran via WhatsApp]**.
-  - [ ] Tombol tindakan cepat di `/admin/bookings` (Tabel 1): Admin klik `[Verifikasi Pembayaran]` / `[Terima DP]` yang langsung mengubah status transaksi ke `CONFIRMED`.
-  - [ ] Polish tampilan cetak/download Invoice digital agar rapi dalam format PDF standar saat dicetak klien/admin.
+  - [x] Sediakan form upload foto struk bukti bayar di `/invoice/[code]` dan modal konfirmasi pemesanan (dengan validasi frontend maksimal 4 MB).
+  - [x] Implementasikan utilitas Server Action `sendPaymentProofToTelegramAction` menggunakan native `fetch` (zero library bloat) yang mem-forward foto langsung ke Bot Telegram Admin.
+  - [x] Sediakan tombol alternatif terstruktur **[Kirim Bukti Pembayaran via WhatsApp]**.
+  - [x] Tombol tindakan cepat di `/admin/bookings` (Tabel 1): Admin klik `[Terima DP]` / `[Confirm DP]` yang langsung mengubah status transaksi ke `CONFIRMED`.
+  - [x] Polish tampilan cetak/download Invoice digital agar rapi dalam format PDF standar saat dicetak klien/admin.
 
 ---
 
@@ -53,25 +53,32 @@ Dokumen ini merangkum roadmap teknis dan operasional untuk platform reservasi fo
   - Menempelkan (_paste_) tautan folder Google Drive tersebut ke dalam pesanan di dashboard admin.
   - Klien dapat mengakses tautan GDrive langsung melalui halaman pelacakan pesanan (`/track-order`) atau menerima link via WhatsApp.
 - **Daftar Pekerjaan:**
-  - [ ] Tambahkan kolom `gdriveUrl` (opsional) pada model `Reservation` di `schema.prisma`.
-  - [ ] Sediakan form input/edit link Google Drive di `/admin/bookings` (Tabel 2: Pesanan Aktif / Selesai Sesi).
-  - [ ] Pada `/track-order`: Ketika status pesanan mencapai `SHOOTING_COMPLETED`, `IN_EDITING`, atau `COMPLETED` dan `gdriveUrl` telah diisi, tampilkan kartu aksi utama:
+  - [x] Tambahkan kolom `gdriveUrl` (opsional) pada model `Reservation` di `schema.prisma`.
+  - [x] Sediakan form input/edit link Google Drive di `/admin/bookings` (dialog saat klik `Mark Completed` + menu `Edit Link Google Drive`).
+  - [x] Pada `/track-order`: Ketika status pesanan mencapai `SHOOTING_COMPLETED`, `IN_EDITING`, atau `COMPLETED` dan `gdriveUrl` telah diisi, tampilkan kartu aksi utama:
     - Tombol CTA: **[Buka Folder Google Drive (Hasil Foto)]** (membuka tab baru).
-  - [ ] Sediakan tombol 1-klik di admin untuk mengirimkan pesan WhatsApp ke klien berisi tautan Google Drive tersebut.
+  - [x] Sediakan tombol 1-klik di admin untuk mengirimkan pesan WhatsApp ke klien berisi tautan Google Drive tersebut.
 
 ---
 
-### Milestone v0.9.0 — Telegram Bot Alert & Blackout Dates Management
+### Milestone v0.9.0 — Telegram Bot Alert, CMS Packages Sync & Blackout Dates Management
 
 - **Konteks & Keputusan Desain:**
   - Owner dan admin membutuhkan notifikasi instan begitu ada klien yang memesan di website agar bisa segera merespons via WhatsApp.
   - Menggunakan **Telegram Bot API**: 100% gratis, reliabilitas tinggi, tanpa risiko nomor terblokir seperti WhatsApp gateway tidak resmi.
+  - Halaman `/admin/content/packages` perlu disinkronkan penuh dengan halaman Home (`/`) dan `/packages`, serta dirapikan UX simpan/reset-nya.
 - **Daftar Pekerjaan:**
-  - [ ] Buat utilitas webhook/servis `sendTelegramBookingAlert(reservation)` menggunakan bot Telegram Gradsun.
-  - [ ] Trigger notifikasi otomatis saat klien berhasil membuat pesanan di web:
-    - Isi pesan Telegram: Kode Booking, Nama Klien, Paket Foto, Kampus/Lokasi, Tanggal & Jam, Nilai DP, dan link langsung ke Admin Dashboard.
+  - [x] Buat utilitas servis `sendTelegramBookingAlert` menggunakan bot Telegram Gradsun.
+  - [x] Trigger notifikasi otomatis saat klien berhasil membuat pesanan di web (`CreateReservationUseCase`):
+    - Isi pesan Telegram: Kode Booking, Nama Klien, Paket Foto, Kampus/Lokasi, Tanggal & Jam, Nilai DP, link ke Admin Dashboard, dan himbauan cek WhatsApp terbaru.
   - [ ] UI Manajemen Jadwal & Hari Libur (Blackout Dates) di CMS Settings:
     - Kalender admin untuk menandai tanggal libur/cuti fotografer sehingga slot otomatis terkunci di web.
+  - [ ] Perbaikan `/admin/content/packages` & Sinkronisasi Storefront:
+    - [ ] Hubungkan 4 kartu _arched_ di Home (`src/app/page.tsx`) dengan `content.packages.cards` + Master `Package` (foto `thumbnailUrl`, `badge`, harga, durasi, kuota, fitur dinamis — hilangkan data _hardcoded_).
+    - [ ] Tampilkan `badge` kartu CMS pada wizard pemilihan paket di `/packages` (`PackagesBookingFlow`), serta selaraskan _Live Preview_ di `CmsPackagesEditor` dengan tampilan asli storefront.
+    - [ ] Pisahkan payload `Save Intro` dan `Save Cards` di `CmsPackagesEditor` agar draft section lain tidak ikut tersimpan diam-diam, plus indikator _unsaved changes_.
+    - [ ] Tandai atau filter paket nonaktif (`isActive = false`) di dropdown `CmsPackagesEditor` dan normalisasi ulang `order` kartu otomatis saat tambah/hapus.
+    - [ ] Perbaiki jarak tombol `DialogFooter` modal hapus/reset di `CmsPackagesEditor` (`sm:gap-2`) dan bersihkan field usang (`seasonTag`, `vowTitle`, `vowSubtitle`) di `packagesCmsSchema`.
 
 ---
 
@@ -107,4 +114,4 @@ Dokumen ini merangkum roadmap teknis dan operasional untuk platform reservasi fo
 
 ---
 
-_Terakhir diperbarui: 29 November 2026_
+_Terakhir diperbarui: 1 Desember 2026_

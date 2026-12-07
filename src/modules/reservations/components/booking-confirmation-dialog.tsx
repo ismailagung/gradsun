@@ -110,7 +110,7 @@ export function BookingConfirmationDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg p-6 rounded-2xl bg-card border border-border shadow-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-xl p-6 rounded-2xl bg-card border border-border shadow-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader className="flex flex-col items-center text-center gap-2">
           <div className="size-12 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
             <CheckCircle2 className="size-6" />
@@ -215,16 +215,16 @@ export function BookingConfirmationDialog({
         <PaymentProofUpload bookingCode={bookingCode} compact />
 
         {/* Action Buttons */}
-        <DialogFooter className="flex flex-col gap-2.5 pt-3 border-t border-border mx-0 mb-0 bg-transparent p-0 w-full">
+        <DialogFooter className="flex flex-col sm:flex-col sm:justify-start gap-2.5 pt-3 border-t border-border mx-0 mb-0 bg-transparent p-0 w-full">
           {/* Primary Action Row: WhatsApp Confirmation & Download Invoice */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 w-full">
             <Button
               asChild
               size="default"
-              className="w-full gap-2 text-xs font-semibold h-9 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs"
+              className="w-full min-w-0 gap-2 text-xs font-semibold h-auto min-h-9 py-2 px-3 whitespace-normal text-center leading-tight rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs"
             >
               <a href={whatsappUrl} target="_blank" rel="noopener noreferrer">
-                <MessageCircle className="size-3.5" />
+                <MessageCircle className="size-3.5 shrink-0" />
                 <span>{labels.confirmWhatsappCta || "Confirm via WhatsApp"}</span>
               </a>
             </Button>
@@ -233,10 +233,10 @@ export function BookingConfirmationDialog({
               asChild
               variant="outline"
               size="default"
-              className="w-full gap-2 text-xs font-semibold h-9 rounded-lg border-border hover:bg-muted"
+              className="w-full min-w-0 gap-2 text-xs font-semibold h-auto min-h-9 py-2 px-3 whitespace-normal text-center leading-tight rounded-lg border-border hover:bg-muted"
             >
               <Link href={`/invoice/${encodeURIComponent(bookingCode)}`} target="_blank">
-                <FileDown className="size-3.5 text-primary" />
+                <FileDown className="size-3.5 shrink-0 text-primary" />
                 <span>{labels.downloadInvoiceCta || "Download Invoice (PDF)"}</span>
               </Link>
             </Button>
@@ -248,7 +248,7 @@ export function BookingConfirmationDialog({
               asChild
               variant="ghost"
               size="default"
-              className="w-full gap-2 text-xs font-medium h-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary/60"
+              className="w-full min-w-0 gap-2 text-xs font-medium h-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary/60"
             >
               <Link
                 href={
@@ -257,7 +257,7 @@ export function BookingConfirmationDialog({
                     : `/track-order?ref=${encodeURIComponent(bookingCode)}`
                 }
               >
-                <ExternalLink className="size-3.5" />
+                <ExternalLink className="size-3.5 shrink-0" />
                 <span>{labels.trackOrderCta || "Track Order Status"}</span>
               </Link>
             </Button>
@@ -266,10 +266,10 @@ export function BookingConfirmationDialog({
               asChild
               variant="ghost"
               size="default"
-              className="w-full gap-2 text-xs font-medium h-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary/60"
+              className="w-full min-w-0 gap-2 text-xs font-medium h-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary/60"
             >
               <Link href="/">
-                <Home className="size-3.5" />
+                <Home className="size-3.5 shrink-0" />
                 <span>{labels.finishCta}</span>
               </Link>
             </Button>

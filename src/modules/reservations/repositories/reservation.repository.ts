@@ -63,7 +63,11 @@ export interface IReservationRepository {
   findByCodeOrPhone(query: string): Promise<ReservationWithRelations | null>;
   findByCodeAndEmail(query: string, email: string): Promise<ReservationWithRelations | null>;
   create(data: CreateReservationData): Promise<ReservationWithRelations>;
-  updateStatus(code: string, status: string): Promise<ReservationWithRelations>;
+  updateStatus(
+    code: string,
+    status: string,
+    gdriveUrl?: string | null,
+  ): Promise<ReservationWithRelations>;
   updatePaymentStatus(
     code: string,
     paymentStatus: string,
@@ -304,10 +308,17 @@ export class ReservationRepository implements IReservationRepository {
     });
   }
 
-  async updateStatus(code: string, status: string): Promise<ReservationWithRelations> {
+  async updateStatus(
+    code: string,
+    status: string,
+    gdriveUrl?: string | null,
+  ): Promise<ReservationWithRelations> {
     return prisma.reservation.update({
       where: { code },
-      data: { status },
+      data: {
+        status,
+        ...(gdriveUrl !== undefined ? { gdriveUrl } : {}),
+      },
       include: { addons: true },
     });
   }
