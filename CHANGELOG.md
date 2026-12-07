@@ -1,39 +1,34 @@
 # Changelog
 
-## [1.0.0](https://github.com/ismailagung/gradsun/compare/gradsun-v0.6.0...gradsun-v1.0.0) (2026-12-07)
+## [1.0.0](https://github.com/ismailagung/gradsun/compare/gradsun-v0.6.0...gradsun-v1.0.0) (2026-12-08)
 
+### Added
 
-### Features
+* **v0.7.0 — Telegram Booking Alerts & Zero-Storage Proof Relay:**
+  * Dispatch instant new-booking alerts to the admin Telegram group with automatic `migrate_to_chat_id` supergroup tracking ([#142](https://github.com/ismailagung/gradsun/issues/142), [#146](https://github.com/ismailagung/gradsun/issues/146), [#168](https://github.com/ismailagung/gradsun/issues/168))
+  * Add zero-storage multipart payment-proof photo relay from the invoice page directly to admin Telegram ([#146](https://github.com/ismailagung/gradsun/issues/146), [#168](https://github.com/ismailagung/gradsun/issues/168))
+* **v0.8.0 — Google Drive Final Delivery & Track Order Integration:**
+  * Add optional `gdriveUrl` field on `Reservation` and admin delivery link workflow on order completion ([#144](https://github.com/ismailagung/gradsun/issues/144), [#148](https://github.com/ismailagung/gradsun/issues/148))
+  * Render client Google Drive download CTA on `/track-order` with 1-click WhatsApp delivery share ([#148](https://github.com/ismailagung/gradsun/issues/148))
+* **v0.9.0 — Admin Calendar, Blackout Dates & CMS Storefront Sync:**
+  * Add studio blackout date settings, dedicated `/admin/calendar` schedule monitoring page with single/bulk unlock and manual reservations, and clickable storefront blackout reason tooltips ([#152](https://github.com/ismailagung/gradsun/issues/152))
+  * Synchronize CMS packages showcase 1:1 with Master Packages, unify arched showcase cards, isolate CMS section saves, add Google Drive share CDN normalization with client-side image compression, single hero headline editor, interactive photo lightbox zoom/pan, and drag-and-drop list reordering ([#150](https://github.com/ismailagung/gradsun/issues/150), [#154](https://github.com/ismailagung/gradsun/issues/154), [#162](https://github.com/ismailagung/gradsun/issues/162))
+  * Add per-package `codePrefix` and hierarchical order code generator `GS-<PREFIX>-<YEAR>-<RAND>` ([#156](https://github.com/ismailagung/gradsun/issues/156), [#158](https://github.com/ismailagung/gradsun/issues/158))
+* **v1.0.0 — PDF Invoicing Engine, Testimonials, Localization & Auth Security:**
+  * Build pure A4 PDF generator (`invoice-pdf.service.ts`) with studio letterhead logo and boxed financial breakdown table for DP Invoice, Admin Remaining Balance Invoice, Admin Full Settlement Receipt, and status-aware Track Order PDF downloads ([#168](https://github.com/ismailagung/gradsun/issues/168), [#170](https://github.com/ismailagung/gradsun/issues/170))
+  * Launch `Testimonial` model, open public review form, and `/admin/content/testimonials` moderation workflow ([#164](https://github.com/ismailagung/gradsun/issues/164), [#166](https://github.com/ismailagung/gradsun/issues/166))
+  * Add `HAPUS`-confirmed single and bulk deletion across bookings history and admin management tables ([#160](https://github.com/ismailagung/gradsun/issues/160))
+  * Activate Better Auth `Session`/`Account`/`Verification` persistence, server session guards, `superadmin@gradsun.studio` recovery-locked + `admin@gradsun.studio` RBAC accounts, and `/admin/password` management page with password visibility toggles ([#172](https://github.com/ismailagung/gradsun/issues/172), [#174](https://github.com/ismailagung/gradsun/issues/174))
 
-* **admin:** refine sidebar active state and add HAPUS-confirmed history deletion ([#160](https://github.com/ismailagung/gradsun/issues/160)) ([1c1d4ec](https://github.com/ismailagung/gradsun/commit/1c1d4ecb8119966ff97509f5f9f3e3ca450f583f))
-* **auth:** activate Better Auth sessions, superadmin/admin RBAC, and password page ([#174](https://github.com/ismailagung/gradsun/issues/174)) ([01475df](https://github.com/ismailagung/gradsun/commit/01475df44357d48f88b1794e10fa6efcaa40679c))
-* **content:** enforce 1:1 package sync, drag-and-drop reorder, and dynamic footer copyright ([#162](https://github.com/ismailagung/gradsun/issues/162)) ([86f71bc](https://github.com/ismailagung/gradsun/commit/86f71bcc8ee5969755a7e2bb323e3a816d3dc069))
-* **content:** sync CMS packages editor with storefront and isolate section saves ([#150](https://github.com/ismailagung/gradsun/issues/150)) ([5efeae0](https://github.com/ismailagung/gradsun/commit/5efeae09310f393fbb3ddc226008ef1f02c58683))
-* **content:** unify arched package cards, media URL support, and photo lightbox ([#154](https://github.com/ismailagung/gradsun/issues/154)) ([4f1f252](https://github.com/ismailagung/gradsun/commit/4f1f2524ed3073077bd3e191d856eb7cfbab4593))
-* **invoice,i18n:** add A4 PDF invoice downloads, balance/settlement receipts, and id-ID locale ([#168](https://github.com/ismailagung/gradsun/issues/168)) ([932d980](https://github.com/ismailagung/gradsun/commit/932d980a55e245a64d0430c06785562ae8ddbb65))
-* **prisma:** add optional codePrefix column on Package model ([#156](https://github.com/ismailagung/gradsun/issues/156)) ([e4dc70e](https://github.com/ismailagung/gradsun/commit/e4dc70eaca44ecbff8e8c28439dbaccf00e903f0))
-* **reservations,track-order:** interactive booked slots, booking ID copy, and Track Order PDFs ([#170](https://github.com/ismailagung/gradsun/issues/170)) ([cf09060](https://github.com/ismailagung/gradsun/commit/cf090606229fac169ad699538e80f002617554b1))
-* **reservations:** implement v0.7.0 telegram alerts and zero-storage payment proof relay ([#146](https://github.com/ismailagung/gradsun/issues/146)) ([99bb6ed](https://github.com/ismailagung/gradsun/commit/99bb6ed51bdc90acb45dd5b581fe03576b0f178b))
-* **reservations:** implement v0.8.0 Google Drive delivery and track order CTA ([#148](https://github.com/ismailagung/gradsun/issues/148)) ([0c10e8a](https://github.com/ismailagung/gradsun/commit/0c10e8ad9f9334d50a33f16b8f03a51433e81a32))
-* **reservations:** support hierarchical order codes with per-package prefix ([#158](https://github.com/ismailagung/gradsun/issues/158)) ([7a2f5e4](https://github.com/ismailagung/gradsun/commit/7a2f5e4a344de07628ed3a53cea6cd854a7f9697))
-* **schedules:** add Admin Calendar and blackout dates management ([#152](https://github.com/ismailagung/gradsun/issues/152)) ([71ad8f6](https://github.com/ismailagung/gradsun/commit/71ad8f6d9bd398dc22928a3b463cd6f0850008d8))
-* **schema:** add Better Auth session, account, and verification models ([#172](https://github.com/ismailagung/gradsun/issues/172)) ([c71520f](https://github.com/ismailagung/gradsun/commit/c71520f203d4b55e9b694c716acc03dd4392cfa5))
-* **schema:** add optional gdriveUrl column to Reservation ([#144](https://github.com/ismailagung/gradsun/issues/144)) ([2b02ecc](https://github.com/ismailagung/gradsun/commit/2b02eccf9f611d1dfbb0c35dd873fa50326a21d1))
-* **schema:** add Testimonial model and moderation status workflow ([#164](https://github.com/ismailagung/gradsun/issues/164)) ([fadc202](https://github.com/ismailagung/gradsun/commit/fadc202686710e58279e93feb15683737e8dd1de))
-* **testimonials:** add public testimonial submission and admin moderation CMS ([#166](https://github.com/ismailagung/gradsun/issues/166)) ([bbf52a7](https://github.com/ismailagung/gradsun/commit/bbf52a7d1e2eb57a8e9223a88f6a4d89db376a3d))
+### Changed & Fixed
 
+* Switch default application locale to `id-ID` with standardized `Invoice` copy while preserving English Admin Sidebar navigation labels ([#168](https://github.com/ismailagung/gradsun/issues/168))
+* Make booked time slots clickable to reveal reservation conflict notices (`Booked` / `Terpesan`), add click-to-copy Booking IDs in admin tables, widen booking detail dialogs, bind dynamic footer copyright years, and polish admin sidebar active route indicators ([#160](https://github.com/ismailagung/gradsun/issues/160), [#162](https://github.com/ismailagung/gradsun/issues/162), [#170](https://github.com/ismailagung/gradsun/issues/170))
+* Finalize Roadmap & Milestone status across `v0.7.0`, `v0.8.0`, `v0.9.0`, and `v1.0.0` ([#138](https://github.com/ismailagung/gradsun/issues/138), [#140](https://github.com/ismailagung/gradsun/issues/140), [#176](https://github.com/ismailagung/gradsun/issues/176))
 
-### Documentation
+### Removed
 
-* **changelog:** enrich v0.6.0 release notes with granular deliverables ([#135](https://github.com/ismailagung/gradsun/issues/135)) ([5ab5667](https://github.com/ismailagung/gradsun/commit/5ab56674599f021c07adfbc456d5a87b7886cc6a))
-* **roadmap:** align TODO.md with zero-cost free-tier architecture for v1.0.0 ([#138](https://github.com/ismailagung/gradsun/issues/138)) ([17e4d9e](https://github.com/ismailagung/gradsun/commit/17e4d9e6e8899b2d1c056846863c257c5ef93362))
-* **roadmap:** finalize v0.7.0-v0.9.0 milestones and trigger v1.0.0 release ([#176](https://github.com/ismailagung/gradsun/issues/176)) ([0add719](https://github.com/ismailagung/gradsun/commit/0add719eef5140984b46ee9f04f705f5663f917a))
-* **roadmap:** include zero-storage Telegram proof-of-payment relay in TODO.md ([#140](https://github.com/ismailagung/gradsun/issues/140)) ([2b94eab](https://github.com/ismailagung/gradsun/commit/2b94eab0409e2a29bce00d6f03c7f02a415c1033))
-
-
-### Miscellaneous Chores
-
-* **env:** add Telegram Bot API environment variables ([#142](https://github.com/ismailagung/gradsun/issues/142)) ([e02c9f1](https://github.com/ismailagung/gradsun/commit/e02c9f169dfc40da3f1952fb5b1de8c16807e128))
+* Remove redundant header `New Booking` action, package promotional ribbon banners, testimonial star/avatar circle placeholders, and development authentication bypass ([#154](https://github.com/ismailagung/gradsun/issues/154), [#160](https://github.com/ismailagung/gradsun/issues/160), [#166](https://github.com/ismailagung/gradsun/issues/166), [#174](https://github.com/ismailagung/gradsun/issues/174))
 
 ## [0.6.0](https://github.com/ismailagung/gradsun/compare/gradsun-v0.5.0...gradsun-v0.6.0) (2026-11-29)
 
