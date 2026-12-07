@@ -55,7 +55,6 @@ export const packageCardPresentationSchema = z.object({
   id: z.string(),
   packageId: z.string().min(1),
   thumbnailUrl: z.string().min(1),
-  badge: z.string().default(""),
   customFeatures: z.array(z.string()).default([]),
   order: z.number().default(0),
 });
@@ -178,7 +177,6 @@ export const DEFAULT_PACKAGES_CARDS: PackageCardPresentation[] = [
     id: "pkg-card-1",
     packageId: "single-package-1",
     thumbnailUrl: "/logo-bg.jpg",
-    badge: "Classic Solo",
     customFeatures: [
       "All unedited high-resolution photos + 25 edited photos",
       "Digital files delivered via Google Drive",
@@ -190,7 +188,6 @@ export const DEFAULT_PACKAGES_CARDS: PackageCardPresentation[] = [
     id: "pkg-card-2",
     packageId: "single-package-2",
     thumbnailUrl: "/logo-bg.jpg",
-    badge: "Most Popular",
     customFeatures: [
       "All unedited high-resolution photos + 35 edited photos",
       "Digital files delivered via Google Drive",
@@ -202,7 +199,6 @@ export const DEFAULT_PACKAGES_CARDS: PackageCardPresentation[] = [
     id: "pkg-card-3",
     packageId: "group-package-1",
     thumbnailUrl: "/logo-bg.jpg",
-    badge: "Best Value",
     customFeatures: [
       "All unedited high-resolution photos",
       "40 professionally edited photos, all files via Google Drive",
@@ -214,7 +210,6 @@ export const DEFAULT_PACKAGES_CARDS: PackageCardPresentation[] = [
     id: "pkg-card-4",
     packageId: "group-package-2",
     thumbnailUrl: "/logo-bg.jpg",
-    badge: "Group Milestone",
     customFeatures: [
       "All unedited high-resolution photos",
       "60 professionally edited photos, all files via Google Drive",

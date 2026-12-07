@@ -47,7 +47,6 @@ export default async function HomePage() {
           href: `/packages?package=${encodeURIComponent(pkg.id)}`,
           thumbnailUrl: pkg.thumbnailUrl,
           imageAlt: pkg.title,
-          badge: pkg.badge,
           title: pkg.title,
           description: pkg.description,
           price: pkg.price,
@@ -60,7 +59,6 @@ export default async function HomePage() {
           href: "/packages",
           thumbnailUrl: "/logo-bg.jpg",
           imageAlt: tPkg(`pkg${num}ImageAlt` as "pkg1ImageAlt"),
-          badge: "",
           title: tPkg(`pkg${num}Title` as "pkg1Title"),
           description: null,
           price: tPkg(`pkg${num}Price` as "pkg1Price"),
@@ -280,7 +278,6 @@ export default async function HomePage() {
                 duration={card.duration}
                 thumbnailUrl={card.thumbnailUrl}
                 imageAlt={card.imageAlt}
-                badge={card.badge}
                 features={card.features}
                 href={card.href}
                 ctaLabel={tPkg("viewDetails")}

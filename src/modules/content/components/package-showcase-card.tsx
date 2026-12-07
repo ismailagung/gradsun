@@ -14,7 +14,6 @@ export interface PackageShowcaseCardProps {
   duration: string;
   thumbnailUrl: string;
   imageAlt: string;
-  badge?: string;
   features: string[];
   /** Optional link target for storefront navigation (Home -> /packages?package=...) */
   href?: string;
@@ -39,7 +38,6 @@ export function PackageShowcaseCard({
   duration,
   thumbnailUrl,
   imageAlt,
-  badge,
   features,
   href,
   ctaLabel,
@@ -72,11 +70,6 @@ export function PackageShowcaseCard({
           unoptimized
           className="object-cover group-hover:scale-105 transition-transform duration-500"
         />
-        {badge ? (
-          <Badge className="absolute top-3 left-3 bg-background/90 text-foreground backdrop-blur-xs text-[11px] font-medium shadow-xs border">
-            {badge}
-          </Badge>
-        ) : null}
         {inactiveLabel ? (
           <Badge
             variant="outline"

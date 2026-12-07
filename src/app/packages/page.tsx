@@ -67,7 +67,6 @@ export default async function PackagesBookingPage({ searchParams }: PackagesBook
     title: card.title,
     description: card.description ?? undefined,
     thumbnailUrl: card.thumbnailUrl,
-    badge: card.badge || undefined,
     price: card.price,
     dpPrice: card.dpPrice,
     duration: tPkgSummary("cardDurationLabel", { minutes: card.durationMinutes }),

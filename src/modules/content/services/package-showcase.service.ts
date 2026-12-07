@@ -17,7 +17,6 @@ export interface ResolvedPackageCard {
   durationMinutes: number;
   editQuota: number;
   thumbnailUrl: string;
-  badge: string;
   features: string[];
   iconType: "single" | "sparkles" | "group";
   order: number;
@@ -48,7 +47,6 @@ function mapPackageToResolvedCard(
   options: {
     cardId: string;
     thumbnailUrl: string;
-    badge: string;
     features: string[];
     order: number;
   },
@@ -66,7 +64,6 @@ function mapPackageToResolvedCard(
     durationMinutes: pkg.durationMinutes,
     editQuota: pkg.editQuota,
     thumbnailUrl: options.thumbnailUrl || "/logo-bg.jpg",
-    badge: options.badge.trim(),
     features: options.features,
     iconType: inferPackageIconType(pkg.slug),
     order: options.order,
@@ -91,7 +88,6 @@ export function resolvePackageShowcaseCards(
       return mapPackageToResolvedCard(pkg, downPaymentPercent, {
         cardId: card.id,
         thumbnailUrl: card.thumbnailUrl || "/logo-bg.jpg",
-        badge: card.badge || "",
         features: card.customFeatures.length > 0 ? card.customFeatures : fallbackFeatures,
         order: card.order,
       });
@@ -106,7 +102,6 @@ export function resolvePackageShowcaseCards(
     mapPackageToResolvedCard(pkg, downPaymentPercent, {
       cardId: `fallback-${pkg.id}`,
       thumbnailUrl: "/logo-bg.jpg",
-      badge: "",
       features: fallbackFeatures,
       order: index + 1,
     }),
@@ -178,7 +173,6 @@ export function syncPackageCardsWithMaster(
       id: preset?.id ?? `card-${pkg.id}`,
       packageId: pkg.id,
       thumbnailUrl: preset?.thumbnailUrl ?? "/logo-bg.jpg",
-      badge: preset?.badge ?? "",
       customFeatures: preset?.customFeatures ? [...preset.customFeatures] : [],
       order: keptCards.length + 1,
     });

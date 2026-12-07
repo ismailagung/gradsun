@@ -110,7 +110,6 @@ export function CmsPackagesEditor({
   // Card Form State
   const [cardPackageId, setCardPackageId] = useState("");
   const [cardThumbnailUrl, setCardThumbnailUrl] = useState("/logo-bg.jpg");
-  const [cardBadge, setCardBadge] = useState("");
   const [cardFeatures, setCardFeatures] = useState<string[]>([]);
   const [cardOrder, setCardOrder] = useState(0);
 
@@ -210,7 +209,6 @@ export function CmsPackagesEditor({
     setEditingCardId(null);
     setCardPackageId(activePackages[0]?.id || "");
     setCardThumbnailUrl("/logo-bg.jpg");
-    setCardBadge("");
     setCardFeatures(["", ""]);
     setCardOrder((content.cards.length ?? 0) + 1);
     setIsCardDialogOpen(true);
@@ -220,7 +218,6 @@ export function CmsPackagesEditor({
     setEditingCardId(card.id);
     setCardPackageId(card.packageId);
     setCardThumbnailUrl(card.thumbnailUrl);
-    setCardBadge(card.badge || "");
     setCardFeatures(
       card.customFeatures && card.customFeatures.length > 0 ? card.customFeatures : [""],
     );
@@ -264,7 +261,6 @@ export function CmsPackagesEditor({
                   ...c,
                   packageId: cardPackageId,
                   thumbnailUrl: cardThumbnailUrl,
-                  badge: cardBadge.trim(),
                   customFeatures: cleanFeatures,
                   order: cardOrder,
                 }
@@ -277,7 +273,6 @@ export function CmsPackagesEditor({
         id: `card-${Date.now()}`,
         packageId: cardPackageId,
         thumbnailUrl: cardThumbnailUrl,
-        badge: cardBadge.trim(),
         customFeatures: cleanFeatures,
         order: cardOrder,
       };
@@ -545,14 +540,6 @@ export function CmsPackagesEditor({
                               <span className="font-medium text-xs text-foreground truncate">
                                 {linkedPkg ? linkedPkg.title : tCms("unlinkedPackageWarning")}
                               </span>
-                              {card.badge && (
-                                <Badge
-                                  variant="secondary"
-                                  className="text-[10px] px-1.5 py-0 font-medium"
-                                >
-                                  {card.badge}
-                                </Badge>
-                              )}
                               {linkedPkg && !linkedPkg.isActive ? (
                                 <Badge
                                   variant="outline"
@@ -715,7 +702,6 @@ export function CmsPackagesEditor({
                           }
                           thumbnailUrl={card.thumbnailUrl}
                           imageAlt={linkedPkg?.title || card.packageId}
-                          badge={card.badge}
                           features={card.customFeatures}
                           ctaLabel={tPkgSummary("viewDetails")}
                           inactiveLabel={
@@ -805,42 +791,6 @@ export function CmsPackagesEditor({
               folder="packages"
               aspectRatio="arch"
             />
-
-            {/* Marketing Ribbon Badge */}
-            <div className="space-y-1.5">
-              <Label htmlFor="card-badge" className="text-xs font-medium">
-                {tCms("labelCardBadge")}
-              </Label>
-              <Input
-                id="card-badge"
-                value={cardBadge}
-                onChange={(e) => setCardBadge(e.target.value)}
-                placeholder={tCms("placeholderCardBadge")}
-                className="h-8 text-xs font-sans"
-              />
-              <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
-                <span className="text-[10px] text-muted-foreground">
-                  {tCms("labelQuickSuggestions")}
-                </span>
-                {[
-                  tCms("tagMostPopular"),
-                  tCms("tagBestValue"),
-                  tCms("tagClassicSolo"),
-                  tCms("tagLimitedEdition"),
-                ].map((suggestion) => (
-                  <Button
-                    key={suggestion}
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="h-5 text-[10px] px-2 py-0 rounded-full border-border bg-muted/30 text-muted-foreground hover:text-foreground hover:bg-muted"
-                    onClick={() => setCardBadge(suggestion)}
-                  >
-                    {suggestion}
-                  </Button>
-                ))}
-              </div>
-            </div>
 
             {/* Custom Features Bullets */}
             <div className="space-y-2 pt-2 border-t">

@@ -183,7 +183,6 @@ describe("Packages CMS & Master Data Use Cases", () => {
           id: "card-1",
           packageId: "pkg-1",
           thumbnailUrl: "/photos/cms/packages/solo.webp",
-          badge: "Most Popular",
           customFeatures: ["Feature 1", "Feature 2"],
           order: 1,
         },
@@ -206,14 +205,23 @@ describe("Packages CMS & Master Data Use Cases", () => {
   });
 
   describe("packagesCmsSchema cleanup", () => {
-    it("strips obsolete seasonTag, vowTitle, and vowSubtitle fields", () => {
+    it("strips obsolete seasonTag, vowTitle, vowSubtitle, and card badge fields", () => {
       const legacyInput = {
         seasonTag: "Class of 2025",
         title: "Packages Heading",
         subtitle: "Packages Subtitle",
         vowTitle: "Rain Guarantee",
         vowSubtitle: "Free reschedule",
-        cards: [],
+        cards: [
+          {
+            id: "c-legacy",
+            packageId: "pkg-1",
+            thumbnailUrl: "/logo-bg.jpg",
+            badge: "Most Popular",
+            customFeatures: [],
+            order: 1,
+          },
+        ],
       };
 
       const parsed = packagesCmsSchema.parse(legacyInput);
@@ -221,11 +229,20 @@ describe("Packages CMS & Master Data Use Cases", () => {
       expect(parsed).toEqual({
         title: "Packages Heading",
         subtitle: "Packages Subtitle",
-        cards: [],
+        cards: [
+          {
+            id: "c-legacy",
+            packageId: "pkg-1",
+            thumbnailUrl: "/logo-bg.jpg",
+            customFeatures: [],
+            order: 1,
+          },
+        ],
       });
       expect("seasonTag" in parsed).toBe(false);
       expect("vowTitle" in parsed).toBe(false);
       expect("vowSubtitle" in parsed).toBe(false);
+      expect("badge" in parsed.cards[0]).toBe(false);
     });
   });
 
@@ -269,7 +286,6 @@ describe("Packages CMS & Master Data Use Cases", () => {
           id: "c-2",
           packageId: "pkg-2",
           thumbnailUrl: "/uploads/group.webp",
-          badge: "Best Value",
           customFeatures: ["60 edited photos", "2 hours"],
           order: 2,
         },
@@ -277,7 +293,6 @@ describe("Packages CMS & Master Data Use Cases", () => {
           id: "c-inactive",
           packageId: "pkg-inactive",
           thumbnailUrl: "/uploads/old.webp",
-          badge: "Hidden",
           customFeatures: ["Old feature"],
           order: 3,
         },
@@ -285,7 +300,6 @@ describe("Packages CMS & Master Data Use Cases", () => {
           id: "c-1",
           packageId: "solo-classic",
           thumbnailUrl: "/uploads/solo.webp",
-          badge: "Most Popular",
           customFeatures: ["25 edited photos"],
           order: 1,
         },
@@ -304,7 +318,6 @@ describe("Packages CMS & Master Data Use Cases", () => {
         title: "Solo Classic",
         description: "Individual studio photography session for graduates.",
         thumbnailUrl: "/uploads/solo.webp",
-        badge: "Most Popular",
         durationMinutes: 60,
         editQuota: 25,
         features: ["25 edited photos"],
@@ -315,7 +328,6 @@ describe("Packages CMS & Master Data Use Cases", () => {
         cardId: "c-2",
         title: "Group Milestone",
         thumbnailUrl: "/uploads/group.webp",
-        badge: "Best Value",
         durationMinutes: 120,
         editQuota: 60,
         features: ["60 edited photos", "2 hours"],
@@ -333,7 +345,6 @@ describe("Packages CMS & Master Data Use Cases", () => {
         id: "pkg-1",
         title: "Solo Classic",
         thumbnailUrl: "/logo-bg.jpg",
-        badge: "",
         features: ["Default feature"],
       });
     });
@@ -348,7 +359,6 @@ describe("Packages CMS & Master Data Use Cases", () => {
           id: "card-1",
           packageId: "pkg-1",
           thumbnailUrl: "/a.webp",
-          badge: "Popular",
           customFeatures: ["Feat A"],
           order: 1,
         },
@@ -356,7 +366,6 @@ describe("Packages CMS & Master Data Use Cases", () => {
           id: "card-2",
           packageId: "pkg-2",
           thumbnailUrl: "/b.webp",
-          badge: "",
           customFeatures: ["Feat B"],
           order: 2,
         },
@@ -371,7 +380,6 @@ describe("Packages CMS & Master Data Use Cases", () => {
           id: "card-1",
           packageId: "pkg-1",
           thumbnailUrl: "/a-new.webp",
-          badge: "New Badge",
           customFeatures: ["Feat A"],
           order: 1,
         },
@@ -447,13 +455,11 @@ describe("Packages CMS & Master Data Use Cases", () => {
       expect(synced[0]).toMatchObject({
         packageId: "uuid-single-1",
         thumbnailUrl: "/logo-bg.jpg",
-        badge: "Classic Solo",
         order: 1,
       });
       expect(synced[1]).toMatchObject({
         packageId: "uuid-custom-1",
         thumbnailUrl: "/logo-bg.jpg",
-        badge: "",
         customFeatures: [],
         order: 2,
       });
@@ -465,7 +471,6 @@ describe("Packages CMS & Master Data Use Cases", () => {
           id: "custom-card-1",
           packageId: "uuid-single-1",
           thumbnailUrl: "https://storage.example.com/custom.webp",
-          badge: "Studio Pick",
           customFeatures: ["Custom bullet"],
           order: 1,
         },
@@ -478,7 +483,6 @@ describe("Packages CMS & Master Data Use Cases", () => {
         id: "custom-card-1",
         packageId: "uuid-single-1",
         thumbnailUrl: "https://storage.example.com/custom.webp",
-        badge: "Studio Pick",
         customFeatures: ["Custom bullet"],
         order: 1,
       });

@@ -43,7 +43,6 @@ export interface PackageTierItem {
   title: string;
   description?: string;
   thumbnailUrl?: string;
-  badge?: string;
   price: string;
   dpPrice: string;
   duration: string;
@@ -390,7 +389,6 @@ export function PackagesBookingFlow({
                   duration={pkg.duration}
                   thumbnailUrl={pkg.thumbnailUrl || "/logo-bg.jpg"}
                   imageAlt={pkg.title}
-                  badge={pkg.badge}
                   features={pkg.feats}
                   selected={isSelected}
                   onSelect={() => setSelectedPkgId(pkg.id)}
