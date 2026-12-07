@@ -32,7 +32,8 @@ export interface TimeSlot {
 
 const TIME_REGEX = /^([01]\d|2[0-3]):([0-5]\d)$/;
 
-function parseTimeToMinutes(timeStr: string): number {
+/** Parses a "HH:mm" string into total minutes from midnight. */
+export function parseTimeToMinutes(timeStr: string): number {
   const match = TIME_REGEX.exec(timeStr);
   if (!match || match[1] === undefined || match[2] === undefined) {
     throw new Error(`Invalid time format: expected HH:mm, got "${timeStr}"`);
@@ -42,7 +43,8 @@ function parseTimeToMinutes(timeStr: string): number {
   return hours * 60 + minutes;
 }
 
-function formatMinutesToTime(minutesTotal: number): string {
+/** Formats total minutes from midnight into a zero-padded "HH:mm" string. */
+export function formatMinutesToTime(minutesTotal: number): string {
   const hours = Math.floor(minutesTotal / 60);
   const minutes = minutesTotal % 60;
   return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
@@ -51,6 +53,32 @@ function formatMinutesToTime(minutesTotal: number): string {
 export function isDateBlackedOut(dateStr: string, blackoutDates?: BlackoutWindow[]): boolean {
   if (!blackoutDates || blackoutDates.length === 0) return false;
   return blackoutDates.some((b) => b.startDate <= dateStr && dateStr <= b.endDate);
+}
+
+/** Finds the earliest YYYY-MM-DD at or after startDateStr that is not covered by a blackout window. */
+export function findNextAvailableDateStr(
+  startDateStr: string,
+  blackoutDates?: BlackoutWindow[],
+  maxLookaheadDays = 90,
+): string {
+  if (!blackoutDates || blackoutDates.length === 0) {
+    return startDateStr;
+  }
+
+  const [year = 1970, month = 1, day = 1] = startDateStr
+    .split("-")
+    .map((part) => Number.parseInt(part, 10));
+  const cursor = new Date(Date.UTC(year, month - 1, day));
+
+  for (let offset = 0; offset <= maxLookaheadDays; offset++) {
+    const candidateStr = cursor.toISOString().slice(0, 10);
+    if (!isDateBlackedOut(candidateStr, blackoutDates)) {
+      return candidateStr;
+    }
+    cursor.setUTCDate(cursor.getUTCDate() + 1);
+  }
+
+  return startDateStr;
 }
 
 export function generateAvailableSlots(options: GenerateSlotsOptions): TimeSlot[] {

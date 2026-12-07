@@ -9,6 +9,9 @@ import {
   type PackageTierItem,
 } from "@/modules/reservations/components/packages-booking-flow";
 import { ReservationRepository } from "@/modules/reservations/repositories/reservation.repository";
+import { findNextAvailableDateStr } from "@/modules/reservations/services/slot-calculator.service";
+import { BlackoutDateRepository } from "@/modules/schedules/repositories/blackout-date.repository";
+import { GetBlackoutDatesUseCase } from "@/modules/schedules/use-cases/get-blackout-dates.use-case";
 import { GeneralSettingsRepository } from "@/modules/settings/repositories/general-settings.repository";
 import { GetGeneralSettingsUseCase } from "@/modules/settings/use-cases/get-general-settings.use-case";
 
@@ -37,10 +40,19 @@ export default async function PackagesBookingPage({ searchParams }: PackagesBook
   const generalSettings = await getSettingsUseCase.execute();
   const globalDpPercent = generalSettings.orders.downPaymentPercent;
 
+  const blackoutRepository = new BlackoutDateRepository();
+  const getBlackoutDatesUseCase = new GetBlackoutDatesUseCase(blackoutRepository);
+  const blackoutDates = await getBlackoutDatesUseCase.execute();
+
   const reservationRepo = new ReservationRepository();
-  const defaultDate = new Date();
-  defaultDate.setDate(defaultDate.getDate() + 1);
-  const initialOccupiedSessions = await reservationRepo.findConfirmedSessions(null, defaultDate);
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  const tomorrowStr = `${tomorrow.getFullYear()}-${String(tomorrow.getMonth() + 1).padStart(2, "0")}-${String(tomorrow.getDate()).padStart(2, "0")}`;
+  const initialDateStr = findNextAvailableDateStr(tomorrowStr, blackoutDates);
+  const initialOccupiedSessions = await reservationRepo.findConfirmedSessions(
+    null,
+    new Date(`${initialDateStr}T00:00:00.000Z`),
+  );
 
   // Derive dynamic tiers from CMS Presentation Cards joined with Master Packages
   const resolvedCards = resolvePackageShowcaseCards(
@@ -232,6 +244,8 @@ export default async function PackagesBookingPage({ searchParams }: PackagesBook
           generalSettings={generalSettings}
           initialOccupiedSlots={initialOccupiedSessions}
           initialPackageId={resolvedSearchParams.package}
+          blackoutDates={blackoutDates}
+          initialDateStr={initialDateStr}
         />
       </main>
     </div>
