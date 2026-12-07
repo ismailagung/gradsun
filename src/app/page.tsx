@@ -6,6 +6,7 @@ import { Badge } from "@/common/components/ui/badge";
 import { Button } from "@/common/components/ui/button";
 import { Card, CardContent } from "@/common/components/ui/card";
 import { ImageLightboxTrigger } from "@/modules/content/components/image-lightbox-trigger";
+import { LoopingGalleryShowcase } from "@/modules/content/components/looping-gallery-showcase";
 import { MobileSwipeShowcase } from "@/modules/content/components/mobile-swipe-showcase";
 import { PackageShowcaseCard } from "@/modules/content/components/package-showcase-card";
 import { ContentRepository } from "@/modules/content/repositories/content.repository";
@@ -201,7 +202,7 @@ export default async function HomePage() {
               </p>
             </div>
 
-            <MobileSwipeShowcase desktopGridClassName="md:grid md:grid-cols-2 lg:grid-cols-3 md:gap-6">
+            <LoopingGalleryShowcase>
               {recentGalleryHighlights.map((item) => (
                 <Card
                   key={item.id}
@@ -242,7 +243,7 @@ export default async function HomePage() {
                   </CardContent>
                 </Card>
               ))}
-            </MobileSwipeShowcase>
+            </LoopingGalleryShowcase>
           </div>
         </section>
 
