@@ -6,6 +6,9 @@ import {
   buildInvoicePdfBytes,
   buildInvoicePdfFilename,
   buildSettlementReceiptFilename,
+  buildTrackOrderDocumentFilename,
+  parseBankInstructionLines,
+  resolveTrackOrderDocumentMode,
 } from "@/modules/reservations/services/invoice-pdf.service";
 
 describe("Invoice PDF Download Generator (TDD)", () => {
@@ -169,5 +172,52 @@ describe("Invoice PDF Download Generator (TDD)", () => {
     expect(content).toContain("btnDownloadBalanceInvoice");
     expect(content).toContain("btnDownloadSettlementReceipt");
     expect(content).toContain("handleDownloadAdminDocument");
+  });
+
+  it("resolves Track Order PDF document mode for pending DP, verified DP, completed, and cancelled orders", () => {
+    expect(resolveTrackOrderDocumentMode("PENDING_APPROVAL", "UNPAID")).toBe("dp_invoice");
+    expect(resolveTrackOrderDocumentMode("CONFIRMED", "PENDING_VERIFICATION")).toBe("dp_invoice");
+    expect(resolveTrackOrderDocumentMode("CONFIRMED", "DP_PAID")).toBe("balance_invoice");
+    expect(resolveTrackOrderDocumentMode("IN_EDITING", "DP_PAID")).toBe("balance_invoice");
+    expect(resolveTrackOrderDocumentMode("COMPLETED", "DP_PAID")).toBe("settlement_receipt");
+    expect(resolveTrackOrderDocumentMode("COMPLETED", "FULLY_PAID")).toBe("settlement_receipt");
+    expect(resolveTrackOrderDocumentMode("IN_EDITING", "PAID_FULL")).toBe("settlement_receipt");
+    expect(resolveTrackOrderDocumentMode("CANCELLED", "DP_PAID")).toBeNull();
+    expect(resolveTrackOrderDocumentMode("CANCELLED", "UNPAID")).toBeNull();
+
+    expect(buildTrackOrderDocumentFilename("GS-2026-01", "dp_invoice")).toBe(
+      "Invoice-GS-2026-01.pdf",
+    );
+    expect(buildTrackOrderDocumentFilename("GS-2026-01", "balance_invoice")).toBe(
+      "Invoice-Balance-GS-2026-01.pdf",
+    );
+    expect(buildTrackOrderDocumentFilename("GS-2026-01", "settlement_receipt")).toBe(
+      "Settlement-Receipt-GS-2026-01.pdf",
+    );
+  });
+
+  it("parses custom bank instructions cleanly and falls back when blank", () => {
+    expect(parseBankInstructionLines("Bank BCA\n\n8720192831", ["Fallback"])).toEqual([
+      "Bank BCA",
+      "8720192831",
+    ]);
+    expect(parseBankInstructionLines("  \n ", ["Bank BCA", "Fallback"])).toEqual([
+      "Bank BCA",
+      "Fallback",
+    ]);
+  });
+
+  it("wires dynamic DP invoice, remaining balance invoice, and settlement receipt PDF download in OrderTrackerView", () => {
+    const trackerPath = path.join(
+      process.cwd(),
+      "src/modules/reservations/components/order-tracker-view.tsx",
+    );
+    const content = fs.readFileSync(trackerPath, "utf-8");
+
+    expect(content).toContain("resolveTrackOrderDocumentMode");
+    expect(content).toContain("handleDownloadDocument");
+    expect(content).toContain("downloadBalanceInvoiceCta");
+    expect(content).toContain("downloadSettlementReceiptCta");
+    expect(content).toContain("downloadInvoiceCta");
   });
 });

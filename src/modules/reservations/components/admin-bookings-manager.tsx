@@ -8,6 +8,7 @@ import {
   Check,
   CheckCircle2,
   Clock,
+  Copy,
   CreditCard,
   Download,
   ExternalLink,
@@ -79,6 +80,7 @@ import {
   buildInvoicePdfBytes,
   buildSettlementReceiptFilename,
   loadLogoAsJpeg,
+  parseBankInstructionLines,
   triggerPdfDownload,
 } from "@/modules/reservations/services/invoice-pdf.service";
 
@@ -151,7 +153,41 @@ export function AdminBookingsManager({
   const [gdriveUrlInput, setGdriveUrlInput] = useState<string>("");
   const [gdriveError, setGdriveError] = useState<string | null>(null);
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
+  const [copiedCode, setCopiedCode] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+
+  const handleCopyBookingCode = async (code: string) => {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopiedCode(code);
+      setActionSuccess(tBookings("bookingIdCopied", { code }));
+      setTimeout(() => {
+        setCopiedCode((prev) => (prev === code ? null : prev));
+        setActionSuccess((prev) => (prev === tBookings("bookingIdCopied", { code }) ? null : prev));
+      }, 2000);
+    } catch {
+      // Ignore clipboard permission errors in unsupported browser contexts
+    }
+  };
+
+  const renderCopyableBookingId = (code: string) => (
+    <Button
+      type="button"
+      variant="ghost"
+      size="sm"
+      onClick={() => void handleCopyBookingCode(code)}
+      aria-label={tBookings("copyBookingIdLabel", { code })}
+      title={tBookings("copyBookingIdLabel", { code })}
+      className="h-8 px-1.5 -ml-1.5 font-mono text-xs font-semibold text-primary hover:bg-primary/10 hover:text-primary gap-1.5"
+    >
+      <span>{code}</span>
+      {copiedCode === code ? (
+        <Check className="size-3 text-emerald-600 shrink-0" />
+      ) : (
+        <Copy className="size-3 opacity-60 shrink-0" />
+      )}
+    </Button>
+  );
 
   const toDeletionCandidate = (item: BookingRecord) => ({
     status: item.sessionStatusKey === "filterCancelled" ? "CANCELLED" : "CONFIRMED",
@@ -351,15 +387,11 @@ export function AdminBookingsManager({
       })),
     ];
 
-    const parsedBankLines = (bankInstructions ?? "")
-      .split(/\r?\n/)
-      .map((line) => line.trim())
-      .filter(Boolean);
-    const defaultBankLines = [
+    const resolvedBankLines = parseBankInstructionLines(bankInstructions, [
       tInvoice("bankName"),
       tInvoice("accountNumber"),
       tInvoice("accountHolder"),
-    ];
+    ]);
 
     const isSettlement = mode === "settlement";
     const settlementNumeric =
@@ -435,11 +467,7 @@ export function AdminBookingsManager({
       grandTotalFormatted: item.total,
       summaryRows,
       paymentInstructionsTitle: isSettlement ? undefined : tInvoice("paymentInstructions"),
-      bankLines: isSettlement
-        ? undefined
-        : parsedBankLines.length > 0
-          ? parsedBankLines
-          : defaultBankLines,
+      bankLines: isSettlement ? undefined : resolvedBankLines,
       footerNote: isSettlement ? tBookings("pdfSettlementFooterNote") : undefined,
       logoJpeg,
     });
@@ -712,13 +740,7 @@ export function AdminBookingsManager({
                   {pendingBookings.map((item) => (
                     <TableRow key={item.id} className="hover:bg-muted/20">
                       <TableCell className="font-mono text-xs font-semibold text-primary">
-                        <Link
-                          href={`/invoice/${item.id}`}
-                          className="hover:underline flex items-center gap-1"
-                        >
-                          <span>{item.id}</span>
-                          <ExternalLink className="size-2.5 opacity-60" />
-                        </Link>
+                        {renderCopyableBookingId(item.id)}
                         <span className="text-[10px] text-muted-foreground block font-sans">
                           {item.createdAt}
                         </span>
@@ -941,13 +963,7 @@ export function AdminBookingsManager({
                         />
                       </TableCell>
                       <TableCell className="font-mono text-xs font-semibold text-primary">
-                        <Link
-                          href={`/invoice/${item.id}`}
-                          className="hover:underline flex items-center gap-1"
-                        >
-                          <span>{item.id}</span>
-                          <ExternalLink className="size-2.5 opacity-60" />
-                        </Link>
+                        {renderCopyableBookingId(item.id)}
                       </TableCell>
                       <TableCell className="font-medium text-foreground">{item.client}</TableCell>
                       <TableCell className="font-mono text-xs text-muted-foreground">
@@ -1256,7 +1272,7 @@ export function AdminBookingsManager({
 
       {/* Detailed Booking Information Dialog */}
       <Dialog open={!!selectedBooking} onOpenChange={(open) => !open && setSelectedBooking(null)}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="sm:max-w-2xl md:max-w-3xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <div className="flex items-center justify-between gap-3 pr-6">
               <DialogTitle className="font-serif text-lg font-semibold flex items-center gap-2">
@@ -1425,35 +1441,33 @@ export function AdminBookingsManager({
                   <CreditCard className="size-3.5 text-primary" />
                   <span>{tBookings("sectionFinancialInfo")}</span>
                 </div>
-                <div className="grid grid-cols-3 gap-2 pt-1 font-mono text-center">
-                  <div className="p-2 rounded bg-background border">
-                    <span className="text-[10px] text-muted-foreground font-sans block">
-                      {tBookings("labelTotal")}
-                    </span>
-                    <span className="font-semibold text-foreground">{selectedBooking.total}</span>
-                  </div>
-                  <div className="p-2 rounded bg-background border">
-                    <span className="text-[10px] text-muted-foreground font-sans block">
-                      {tBookings("labelDp")}
-                    </span>
-                    <span className="font-semibold text-foreground">
-                      {selectedBooking.dpAmount}
-                    </span>
-                  </div>
-                  <div className="p-2 rounded bg-background border">
-                    <span className="text-[10px] text-muted-foreground font-sans block">
-                      {tBookings("labelRemaining")}
-                    </span>
-                    <span className="font-semibold text-foreground">
-                      {selectedBooking.remainingBalance}
-                    </span>
-                  </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1 font-mono text-center">
+                  {[
+                    { label: tBookings("labelTotal"), value: selectedBooking.total },
+                    { label: tBookings("labelDp"), value: selectedBooking.dpAmount },
+                    {
+                      label: tBookings("labelRemaining"),
+                      value: selectedBooking.remainingBalance,
+                    },
+                  ].map((summaryItem) => (
+                    <div
+                      key={summaryItem.label}
+                      className="flex flex-col items-center justify-between gap-1.5 p-2.5 rounded-md bg-background border"
+                    >
+                      <span className="text-[11px] text-muted-foreground font-sans leading-tight">
+                        {summaryItem.label}
+                      </span>
+                      <span className="text-sm font-semibold text-foreground tabular-nums">
+                        {summaryItem.value}
+                      </span>
+                    </div>
+                  ))}
                 </div>
               </div>
             </div>
           )}
 
-          <DialogFooter className="flex-col sm:flex-row gap-2 sm:justify-between pt-2 border-t">
+          <DialogFooter className="flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
             {selectedBooking && (
               <div className="flex items-center gap-2 flex-wrap">
                 <Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs" asChild>

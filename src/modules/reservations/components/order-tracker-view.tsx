@@ -9,6 +9,7 @@ import {
   CheckCircle2,
   Clock,
   Copy,
+  Download,
   ExternalLink,
   FileText,
   FolderOpen,
@@ -17,6 +18,7 @@ import {
   MessageCircle,
   Package,
   Phone,
+  Receipt,
   Search,
   ShieldCheck,
   Sparkles,
@@ -42,7 +44,23 @@ import {
 import { Input } from "@/common/components/ui/input";
 import { ProofingGrid, type ProofingPhoto } from "@/modules/galleries/components/proofing-grid";
 import type { GeneralSettings } from "@/modules/settings/schemas/general-settings.schema";
+import {
+  buildInvoicePdfBytes,
+  buildTrackOrderDocumentFilename,
+  loadLogoAsJpeg,
+  parseBankInstructionLines,
+  resolveTrackOrderDocumentMode,
+  type TrackOrderDocumentMode,
+  triggerPdfDownload,
+} from "../services/invoice-pdf.service";
 import type { OrderLifecycleStatus } from "../services/order-lifecycle.service";
+
+export interface TrackedOrderAddon {
+  name: string;
+  quantity: number;
+  unitPrice: number;
+  subtotal: number;
+}
 
 export interface TrackedOrder {
   bookingCode: string;
@@ -52,10 +70,16 @@ export interface TrackedOrder {
   instagramHandle: string;
   packageName: string;
   packagePrice: number;
+  grandTotal?: number;
+  dpPercent?: number;
+  addons?: TrackedOrderAddon[];
   sessionDate: string;
   sessionTime: string;
+  startTimeRaw?: string;
+  endTimeRaw?: string;
   durationMinutes: number;
   location: string;
+  studioRoom?: string;
   notes: string;
   status: OrderLifecycleStatus | "AWAITING_DP" | "SCHEDULED" | "SELECTING" | "DELIVERED";
   paymentStatus: "UNPAID" | "PENDING_VERIFICATION" | "DP_PAID" | "FULLY_PAID";
@@ -86,6 +110,7 @@ export function OrderTrackerView({
   generalSettings,
 }: OrderTrackerViewProps) {
   const t = useTranslations("trackOrderPage");
+  const tInvoice = useTranslations("invoice");
   const router = useRouter();
 
   const [searchCode, setSearchCode] = useState<string>(initialCode);
@@ -127,6 +152,134 @@ export function OrderTrackerView({
       currency: "IDR",
       maximumFractionDigits: 0,
     }).format(amount);
+  };
+
+  const handleDownloadDocument = async (order: TrackedOrder, mode: TrackOrderDocumentMode) => {
+    const resolvedBrandName = generalSettings?.branding.brandName || tInvoice("brand");
+    const resolvedLogoUrl = generalSettings?.branding.logoUrl || "/gradsun-no-bg.png";
+    const logoJpeg = await loadLogoAsJpeg(resolvedLogoUrl);
+
+    const dpPercent = order.dpPercent ?? generalSettings?.orders.downPaymentPercent ?? 50;
+    const grandTotal = order.grandTotal ?? order.packagePrice;
+    const settlementAmount = Math.max(0, grandTotal - order.dpAmount);
+
+    const items = [
+      {
+        name: order.packageName,
+        quantity: 1,
+        unitPriceFormatted: formatCurrency(order.packagePrice),
+        subtotalFormatted: formatCurrency(order.packagePrice),
+      },
+      ...(order.addons ?? []).map((addon) => ({
+        name: addon.name,
+        quantity: addon.quantity,
+        unitPriceFormatted: formatCurrency(addon.unitPrice),
+        subtotalFormatted: formatCurrency(addon.subtotal),
+      })),
+    ];
+
+    const resolvedBankLines = parseBankInstructionLines(
+      generalSettings?.orders.bankTransferInstructions,
+      [tInvoice("bankName"), tInvoice("accountNumber"), tInvoice("accountHolder")],
+    );
+
+    const summaryRows =
+      mode === "settlement_receipt"
+        ? [
+            {
+              label: t("pdfHistoryDpRow", { percent: dpPercent }),
+              value: formatCurrency(order.dpAmount),
+              emphasis: "muted" as const,
+            },
+            {
+              label: t("pdfHistorySettlementRow"),
+              value: formatCurrency(settlementAmount),
+              emphasis: "muted" as const,
+            },
+            {
+              label: t("pdfHistoryTotalPaidRow"),
+              value: `${formatCurrency(grandTotal)} (${t("paymentStatusFullyPaid")})`,
+              emphasis: "strong" as const,
+            },
+          ]
+        : mode === "balance_invoice"
+          ? [
+              {
+                label: t("pdfDpPaidRow", { percent: dpPercent }),
+                value: formatCurrency(order.dpAmount),
+                emphasis: "muted" as const,
+              },
+              {
+                label: t("pdfRemainingDueRow"),
+                value: formatCurrency(order.balanceAmount),
+                emphasis: "strong" as const,
+              },
+            ]
+          : [
+              {
+                label: t("pdfDpDueRow", { percent: dpPercent }),
+                value: formatCurrency(order.dpAmount),
+                emphasis: "strong" as const,
+              },
+              {
+                label: t("pdfRemainingAfterDpRow"),
+                value: formatCurrency(order.balanceAmount),
+                emphasis: "muted" as const,
+              },
+            ];
+
+    const title =
+      mode === "settlement_receipt"
+        ? t("pdfSettlementReceiptTitle")
+        : mode === "balance_invoice"
+          ? t("pdfBalanceInvoiceTitle")
+          : t("pdfDpInvoiceTitle");
+
+    const paymentStatusLabel =
+      mode === "settlement_receipt"
+        ? t("paymentStatusFullyPaid")
+        : mode === "balance_invoice"
+          ? t("paymentStatusDpPaid")
+          : t("paymentStatusPendingReview");
+
+    const isSettlement = mode === "settlement_receipt";
+    const pdfBytes = buildInvoicePdfBytes({
+      code: order.bookingCode,
+      brandName: resolvedBrandName,
+      title,
+      issueDateText: tInvoice("issueDateLabel", { date: order.createdAt }),
+      paymentStatusLabel,
+      clientName: order.clientName,
+      clientPhone: order.clientPhone,
+      campusName: order.location || undefined,
+      instagramHandle: order.instagramHandle || undefined,
+      sessionDateText: tInvoice("sessionDateLabel", { date: order.sessionDate }),
+      sessionTimeText: order.startTimeRaw
+        ? tInvoice("sessionTimeLabel", {
+            start: order.startTimeRaw,
+            end: order.endTimeRaw ?? "",
+          })
+        : order.sessionTime,
+      studioRoomText: tInvoice("studioRoomLabel", {
+        room: order.studioRoom || tInvoice("generalStudio"),
+      }),
+      clientLabel: tInvoice("billTo"),
+      sessionDetailsLabel: tInvoice("sessionDetails"),
+      itemColLabel: tInvoice("item"),
+      qtyColLabel: tInvoice("qty"),
+      unitPriceColLabel: tInvoice("unitPrice"),
+      subtotalColLabel: tInvoice("subtotal"),
+      items,
+      grandTotalLabel: tInvoice("grandTotal"),
+      grandTotalFormatted: formatCurrency(grandTotal),
+      summaryRows,
+      paymentInstructionsTitle: isSettlement ? undefined : tInvoice("paymentInstructions"),
+      bankLines: isSettlement ? undefined : resolvedBankLines,
+      footerNote: isSettlement ? t("pdfSettlementFooterNote") : undefined,
+      logoJpeg,
+    });
+
+    triggerPdfDownload(pdfBytes, buildTrackOrderDocumentFilename(order.bookingCode, mode));
   };
 
   const renderStatusBadge = (order: TrackedOrder) => {
@@ -288,6 +441,9 @@ export function OrderTrackerView({
   const whatsappMessage = activeOrder
     ? encodeURIComponent(`${t("chatAdminMessage")}${activeOrder.bookingCode}`)
     : "";
+  const documentMode = activeOrder
+    ? resolveTrackOrderDocumentMode(activeOrder.status, activeOrder.paymentStatus)
+    : null;
 
   return (
     <div className="flex flex-col gap-10 w-full">
@@ -574,7 +730,7 @@ export function OrderTrackerView({
                   <div className="flex items-center justify-between py-1 border-b border-border/40">
                     <span className="text-muted-foreground">{t("totalPackagePrice")}</span>
                     <span className="font-mono font-bold text-foreground">
-                      {formatCurrency(activeOrder.packagePrice)}
+                      {formatCurrency(activeOrder.grandTotal ?? activeOrder.packagePrice)}
                     </span>
                   </div>
 
@@ -619,18 +775,28 @@ export function OrderTrackerView({
 
               {/* Action Buttons */}
               <div className="flex flex-col gap-2.5 pt-4 border-t border-border/60">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="default"
-                  asChild
-                  className="w-full h-9 rounded-xl gap-2 font-serif text-xs font-semibold shadow-xs"
-                >
-                  <Link href={`/invoice/${activeOrder.bookingCode}`} target="_blank">
-                    <FileText className="size-3.5 text-primary" />
-                    <span>{t("downloadInvoiceCta")}</span>
-                  </Link>
-                </Button>
+                {documentMode && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="default"
+                    onClick={() => void handleDownloadDocument(activeOrder, documentMode)}
+                    className="w-full h-9 rounded-xl gap-2 font-serif text-xs font-semibold shadow-xs"
+                  >
+                    {documentMode === "settlement_receipt" ? (
+                      <Receipt className="size-3.5 text-primary" />
+                    ) : (
+                      <Download className="size-3.5 text-primary" />
+                    )}
+                    <span>
+                      {documentMode === "settlement_receipt"
+                        ? t("downloadSettlementReceiptCta")
+                        : documentMode === "balance_invoice"
+                          ? t("downloadBalanceInvoiceCta")
+                          : t("downloadInvoiceCta")}
+                    </span>
+                  </Button>
+                )}
 
                 <Button
                   type="button"

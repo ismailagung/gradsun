@@ -81,6 +81,70 @@ export function buildSettlementReceiptFilename(code: string): string {
   return `Settlement-Receipt-${sanitizeCodeForFilename(code)}.pdf`;
 }
 
+export type TrackOrderDocumentMode = "dp_invoice" | "balance_invoice" | "settlement_receipt";
+
+/**
+ * Determines which client PDF document matches the current booking and payment states.
+ * Cancelled bookings return null so no payment or settlement CTA is shown.
+ */
+export function resolveTrackOrderDocumentMode(
+  status: string,
+  paymentStatus: string,
+): TrackOrderDocumentMode | null {
+  const normalizedStatus = (status || "").toUpperCase();
+  const normalizedPayment = (paymentStatus || "").toUpperCase();
+
+  if (normalizedStatus === "CANCELLED") {
+    return null;
+  }
+
+  if (
+    normalizedStatus === "COMPLETED" ||
+    normalizedStatus === "DELIVERED" ||
+    normalizedPayment === "PAID_FULL" ||
+    normalizedPayment === "FULLY_PAID"
+  ) {
+    return "settlement_receipt";
+  }
+
+  if (normalizedPayment === "DP_PAID") {
+    return "balance_invoice";
+  }
+
+  return "dp_invoice";
+}
+
+/**
+ * Generates the appropriate PDF filename for a resolved Track Order document mode.
+ */
+export function buildTrackOrderDocumentFilename(
+  code: string,
+  mode: TrackOrderDocumentMode,
+): string {
+  switch (mode) {
+    case "settlement_receipt":
+      return buildSettlementReceiptFilename(code);
+    case "balance_invoice":
+      return buildBalanceInvoiceFilename(code);
+    case "dp_invoice":
+      return buildInvoicePdfFilename(code);
+  }
+}
+
+/**
+ * Normalizes multi-line bank transfer instructions with a default line list fallback.
+ */
+export function parseBankInstructionLines(
+  instructions: string | undefined | null,
+  fallbackLines: string[],
+): string[] {
+  const parsed = (instructions ?? "")
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+  return parsed.length > 0 ? parsed : fallbackLines;
+}
+
 /**
  * Loads an image URL in the browser and flattens it onto a white JPEG canvas for PDF embedding.
  */

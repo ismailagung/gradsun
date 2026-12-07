@@ -225,9 +225,14 @@ export function TimePickerControl({
                         <Button
                           key={hr}
                           type="button"
-                          variant={isSelected ? "default" : "ghost"}
+                          variant={
+                            isHourFullyBooked && isSelected
+                              ? "destructive"
+                              : isSelected
+                                ? "default"
+                                : "ghost"
+                          }
                           size="sm"
-                          disabled={isHourFullyBooked}
                           title={isHourFullyBooked ? labels.bookedBadge : undefined}
                           onClick={() => {
                             setSelectedHour(hr);
@@ -256,9 +261,13 @@ export function TimePickerControl({
                             onChange?.(`${hr}:${nextMinute}`);
                           }}
                           className={cn(
-                            "h-8 w-full font-mono text-xs justify-center transition-colors",
+                            "h-8 w-full font-mono text-xs justify-center transition-colors cursor-pointer",
                             isHourFullyBooked &&
-                              "opacity-40 line-through cursor-not-allowed text-destructive/80 hover:bg-transparent",
+                              isSelected &&
+                              "bg-destructive text-destructive-foreground line-through font-bold shadow-xs hover:bg-destructive/90",
+                            isHourFullyBooked &&
+                              !isSelected &&
+                              "line-through text-destructive/80 bg-destructive/5 hover:bg-destructive/15",
                             !isHourFullyBooked &&
                               isSelected &&
                               "bg-primary text-primary-foreground font-bold shadow-xs hover:bg-primary/90",
@@ -293,15 +302,20 @@ export function TimePickerControl({
                         durationMinutes,
                         occupiedSlots,
                       );
-                      const isMinuteDisabled = !isWithinHours || isMinuteBooked;
 
                       return (
                         <Button
                           key={min}
                           type="button"
-                          variant={isSelected ? "default" : "ghost"}
+                          variant={
+                            isMinuteBooked && isSelected
+                              ? "destructive"
+                              : isSelected && isWithinHours
+                                ? "default"
+                                : "ghost"
+                          }
                           size="sm"
-                          disabled={isMinuteDisabled}
+                          disabled={!isWithinHours}
                           title={isMinuteBooked ? labels.bookedBadge : undefined}
                           onClick={() => {
                             setSelectedMinute(min);
@@ -310,12 +324,22 @@ export function TimePickerControl({
                           }}
                           className={cn(
                             "h-8 w-full font-mono text-xs justify-center transition-colors",
-                            isMinuteDisabled &&
-                              "opacity-40 line-through cursor-not-allowed text-destructive/80 hover:bg-transparent",
-                            !isMinuteDisabled &&
+                            !isWithinHours &&
+                              "opacity-30 cursor-not-allowed text-muted-foreground hover:bg-transparent",
+                            isWithinHours &&
+                              isMinuteBooked &&
+                              isSelected &&
+                              "cursor-pointer bg-destructive text-destructive-foreground line-through font-bold shadow-xs hover:bg-destructive/90",
+                            isWithinHours &&
+                              isMinuteBooked &&
+                              !isSelected &&
+                              "cursor-pointer line-through text-destructive/80 bg-destructive/5 hover:bg-destructive/15",
+                            isWithinHours &&
+                              !isMinuteBooked &&
                               isSelected &&
                               "bg-primary text-primary-foreground font-bold shadow-xs hover:bg-primary/90",
-                            !isMinuteDisabled &&
+                            isWithinHours &&
+                              !isMinuteBooked &&
                               !isSelected &&
                               "hover:bg-secondary text-foreground",
                           )}
@@ -328,16 +352,34 @@ export function TimePickerControl({
                 </div>
               </div>
 
-              {/* Close / Apply button in popover */}
-              <div className="pt-2 mt-2 border-t border-border/50">
+              {/* Popover footer: booked explanation or confirm available */}
+              <div className="pt-2 mt-2 border-t border-border/50 space-y-2">
+                {isCurrentConflict && (
+                  <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-2 text-[10px] leading-relaxed text-destructive">
+                    <div className="font-semibold flex items-center gap-1 mb-0.5">
+                      <X className="size-3 shrink-0" />
+                      <span>{labels.bookedBadge}</span>
+                    </div>
+                    <p>{labels.conflictDetail}</p>
+                  </div>
+                )}
                 <Button
                   type="button"
+                  variant={isCurrentConflict ? "outline" : "default"}
                   size="sm"
                   onClick={() => setIsOpen(false)}
-                  className="w-full text-xs font-medium h-7"
+                  className={cn(
+                    "w-full text-xs font-medium h-7",
+                    isCurrentConflict &&
+                      "border-destructive/40 text-destructive hover:bg-destructive/10",
+                  )}
                 >
-                  <Check className="size-3 mr-1" />
-                  <span>{labels.availableBadge}</span>
+                  {isCurrentConflict ? (
+                    <X className="size-3 mr-1" />
+                  ) : (
+                    <Check className="size-3 mr-1" />
+                  )}
+                  <span>{isCurrentConflict ? labels.statusConflict : labels.availableBadge}</span>
                 </Button>
               </div>
             </div>
@@ -361,12 +403,12 @@ export function TimePickerControl({
           {hasSelected &&
             (isCurrentConflict ? (
               <div className="rounded-xl border border-destructive/30 bg-destructive/10 p-3.5 flex flex-col gap-2 animate-in fade-in">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 text-destructive">
                     <X className="size-4 shrink-0" />
                     <span className="text-xs font-bold font-serif">{labels.statusConflict}</span>
                   </div>
-                  <Badge variant="destructive" className="text-[10px] font-semibold">
+                  <Badge variant="destructive" className="text-[10px] font-semibold shrink-0">
                     {labels.bookedBadge}
                   </Badge>
                 </div>
