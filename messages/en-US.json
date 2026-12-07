@@ -267,8 +267,6 @@
     "timePickerHour": "Hour",
     "timePickerMinute": "Min",
     "timePickerPeriod": "AM/PM",
-    "bufferNoticeTitle": "15-Minute Arrival Buffer & Policy",
-    "bufferNoticeDesc": "Clients must arrive 15 minutes before the session starts for academic regalia gowning and styling. Times overlapping with booked sessions cannot be reserved.",
     "timeStatusAvailable": "Time Slot Available",
     "timeStatusConflict": "Time Slot Already Booked",
     "timeStatusDetail": "Clear of conflicts with other sessions on this date",

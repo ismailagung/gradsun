@@ -196,8 +196,6 @@ export default async function PackagesBookingPage({ searchParams }: PackagesBook
       sessionStartTimeLabel: tPkg("sessionStartTimeLabel"),
       hour: tPkg("timePickerHour"),
       minute: tPkg("timePickerMinute"),
-      bufferTitle: tPkg("bufferNoticeTitle"),
-      bufferDesc: tPkg("bufferNoticeDesc"),
       statusAvailable: tPkg("timeStatusAvailable"),
       statusConflict: tPkg("timeStatusConflict"),
       statusDetail: tPkg("timeStatusDetail"),

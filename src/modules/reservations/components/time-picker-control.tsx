@@ -15,8 +15,6 @@ export interface TimePickerControlLabels {
   hour: string;
   minute: string;
   period?: string;
-  bufferTitle: string;
-  bufferDesc: string;
   statusAvailable: string;
   statusConflict: string;
   statusDetail: string;
@@ -135,8 +133,13 @@ export function TimePickerControl({
   return (
     <div ref={containerRef} className="flex flex-col gap-4">
       <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
-        {/* Left: Input Trigger & Floating Popover (5 cols) */}
-        <div className="md:col-span-5 flex flex-col gap-1.5 relative">
+        {/* Left: Input Trigger & Floating Popover */}
+        <div
+          className={cn(
+            "flex flex-col gap-1.5 relative",
+            hasSelected ? "md:col-span-5" : "md:col-span-12",
+          )}
+        >
           {/* Label matching screenshot */}
           <div className="flex items-center gap-1">
             <span className="text-xs font-bold text-foreground tracking-wider uppercase font-serif">
@@ -386,22 +389,10 @@ export function TimePickerControl({
           )}
         </div>
 
-        {/* Right: Buffer Warning Callout & Confirmation Box (7 cols) */}
-        <div className="md:col-span-7 flex flex-col gap-3">
-          {/* Yellow Buffer Callout Box */}
-          <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5 flex flex-col gap-2">
-            <div className="flex items-center gap-2 text-amber-700 dark:text-amber-400">
-              <Clock className="size-4 shrink-0" />
-              <span className="text-xs font-bold font-serif">{labels.bufferTitle}</span>
-            </div>
-            <p className="text-[11px] leading-relaxed text-amber-900/80 dark:text-amber-200/80">
-              {labels.bufferDesc}
-            </p>
-          </div>
-
-          {/* Status Confirmation / Conflict Box */}
-          {hasSelected &&
-            (isCurrentConflict ? (
+        {/* Right: Status Confirmation / Conflict Box (7 cols) */}
+        {hasSelected && (
+          <div className="md:col-span-7 flex flex-col gap-3">
+            {isCurrentConflict ? (
               <div className="rounded-xl border border-destructive/30 bg-destructive/10 p-3.5 flex flex-col gap-2 animate-in fade-in">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 text-destructive">
@@ -438,8 +429,9 @@ export function TimePickerControl({
                   </span>
                 </div>
               </div>
-            ))}
-        </div>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

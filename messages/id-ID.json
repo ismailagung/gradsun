@@ -267,8 +267,6 @@
     "timePickerHour": "Jam",
     "timePickerMinute": "Menit",
     "timePickerPeriod": "AM/PM",
-    "bufferNoticeTitle": "Ketentuan Toleransi Kedatangan 15 Menit",
-    "bufferNoticeDesc": "Klien diharapkan hadir 15 menit sebelum waktu pemotretan dimulai untuk persiapan toga dan arahan pose. Jam yang bertabrakan dengan jadwal terisi tidak dapat dipilih.",
     "timeStatusAvailable": "Slot Waktu Tersedia",
     "timeStatusConflict": "Waktu Sudah Dipesan",
     "timeStatusDetail": "Bebas bentrok dengan jadwal reservasi lain pada tanggal ini",
