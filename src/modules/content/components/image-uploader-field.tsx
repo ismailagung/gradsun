@@ -19,6 +19,70 @@ interface ImageUploaderFieldProps {
   aspectRatio?: "square" | "arch" | "landscape";
 }
 
+const MAX_CLIENT_DIMENSION = 1920;
+
+function readFileAsDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        resolve(reader.result);
+      } else {
+        reject(new Error("Failed to read image"));
+      }
+    };
+    reader.onerror = () => reject(reader.error ?? new Error("FileReader error"));
+    reader.readAsDataURL(file);
+  });
+}
+
+/** Resizes and compresses large images to WebP/JPEG client-side before invoking Server Actions. */
+async function compressImageFile(
+  file: File,
+): Promise<{ base64Data: string; contentType: string; fileName: string }> {
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const element = new window.Image();
+      element.onload = () => resolve(element);
+      element.onerror = () => reject(new Error("Image decode failed"));
+      element.src = objectUrl;
+    });
+
+    const scale = Math.min(1, MAX_CLIENT_DIMENSION / Math.max(img.width, img.height));
+    const targetWidth = Math.max(1, Math.round(img.width * scale));
+    const targetHeight = Math.max(1, Math.round(img.height * scale));
+
+    const canvas = document.createElement("canvas");
+    canvas.width = targetWidth;
+    canvas.height = targetHeight;
+    const ctx = canvas.getContext("2d");
+
+    if (!ctx) {
+      const raw = await readFileAsDataUrl(file);
+      return { base64Data: raw, contentType: file.type, fileName: file.name };
+    }
+
+    ctx.drawImage(img, 0, 0, targetWidth, targetHeight);
+    let dataUrl = canvas.toDataURL("image/webp", 0.85);
+    let outType = "image/webp";
+    let outName = file.name.replace(/\.[^.]+$/, ".webp");
+
+    if (!dataUrl.startsWith("data:image/webp")) {
+      dataUrl = canvas.toDataURL("image/jpeg", 0.85);
+      outType = "image/jpeg";
+      outName = file.name.replace(/\.[^.]+$/, ".jpg");
+    }
+
+    return { base64Data: dataUrl, contentType: outType, fileName: outName };
+  } catch {
+    const raw = await readFileAsDataUrl(file);
+    return { base64Data: raw, contentType: file.type, fileName: file.name };
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
+
 export function ImageUploaderField({
   label,
   value,
@@ -52,42 +116,25 @@ export function ImageUploaderField({
     setIsUploading(true);
 
     try {
-      const reader = new FileReader();
-      reader.onload = async (event) => {
-        const base64Data = event.target?.result as string;
-        if (!base64Data) {
-          setUploadError(tCms("msgUploadError"));
-          setIsUploading(false);
-          return;
-        }
+      const compressed = await compressImageFile(file);
+      const res = await uploadCmsAssetAction({
+        folder,
+        fileName: compressed.fileName,
+        contentType: compressed.contentType,
+        base64Data: compressed.base64Data,
+      });
 
-        const res = await uploadCmsAssetAction({
-          folder,
-          fileName: file.name,
-          contentType: file.type,
-          base64Data,
-        });
-
-        if (res?.data?.publicUrl) {
-          onChange(res.data.publicUrl);
-          setUploadSuccess(true);
-          setTimeout(() => setUploadSuccess(false), 3000);
-        } else {
-          setUploadError(tCms("msgUploadError"));
-        }
-        setIsUploading(false);
-      };
-
-      reader.onerror = () => {
-        setUploadError(tCms("msgUploadError"));
-        setIsUploading(false);
-      };
-
-      reader.readAsDataURL(file);
+      if (res?.data?.publicUrl) {
+        onChange(res.data.publicUrl);
+        setUploadSuccess(true);
+        setTimeout(() => setUploadSuccess(false), 3000);
+      } else {
+        setUploadError(res?.serverError || tCms("msgUploadError"));
+      }
     } catch {
       setUploadError(tCms("msgUploadError"));
-      setIsUploading(false);
     } finally {
+      setIsUploading(false);
       if (fileInputRef.current) {
         fileInputRef.current.value = "";
       }

@@ -277,4 +277,18 @@ describe("Content Management System (TDD)", () => {
     expect(result.key).toMatch(/^cms\/hero\/\d+-editorial-original-portrait\.webp$/);
     expect(result.publicUrl).toContain(".webp");
   });
+
+  it("configures Server Actions bodySizeLimit >= 10mb and client-side image compression in ImageUploaderField", async () => {
+    const fs = await import("node:fs");
+    const path = await import("node:path");
+    const nextConfigSource = fs.readFileSync(path.join(process.cwd(), "next.config.ts"), "utf-8");
+    const uploaderSource = fs.readFileSync(
+      path.join(process.cwd(), "src/modules/content/components/image-uploader-field.tsx"),
+      "utf-8",
+    );
+
+    expect(nextConfigSource).toMatch(/bodySizeLimit:\s*"(10|12|15|20)mb"/);
+    expect(uploaderSource).toContain("compressImageFile");
+    expect(uploaderSource).toContain("toDataURL");
+  });
 });
