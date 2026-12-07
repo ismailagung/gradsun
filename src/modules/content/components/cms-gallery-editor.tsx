@@ -16,6 +16,7 @@ import {
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
+import { ConfirmDeleteDialog } from "@/common/components/shared/confirm-delete-dialog";
 import { Badge } from "@/common/components/ui/badge";
 import { Button } from "@/common/components/ui/button";
 import {
@@ -26,6 +27,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/common/components/ui/card";
+import { Checkbox } from "@/common/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -54,6 +56,7 @@ type SectionKey = "header" | "portfolio";
 
 export function CmsGalleryEditor({ initialContent }: CmsGalleryEditorProps) {
   const tCms = useTranslations("adminCms");
+  const tCommon = useTranslations("common");
 
   const [content, setContent] = useState<GalleryCms>(initialContent);
   const [device, setDevice] = useState<"desktop" | "mobile">("desktop");
@@ -75,7 +78,8 @@ export function CmsGalleryEditor({ initialContent }: CmsGalleryEditorProps) {
   });
 
   // Item Delete Confirmation state
-  const [itemToDelete, setItemToDelete] = useState<GalleryPortfolioItem | null>(null);
+  const [selectedItemIds, setSelectedItemIds] = useState<string[]>([]);
+  const [itemsToDelete, setItemsToDelete] = useState<GalleryPortfolioItem[] | null>(null);
 
   // Lightbox Preview in Live Preview
   const [lightboxItem, setLightboxItem] = useState<GalleryPortfolioItem | null>(null);
@@ -195,13 +199,37 @@ export function CmsGalleryEditor({ initialContent }: CmsGalleryEditorProps) {
     setIsItemModalOpen(false);
   };
 
-  const handleDeleteItem = () => {
-    if (!itemToDelete) return;
-    setContent((prev) => ({
-      ...prev,
-      items: prev.items.filter((it) => it.id !== itemToDelete.id),
-    }));
-    setItemToDelete(null);
+  const selectedItemSet = new Set(selectedItemIds);
+  const selectedItems = content.items.filter((it) => selectedItemSet.has(it.id));
+  const allItemsSelected =
+    content.items.length > 0 && selectedItems.length === content.items.length;
+
+  const handleToggleItemSelect = (id: string, checked: boolean) => {
+    setSelectedItemIds((prev) =>
+      checked ? (prev.includes(id) ? prev : [...prev, id]) : prev.filter((item) => item !== id),
+    );
+  };
+
+  const handleDeleteItems = async () => {
+    if (!itemsToDelete || itemsToDelete.length === 0) return;
+    const idsToRemove = new Set(itemsToDelete.map((it) => it.id));
+    const nextContent: GalleryCms = {
+      ...content,
+      items: content.items.filter((it) => !idsToRemove.has(it.id)),
+    };
+    setContent(nextContent);
+    setSelectedItemIds((prev) => prev.filter((id) => !idsToRemove.has(id)));
+    setItemsToDelete(null);
+
+    try {
+      const res = await updateGalleryContentAction(nextContent);
+      if (res?.data) {
+        setSavedSection("portfolio");
+        setTimeout(() => setSavedSection((prev) => (prev === "portfolio" ? null : prev)), 3000);
+      }
+    } catch {
+      // keep local state if offline
+    }
   };
 
   // Filter items for Live Preview
@@ -348,68 +376,122 @@ export function CmsGalleryEditor({ initialContent }: CmsGalleryEditorProps) {
               </Button>
             </CardHeader>
             <CardContent className="space-y-2.5">
+              {content.items.length > 0 ? (
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-1 border-b border-border/50">
+                  <div className="flex items-center gap-2">
+                    <Checkbox
+                      checked={
+                        allItemsSelected ? true : selectedItems.length > 0 ? "indeterminate" : false
+                      }
+                      aria-label={tCommon("selectAllRows")}
+                      onCheckedChange={(checked) => {
+                        setSelectedItemIds(checked ? content.items.map((it) => it.id) : []);
+                      }}
+                    />
+                    <span className="text-xs text-muted-foreground">
+                      {selectedItems.length > 0
+                        ? tCommon("bulkSelectedCount", { count: selectedItems.length })
+                        : tCommon("selectAllRows")}
+                    </span>
+                  </div>
+                  {selectedItems.length > 0 ? (
+                    <div className="flex items-center gap-1.5">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 text-xs"
+                        onClick={() => setSelectedItemIds([])}
+                      >
+                        {tCommon("btnClearSelection")}
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="destructive"
+                        size="sm"
+                        className="h-7 gap-1 text-xs font-semibold"
+                        onClick={() => setItemsToDelete(selectedItems)}
+                      >
+                        <Trash2 className="size-3" />
+                        <span>{tCommon("btnBulkRemove", { count: selectedItems.length })}</span>
+                      </Button>
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
+
               {content.items.length === 0 ? (
                 <div className="p-6 text-center text-xs text-muted-foreground border border-dashed rounded-xl">
                   {tCms("noPortfolioItems")}
                 </div>
               ) : (
                 <div className="divide-y divide-border/60 max-h-[380px] overflow-y-auto pr-1">
-                  {content.items.map((item) => (
-                    <div
-                      key={item.id}
-                      className="py-2.5 flex items-center justify-between gap-3 group"
-                    >
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <div className="relative size-11 rounded-lg overflow-hidden bg-muted border shrink-0">
-                          <Image
-                            src={item.imageUrl || "/logo-bg.jpg"}
-                            alt={item.title}
-                            fill
-                            unoptimized
-                            referrerPolicy="no-referrer"
-                            className="object-cover"
+                  {content.items.map((item) => {
+                    const isChecked = selectedItemSet.has(item.id);
+                    return (
+                      <div
+                        key={item.id}
+                        className="py-2.5 flex items-center justify-between gap-3 group"
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <Checkbox
+                            checked={isChecked}
+                            aria-label={tCommon("selectRowLabel", { name: item.title })}
+                            onCheckedChange={(checked) =>
+                              handleToggleItemSelect(item.id, Boolean(checked))
+                            }
                           />
+                          <div className="relative size-11 rounded-lg overflow-hidden bg-muted border shrink-0">
+                            <Image
+                              src={item.imageUrl || "/logo-bg.jpg"}
+                              alt={item.title}
+                              fill
+                              unoptimized
+                              referrerPolicy="no-referrer"
+                              className="object-cover"
+                            />
+                          </div>
+                          <div className="min-w-0 space-y-0.5">
+                            <h4 className="font-serif text-xs font-semibold truncate leading-tight">
+                              {item.title}
+                            </h4>
+                            <p className="text-[10px] text-muted-foreground truncate leading-tight">
+                              {item.description}
+                            </p>
+                            <Badge
+                              variant="secondary"
+                              className="text-[9px] px-1.5 py-0 h-4 border-border font-normal"
+                            >
+                              {item.category}
+                            </Badge>
+                          </div>
                         </div>
-                        <div className="min-w-0 space-y-0.5">
-                          <h4 className="font-serif text-xs font-semibold truncate leading-tight">
-                            {item.title}
-                          </h4>
-                          <p className="text-[10px] text-muted-foreground truncate leading-tight">
-                            {item.description}
-                          </p>
-                          <Badge
-                            variant="secondary"
-                            className="text-[9px] px-1.5 py-0 h-4 border-border font-normal"
-                          >
-                            {item.category}
-                          </Badge>
-                        </div>
-                      </div>
 
-                      <div className="flex items-center gap-1 shrink-0">
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          className="size-7 p-0 text-muted-foreground hover:text-foreground"
-                          onClick={() => openEditItemModal(item)}
-                        >
-                          <Edit2 className="size-3" />
-                          <span className="sr-only">{tCms("btnEditPortfolioItem")}</span>
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          className="size-7 p-0 text-muted-foreground hover:text-destructive"
-                          onClick={() => setItemToDelete(item)}
-                        >
-                          <Trash2 className="size-3" />
-                          <span className="sr-only">{tCms("btnDeletePortfolioItem")}</span>
-                        </Button>
+                        <div className="flex items-center gap-1 shrink-0">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="size-7 p-0 text-muted-foreground hover:text-foreground"
+                            onClick={() => openEditItemModal(item)}
+                          >
+                            <Edit2 className="size-3" />
+                            <span className="sr-only">{tCms("btnEditPortfolioItem")}</span>
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="size-7 p-0 text-muted-foreground hover:text-destructive"
+                            onClick={() => setItemsToDelete([item])}
+                          >
+                            <Trash2 className="size-3" />
+                            <span className="sr-only">{tCms("btnDeletePortfolioItem")}</span>
+                          </Button>
+                        </div>
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </CardContent>
@@ -745,61 +827,14 @@ export function CmsGalleryEditor({ initialContent }: CmsGalleryEditorProps) {
       </Dialog>
 
       {/* MODAL 3: DELETE CONFIRMATION DIALOG */}
-      <Dialog open={itemToDelete !== null} onOpenChange={(open) => !open && setItemToDelete(null)}>
-        <DialogContent className="sm:max-w-[400px]">
-          <DialogHeader>
-            <DialogTitle className="font-serif text-lg">
-              {tCms("dialogDeletePhotoTitle")}
-            </DialogTitle>
-            <DialogDescription className="text-xs text-muted-foreground">
-              {tCms("dialogDeletePhotoDesc")}
-            </DialogDescription>
-          </DialogHeader>
-          {itemToDelete && (
-            <div className="flex items-center gap-2.5 p-2 rounded-lg bg-muted/40 border">
-              <div className="relative size-10 rounded overflow-hidden shrink-0">
-                <Image
-                  src={itemToDelete.imageUrl || "/logo-bg.jpg"}
-                  alt={itemToDelete.title}
-                  fill
-                  unoptimized
-                  referrerPolicy="no-referrer"
-                  className="object-cover"
-                />
-              </div>
-              <div className="min-w-0">
-                <div className="font-serif text-xs font-semibold truncate">
-                  {itemToDelete.title}
-                </div>
-                <div className="text-[10px] text-muted-foreground truncate">
-                  {itemToDelete.description}
-                </div>
-              </div>
-            </div>
-          )}
-          <DialogFooter className="gap-2 sm:gap-0">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="h-8 text-xs"
-              onClick={() => setItemToDelete(null)}
-            >
-              <span>{tCms("btnCancel")}</span>
-            </Button>
-            <Button
-              type="button"
-              variant="destructive"
-              size="sm"
-              className="h-8 text-xs"
-              onClick={handleDeleteItem}
-            >
-              <Trash2 className="size-3 mr-1" />
-              <span>{tCms("btnDeletePortfolioItem")}</span>
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <ConfirmDeleteDialog
+        open={Boolean(itemsToDelete)}
+        onOpenChange={(open) => !open && setItemsToDelete(null)}
+        title={tCms("dialogDeletePhotoTitle")}
+        description={tCms("dialogDeletePhotoDesc")}
+        itemLabels={itemsToDelete?.map((it) => it.title) ?? []}
+        onConfirm={handleDeleteItems}
+      />
 
       {/* MODAL 4: LIGHTBOX EXHIBITION PREVIEW DIALOG */}
       <Dialog open={lightboxItem !== null} onOpenChange={(open) => !open && setLightboxItem(null)}>

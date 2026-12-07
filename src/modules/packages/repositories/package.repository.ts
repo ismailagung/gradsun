@@ -117,4 +117,19 @@ export class PackageRepository implements IPackageRepository {
       where: { id },
     });
   }
+
+  async countReservationsByPackageIds(ids: string[]): Promise<number> {
+    if (ids.length === 0) return 0;
+    return prisma.reservation.count({
+      where: { packageId: { in: ids } },
+    });
+  }
+
+  async deleteByIds(ids: string[]): Promise<number> {
+    if (ids.length === 0) return 0;
+    const result = await prisma.package.deleteMany({
+      where: { id: { in: ids } },
+    });
+    return result.count;
+  }
 }

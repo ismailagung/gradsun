@@ -26,7 +26,16 @@
     "pending": "Menunggu",
     "zoomIn": "Perbesar",
     "zoomOut": "Perkecil",
-    "zoomReset": "Reset zoom"
+    "zoomReset": "Reset zoom",
+    "moreCountBadge": "+{count} lainnya",
+    "deleteKeywordLabel": "Ketik {keyword} untuk mengonfirmasi penghapusan permanen",
+    "deleteKeywordPlaceholder": "Ketik {keyword}",
+    "btnConfirmDelete": "Hapus Permanen",
+    "bulkSelectedCount": "{count} data dipilih untuk dihapus",
+    "btnBulkRemove": "Hapus Terpilih ({count})",
+    "btnClearSelection": "Batal Pilih",
+    "selectAllRows": "Pilih semua item",
+    "selectRowLabel": "Pilih {name}"
   },
   "nav": {
     "brand": "Gradsun",
@@ -512,7 +521,6 @@
     "galleries": "Bukti Galeri",
     "customers": "Pelanggan",
     "studioStatus": "Status Studio: Musim Aktif",
-    "newBookingCta": "Booking Baru",
     "backToStorefront": "Kembali ke Beranda",
     "sectionOperations": "Operasional Studio",
     "sectionContent": "Manajemen Konten",
@@ -896,7 +904,24 @@
     "rejectSuccess": "Pesanan berhasil ditolak / dibatalkan",
     "approveSuccess": "Pesanan berhasil disetujui",
     "verifySuccess": "Pembayaran DP berhasil diverifikasi",
-    "noSpecialNotes": "Tidak ada catatan khusus"
+    "noSpecialNotes": "Tidak ada catatan khusus",
+    "btnDeleteHistory": "Hapus Riwayat",
+    "btnBulkRemove": "Hapus Terpilih ({count})",
+    "btnClearSelection": "Batal Pilih",
+    "bulkSelectedLabel": "{count} pesanan terpilih untuk dihapus",
+    "selectAllDeletable": "Pilih semua pesanan dibatalkan atau lunas",
+    "selectBookingRow": "Pilih pesanan {code}",
+    "deleteDialogTitle": "Hapus Riwayat Pesanan",
+    "deleteDialogDesc": "Anda akan menghapus permanen {count} data riwayat pesanan dari database. Tindakan ini tidak dapat dibatalkan.",
+    "deletePaidFullWarning": "Pilihan mencakup pesanan yang sudah Lunas Penuh. Data transaksi dan galeri terkait akan terhapus permanen.",
+    "deleteKeywordLabel": "Ketik {keyword} untuk mengonfirmasi penghapusan permanen",
+    "deleteKeywordPlaceholder": "Ketik {keyword}",
+    "deleteKeywordError": "Harap ketik HAPUS untuk mengonfirmasi penghapusan pesanan lunas.",
+    "deleteFailedError": "Gagal menghapus pesanan terpilih",
+    "deleteSuccess": "{count} riwayat pesanan berhasil dihapus permanen",
+    "btnConfirmDelete": "Hapus Permanen",
+    "btnCancelDelete": "Batal",
+    "moreCountBadge": "+{count} lainnya"
   },
   "adminPackages": {
     "title": "Master Paket",
@@ -1187,7 +1212,11 @@
     "btnCopyLink": "Salin Tautan",
     "statusSelecting": "Klien Memilih",
     "statusApproved": "Pilihan Disetujui",
-    "emptyGalleries": "Belum ada galeri pemilihan foto."
+    "emptyGalleries": "Belum ada galeri pemilihan foto.",
+    "dialogDeleteTitle": "Hapus Galeri Proofing",
+    "dialogDeleteDesc": "Anda akan menghapus permanen {count} data galeri proofing klien.",
+    "deleteSuccess": "{count} galeri berhasil dihapus permanen",
+    "deleteError": "Gagal menghapus galeri terpilih"
   },
   "adminCustomers": {
     "title": "Direktori Pelanggan",
@@ -1202,6 +1231,12 @@
     "thAction": "Aksi",
     "description": "Direktori klien wisuda terdahulu dan yang akan datang.",
     "btnContact": "Kirim Pesan",
+    "btnDelete": "Hapus",
+    "dialogDeleteTitle": "Hapus Data Pelanggan",
+    "dialogDeleteDesc": "Anda akan menghapus permanen {count} data pelanggan dari direktori.",
+    "dialogDeleteWarning": "Menghapus pelanggan juga akan menghapus seluruh riwayat booking dan galeri terkait.",
+    "deleteSuccess": "{count} data pelanggan berhasil dihapus permanen",
+    "deleteError": "Gagal menghapus data pelanggan terpilih",
     "emptyCustomers": "Tidak ada data pelanggan di direktori."
   },
   "booking": {

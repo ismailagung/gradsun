@@ -353,4 +353,25 @@ export class ReservationRepository implements IReservationRepository {
       },
     });
   }
+
+  async findByCodes(codes: string[]) {
+    if (codes.length === 0) return [];
+    return prisma.reservation.findMany({
+      where: { code: { in: codes } },
+      select: {
+        id: true,
+        code: true,
+        status: true,
+        paymentStatus: true,
+      },
+    });
+  }
+
+  async deleteByCodes(codes: string[]): Promise<number> {
+    if (codes.length === 0) return 0;
+    const result = await prisma.reservation.deleteMany({
+      where: { code: { in: codes } },
+    });
+    return result.count;
+  }
 }

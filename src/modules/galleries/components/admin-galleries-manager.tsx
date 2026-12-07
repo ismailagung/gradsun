@@ -1,9 +1,10 @@
 "use client";
 
-import { Copy, ExternalLink, Images, Plus, Search, ShieldCheck } from "lucide-react";
+import { Check, Copy, ExternalLink, Images, Plus, Search, ShieldCheck, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useState, useTransition } from "react";
+import { ConfirmDeleteDialog } from "@/common/components/shared/confirm-delete-dialog";
 import { Badge } from "@/common/components/ui/badge";
 import { Button } from "@/common/components/ui/button";
 import {
@@ -13,6 +14,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/common/components/ui/card";
+import { Checkbox } from "@/common/components/ui/checkbox";
 import { Input } from "@/common/components/ui/input";
 import {
   Table,
@@ -22,6 +24,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/common/components/ui/table";
+import { deleteGalleriesAction } from "../actions/delete-galleries.action";
 import { uploadPhotosAction } from "../actions/upload-photos.action";
 
 export interface GalleryRecord {
@@ -42,10 +45,15 @@ interface AdminGalleriesManagerProps {
 export function AdminGalleriesManager({ initialGalleries = [] }: AdminGalleriesManagerProps) {
   const tGalleries = useTranslations("adminGalleries");
   const tCommon = useTranslations("common");
-  const [galleries] = useState<GalleryRecord[]>(initialGalleries);
+  const [galleries, setGalleries] = useState<GalleryRecord[]>(initialGalleries);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [targetsToDelete, setTargetsToDelete] = useState<GalleryRecord[] | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [actionSuccess, setActionSuccess] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
 
   const handleCopy = (id: string, code: string) => {
     if (typeof window !== "undefined") {
@@ -81,6 +89,43 @@ export function AdminGalleriesManager({ initialGalleries = [] }: AdminGalleriesM
     );
   });
 
+  const selectedSet = new Set(selectedIds);
+  const visibleSelectedCount = filteredGalleries.filter((g) => selectedSet.has(g.id)).length;
+  const allVisibleSelected =
+    filteredGalleries.length > 0 && visibleSelectedCount === filteredGalleries.length;
+  const selectedTargets = galleries.filter((g) => selectedSet.has(g.id));
+
+  const handleToggleSelect = (id: string, checked: boolean) => {
+    setSelectedIds((prev) =>
+      checked ? (prev.includes(id) ? prev : [...prev, id]) : prev.filter((item) => item !== id),
+    );
+  };
+
+  const handleConfirmDelete = (confirmationText: string) => {
+    if (!targetsToDelete || targetsToDelete.length === 0) return;
+    const ids = targetsToDelete.map((g) => g.id);
+    setDeleteError(null);
+
+    startTransition(async () => {
+      try {
+        const res = await deleteGalleriesAction({ ids, confirmationText });
+        if (res?.serverError || !res?.data) {
+          setDeleteError(res?.serverError || tGalleries("deleteError"));
+          return;
+        }
+
+        const deletedSet = new Set(res.data.deletedIds);
+        setGalleries((prev) => prev.filter((g) => !deletedSet.has(g.id)));
+        setSelectedIds((prev) => prev.filter((id) => !deletedSet.has(id)));
+        setTargetsToDelete(null);
+        setActionSuccess(tGalleries("deleteSuccess", { count: res.data.deletedCount }));
+        setTimeout(() => setActionSuccess(null), 3000);
+      } catch (err: unknown) {
+        setDeleteError(err instanceof Error ? err.message : tGalleries("deleteError"));
+      }
+    });
+  };
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -104,6 +149,13 @@ export function AdminGalleriesManager({ initialGalleries = [] }: AdminGalleriesM
           </Button>
         </div>
       </div>
+
+      {actionSuccess ? (
+        <div className="flex items-center gap-2 rounded-lg bg-emerald-500/10 border border-emerald-500/30 p-3 text-xs text-emerald-600 dark:text-emerald-400">
+          <Check className="size-4 shrink-0 text-emerald-500" />
+          <span>{actionSuccess}</span>
+        </div>
+      ) : null}
 
       {/* Search Input Bar */}
       <Card className="bg-card shadow-xs">
@@ -134,11 +186,64 @@ export function AdminGalleriesManager({ initialGalleries = [] }: AdminGalleriesM
             </CardTitle>
           </div>
           <CardDescription className="text-xs">{tGalleries("subtitle")}</CardDescription>
+
+          {selectedTargets.length > 0 ? (
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2">
+              <div className="flex items-center gap-2 text-xs font-medium text-foreground">
+                <Trash2 className="size-3.5 text-destructive" />
+                <span>{tCommon("bulkSelectedCount", { count: selectedTargets.length })}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-8 text-xs"
+                  onClick={() => setSelectedIds([])}
+                  disabled={isPending}
+                >
+                  {tCommon("btnClearSelection")}
+                </Button>
+                <Button
+                  type="button"
+                  variant="destructive"
+                  size="sm"
+                  className="h-8 gap-1.5 text-xs font-semibold"
+                  onClick={() => {
+                    setDeleteError(null);
+                    setTargetsToDelete(selectedTargets);
+                  }}
+                  disabled={isPending}
+                >
+                  <Trash2 className="size-3.5" />
+                  <span>{tCommon("btnBulkRemove", { count: selectedTargets.length })}</span>
+                </Button>
+              </div>
+            </div>
+          ) : null}
         </CardHeader>
         <CardContent>
           <Table>
             <TableHeader>
               <TableRow>
+                <TableHead className="w-10">
+                  <Checkbox
+                    checked={
+                      allVisibleSelected ? true : visibleSelectedCount > 0 ? "indeterminate" : false
+                    }
+                    disabled={filteredGalleries.length === 0 || isPending}
+                    aria-label={tCommon("selectAllRows")}
+                    onCheckedChange={(checked) => {
+                      const visibleIds = filteredGalleries.map((g) => g.id);
+                      if (checked) {
+                        setSelectedIds((prev) => [...new Set([...prev, ...visibleIds])]);
+                      } else {
+                        const visibleSet = new Set(visibleIds);
+                        setSelectedIds((prev) => prev.filter((id) => !visibleSet.has(id)));
+                      }
+                    }}
+                  />
+                </TableHead>
                 <TableHead>{tGalleries("thBookingCode")}</TableHead>
                 <TableHead>{tGalleries("thClient")}</TableHead>
                 <TableHead>{tGalleries("thPhotoCount")}</TableHead>
@@ -150,52 +255,102 @@ export function AdminGalleriesManager({ initialGalleries = [] }: AdminGalleriesM
             <TableBody>
               {filteredGalleries.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="h-32 text-center text-xs text-muted-foreground">
+                  <TableCell colSpan={7} className="h-32 text-center text-xs text-muted-foreground">
                     {tGalleries("emptyGalleries")}
                   </TableCell>
                 </TableRow>
               ) : (
-                filteredGalleries.map((item) => (
-                  <TableRow key={item.id}>
-                    <TableCell className="font-mono text-xs font-semibold text-primary">
-                      <Link href={item.refUrl} className="hover:underline flex items-center gap-1">
-                        <span>{item.bookingCode}</span>
-                        <ExternalLink className="size-2.5 opacity-60" />
-                      </Link>
-                    </TableCell>
-                    <TableCell className="font-medium text-foreground">{item.client}</TableCell>
-                    <TableCell className="text-xs text-muted-foreground">{item.photos}</TableCell>
-                    <TableCell>
-                      <Badge variant={item.statusVariant} className="text-xs">
-                        {tGalleries(item.statusKey)}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                        <ShieldCheck className="size-3.5 text-emerald-600" />
-                        <span>{tGalleries(item.watermarkKey)}</span>
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="h-7 gap-1 text-xs"
-                        onClick={() => handleCopy(item.id, item.bookingCode)}
-                      >
-                        <Copy className="size-3" />
-                        <span>
-                          {copiedId === item.id ? tCommon("completed") : tGalleries("btnCopyLink")}
-                        </span>
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                ))
+                filteredGalleries.map((item) => {
+                  const isChecked = selectedSet.has(item.id);
+                  return (
+                    <TableRow key={item.id} className={isChecked ? "bg-muted/30" : undefined}>
+                      <TableCell>
+                        <Checkbox
+                          checked={isChecked}
+                          disabled={isPending}
+                          aria-label={tCommon("selectRowLabel", { name: item.bookingCode })}
+                          onCheckedChange={(checked) =>
+                            handleToggleSelect(item.id, Boolean(checked))
+                          }
+                        />
+                      </TableCell>
+                      <TableCell className="font-mono text-xs font-semibold text-primary">
+                        <Link
+                          href={item.refUrl}
+                          className="hover:underline flex items-center gap-1"
+                        >
+                          <span>{item.bookingCode}</span>
+                          <ExternalLink className="size-2.5 opacity-60" />
+                        </Link>
+                      </TableCell>
+                      <TableCell className="font-medium text-foreground">{item.client}</TableCell>
+                      <TableCell className="text-xs text-muted-foreground">{item.photos}</TableCell>
+                      <TableCell>
+                        <Badge variant={item.statusVariant} className="text-xs">
+                          {tGalleries(item.statusKey)}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                          <ShieldCheck className="size-3.5 text-emerald-600" />
+                          <span>{tGalleries(item.watermarkKey)}</span>
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <div className="flex items-center justify-end gap-1.5">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="h-7 gap-1 text-xs"
+                            onClick={() => handleCopy(item.id, item.bookingCode)}
+                          >
+                            <Copy className="size-3" />
+                            <span>
+                              {copiedId === item.id
+                                ? tCommon("completed")
+                                : tGalleries("btnCopyLink")}
+                            </span>
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive"
+                            aria-label={tCommon("delete")}
+                            disabled={isPending}
+                            onClick={() => {
+                              setDeleteError(null);
+                              setTargetsToDelete([item]);
+                            }}
+                          >
+                            <Trash2 className="size-3.5" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })
               )}
             </TableBody>
           </Table>
         </CardContent>
       </Card>
+
+      <ConfirmDeleteDialog
+        open={Boolean(targetsToDelete)}
+        onOpenChange={(open) => {
+          if (!open) {
+            setTargetsToDelete(null);
+            setDeleteError(null);
+          }
+        }}
+        title={tGalleries("dialogDeleteTitle")}
+        description={tGalleries("dialogDeleteDesc", { count: targetsToDelete?.length ?? 0 })}
+        itemLabels={targetsToDelete?.map((g) => `${g.bookingCode} (${g.client})`) ?? []}
+        errorMessage={deleteError}
+        isPending={isPending}
+        onConfirm={handleConfirmDelete}
+      />
     </div>
   );
 }
