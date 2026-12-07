@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckCircle2, Loader2, MessageSquarePlus, Quote, Send, Star } from "lucide-react";
+import { CheckCircle2, Loader2, MessageSquarePlus, Quote, Send } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type FormEvent, useState } from "react";
 import { Button } from "@/common/components/ui/button";
@@ -17,7 +17,6 @@ import { Textarea } from "@/common/components/ui/textarea";
 import { submitTestimonialAction } from "../actions/submit-testimonial.action";
 import type { TestimonialRecord } from "../repositories/testimonial.repository";
 import { submitTestimonialSchema } from "../schemas/submit-testimonial.schema";
-import { extractTestimonialInitials } from "../services/testimonial-moderation.service";
 
 interface HomeTestimonialsSectionProps {
   sectionTag: string;
@@ -121,23 +120,13 @@ export function HomeTestimonialsSection({
               className="border-border bg-card p-6 rounded-2xl shadow-xs flex flex-col justify-between gap-6 relative"
             >
               <Quote className="size-8 text-primary/20 absolute top-6 right-6" />
-              <CardContent className="p-0 flex flex-col gap-4">
-                <div className="flex items-center gap-1 text-primary">
-                  <Star className="size-4 fill-primary" />
-                  <Star className="size-4 fill-primary" />
-                  <Star className="size-4 fill-primary" />
-                  <Star className="size-4 fill-primary" />
-                  <Star className="size-4 fill-primary" />
-                </div>
+              <CardContent className="p-0 pr-10 flex flex-col gap-4">
                 <p className="text-sm text-foreground/90 leading-relaxed italic whitespace-pre-wrap break-words">
                   {item.comment}
                 </p>
               </CardContent>
-              <div className="flex items-center gap-3 pt-4 border-t border-border">
-                <div className="size-10 rounded-full bg-secondary flex items-center justify-center font-serif text-sm font-semibold text-primary shrink-0">
-                  {extractTestimonialInitials(item.authorName)}
-                </div>
-                <div className="flex flex-col min-w-0">
+              <div className="pt-4 border-t border-border">
+                <div className="flex flex-col min-w-0 gap-0.5">
                   <span className="text-sm font-semibold text-foreground font-serif truncate">
                     {item.authorName}
                   </span>

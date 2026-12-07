@@ -189,6 +189,16 @@ describe("Testimonial Moderation Service & Use Cases (TDD)", () => {
       expect(homePage).toContain("GetApprovedTestimonialsUseCase");
       expect(homePage).toContain("HomeTestimonialsSection");
 
+      const homeSection = fs.readFileSync(
+        path.join(
+          process.cwd(),
+          "src/modules/testimonials/components/home-testimonials-section.tsx",
+        ),
+        "utf-8",
+      );
+      expect(homeSection).not.toContain("<Star");
+      expect(homeSection).not.toContain("size-10 rounded-full");
+
       const adminPage = fs.readFileSync(
         path.join(process.cwd(), "src/app/admin/content/testimonials/page.tsx"),
         "utf-8",

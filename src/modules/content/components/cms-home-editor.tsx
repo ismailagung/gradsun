@@ -12,7 +12,6 @@ import {
   Save,
   Smartphone,
   Sparkles,
-  Star,
   Sun,
 } from "lucide-react";
 import Image from "next/image";
@@ -1095,14 +1094,7 @@ export function CmsHomeEditor({ initialContent }: CmsHomeEditorProps) {
                 >
                   <Card className="border bg-card p-3 rounded-xl shadow-2xs space-y-2 relative">
                     <Quote className="size-5 text-primary/20 absolute top-2 right-2" />
-                    <div className="flex items-center gap-0.5 text-primary">
-                      <Star className="size-3 fill-primary" />
-                      <Star className="size-3 fill-primary" />
-                      <Star className="size-3 fill-primary" />
-                      <Star className="size-3 fill-primary" />
-                      <Star className="size-3 fill-primary" />
-                    </div>
-                    <p className="text-[10px] text-foreground/90 italic leading-relaxed">
+                    <p className="text-[10px] pr-6 text-foreground/90 italic leading-relaxed">
                       {`"${tCms("sampleTesti1Quote")}"`}
                     </p>
                     <div className="pt-1.5 border-t border-border flex items-center justify-between text-[10px]">
@@ -1115,14 +1107,7 @@ export function CmsHomeEditor({ initialContent }: CmsHomeEditorProps) {
 
                   <Card className="border bg-card p-3 rounded-xl shadow-2xs space-y-2 relative">
                     <Quote className="size-5 text-primary/20 absolute top-2 right-2" />
-                    <div className="flex items-center gap-0.5 text-primary">
-                      <Star className="size-3 fill-primary" />
-                      <Star className="size-3 fill-primary" />
-                      <Star className="size-3 fill-primary" />
-                      <Star className="size-3 fill-primary" />
-                      <Star className="size-3 fill-primary" />
-                    </div>
-                    <p className="text-[10px] text-foreground/90 italic leading-relaxed">
+                    <p className="text-[10px] pr-6 text-foreground/90 italic leading-relaxed">
                       {`"${tCms("sampleTesti2Quote")}"`}
                     </p>
                     <div className="pt-1.5 border-t border-border flex items-center justify-between text-[10px]">
@@ -1135,14 +1120,7 @@ export function CmsHomeEditor({ initialContent }: CmsHomeEditorProps) {
 
                   <Card className="border bg-card p-3 rounded-xl shadow-2xs space-y-2 relative">
                     <Quote className="size-5 text-primary/20 absolute top-2 right-2" />
-                    <div className="flex items-center gap-0.5 text-primary">
-                      <Star className="size-3 fill-primary" />
-                      <Star className="size-3 fill-primary" />
-                      <Star className="size-3 fill-primary" />
-                      <Star className="size-3 fill-primary" />
-                      <Star className="size-3 fill-primary" />
-                    </div>
-                    <p className="text-[10px] text-foreground/90 italic leading-relaxed">
+                    <p className="text-[10px] pr-6 text-foreground/90 italic leading-relaxed">
                       {`"${tCms("sampleTesti3Quote")}"`}
                     </p>
                     <div className="pt-1.5 border-t border-border flex items-center justify-between text-[10px]">
