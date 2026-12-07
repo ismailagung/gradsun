@@ -6,15 +6,13 @@ import {
   ArrowUp,
   Check,
   Edit2,
-  Eye,
+  Filter,
   GripVertical,
-  Laptop,
   Loader2,
   Plus,
   RotateCcw,
   Save,
-  Smartphone,
-  Sun,
+  Sparkles,
   Trash2,
 } from "lucide-react";
 import Image from "next/image";
@@ -43,6 +41,7 @@ import {
 } from "@/common/components/ui/dialog";
 import { Input } from "@/common/components/ui/input";
 import { Label } from "@/common/components/ui/label";
+import type { GeneralSettings } from "@/modules/settings/schemas/general-settings.schema";
 import { updateGalleryContentAction } from "../actions/update-gallery-content.action";
 import {
   DEFAULT_GALLERY_CONTENT,
@@ -51,18 +50,21 @@ import {
   type GalleryPortfolioItem,
 } from "../schemas/content-settings.schema";
 import { normalizeListOrders, reorderListItems } from "../services/reorder-list.service";
+import { GalleryJustifiedShowcase } from "./gallery-justified-showcase";
 import { ImageUploaderField } from "./image-uploader-field";
-import { ImageZoomStage } from "./image-zoom-stage";
+import { LivePreviewFrame } from "./live-preview-frame";
 
 interface CmsGalleryEditorProps {
   initialContent: GalleryCms;
+  generalSettings?: GeneralSettings;
 }
 
 type SectionKey = "header" | "portfolio";
 
-export function CmsGalleryEditor({ initialContent }: CmsGalleryEditorProps) {
+export function CmsGalleryEditor({ initialContent, generalSettings }: CmsGalleryEditorProps) {
   const tCms = useTranslations("adminCms");
   const tCommon = useTranslations("common");
+  const tNav = useTranslations("nav");
 
   const [content, setContent] = useState<GalleryCms>(initialContent);
   const [device, setDevice] = useState<"desktop" | "mobile">("desktop");
@@ -88,9 +90,6 @@ export function CmsGalleryEditor({ initialContent }: CmsGalleryEditorProps) {
   const [itemsToDelete, setItemsToDelete] = useState<GalleryPortfolioItem[] | null>(null);
   const [draggedItemId, setDraggedItemId] = useState<string | null>(null);
   const [dragOverItemId, setDragOverItemId] = useState<string | null>(null);
-
-  // Lightbox Preview in Live Preview
-  const [lightboxItem, setLightboxItem] = useState<GalleryPortfolioItem | null>(null);
 
   const isMobile = device === "mobile";
 
@@ -637,174 +636,81 @@ export function CmsGalleryEditor({ initialContent }: CmsGalleryEditorProps) {
         </div>
 
         {/* Right Column: Full 1-Page Gallery Live Preview */}
-        <div className="lg:col-span-7 sticky top-6 space-y-3">
-          <div className="flex items-center justify-between p-2 rounded-xl border bg-card shadow-xs">
-            <div className="flex items-center gap-1.5">
-              <Badge
-                variant="outline"
-                className="gap-1 border-primary/40 text-primary font-mono text-[10px] uppercase tracking-wider"
-              >
-                <Eye className="size-3 text-primary animate-pulse" />
-                <span>{tCms("previewBadge")}</span>
-              </Badge>
-              <span className="hidden sm:inline text-[11px] text-muted-foreground">
-                {tCms("liveSyncActive")}
-              </span>
-            </div>
-
-            <div className="flex items-center gap-1">
-              <Button
-                variant={device === "desktop" ? "secondary" : "ghost"}
-                size="sm"
-                className="h-7 px-2 gap-1 text-xs"
-                onClick={() => setDevice("desktop")}
-              >
-                <Laptop className="size-3.5" />
-                <span>{tCms("previewDesktop")}</span>
-              </Button>
-              <Button
-                variant={device === "mobile" ? "secondary" : "ghost"}
-                size="sm"
-                className="h-7 px-2 gap-1 text-xs"
-                onClick={() => setDevice("mobile")}
-              >
-                <Smartphone className="size-3.5" />
-                <span>{tCms("previewMobile")}</span>
-              </Button>
-            </div>
-          </div>
-
-          {/* Interactive Live View Container */}
-          <div
-            className={`mx-auto transition-all duration-300 rounded-2xl border-2 border-border shadow-lg bg-background overflow-hidden ${
-              isMobile ? "max-w-[340px]" : "w-full"
-            }`}
+        <div className="lg:col-span-7 sticky top-6">
+          <LivePreviewFrame
+            url="gradsun.studio/gallery"
+            device={device}
+            onDeviceChange={setDevice}
+            activeNav="gallery"
+            branding={generalSettings?.branding}
+            footer={generalSettings?.footer}
           >
-            {/* Device Browser Chrome Bar */}
-            <div className="flex items-center justify-between px-3 py-2 border-b bg-muted/60 text-[11px] text-muted-foreground select-none">
-              <div className="flex items-center gap-1.5">
-                <div className="size-2 rounded-full bg-rose-400" />
-                <div className="size-2 rounded-full bg-amber-400" />
-                <div className="size-2 rounded-full bg-emerald-400" />
-              </div>
-              <div className="font-mono text-[10px] px-2 py-0.5 rounded bg-background/80 border text-muted-foreground truncate max-w-[200px]">
-                {isMobile ? "gradsun.studio/gallery (mobile)" : "gradsun.studio/gallery (desktop)"}
-              </div>
-              <div className="size-2" />
-            </div>
-
-            {/* Scrollable Gallery Content */}
-            <div className="max-h-[680px] overflow-y-auto divide-y divide-border/60">
-              {/* Mini Navigation */}
-              <div className="px-4 py-2.5 flex items-center justify-between bg-background/95 backdrop-blur-xs sticky top-0 z-20 border-b border-border/40">
-                <div className="flex items-center gap-1.5">
-                  <Sun className="size-4 text-primary fill-primary" />
-                  <span className="font-serif font-bold text-xs tracking-tight text-foreground">
-                    {tCms("previewNavBrand")}
-                  </span>
-                </div>
-                {!isMobile && (
-                  <div className="flex items-center gap-3 text-[11px] text-muted-foreground font-medium">
-                    <span>{tCms("previewNavHome")}</span>
-                    <span className="text-foreground font-semibold">
-                      {tCms("previewNavGallery")}
+            <div className="py-6 sm:py-8 px-4 sm:px-6 space-y-6">
+              {/* Left-aligned Gallery Page Header matching /gallery */}
+              <div
+                className={`flex justify-between gap-4 pb-6 border-b border-border ${
+                  isMobile ? "flex-col" : "flex-col md:flex-row md:items-end"
+                }`}
+              >
+                <div className="flex flex-col gap-1.5 max-w-xl">
+                  {content.tag ? (
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-primary">
+                      {content.tag}
                     </span>
-                    <span>{tCms("previewNavPackages")}</span>
-                  </div>
-                )}
-                <Button size="sm" className="h-6 px-2 text-[10px] rounded-lg">
-                  <span>{tCms("previewNavBook")}</span>
+                  ) : null}
+                  <h1 className="font-serif text-2xl sm:text-3xl text-foreground tracking-tight">
+                    {content.title}
+                  </h1>
+                  <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
+                    {content.subtitle}
+                  </p>
+                </div>
+
+                <Button
+                  type="button"
+                  size="sm"
+                  className={`h-8 rounded-full shadow-xs gap-1.5 text-xs shrink-0 ${
+                    isMobile ? "w-full" : "w-auto"
+                  }`}
+                >
+                  <Sparkles className="size-3.5" />
+                  <span>{tNav("bookSession")}</span>
                 </Button>
               </div>
 
-              {/* Gallery Header */}
-              <div className="p-4 sm:p-6 space-y-2 text-center bg-card/40">
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-primary">
-                  {content.tag}
-                </span>
-                <h2 className="font-serif text-lg sm:text-2xl font-bold tracking-tight text-foreground">
-                  {content.title}
-                </h2>
-                <p className="text-xs text-muted-foreground max-w-md mx-auto">{content.subtitle}</p>
-
-                {/* Filter Pills */}
-                <div className="flex flex-wrap items-center justify-center gap-1.5 pt-3">
-                  {[
-                    { key: "all", label: tCms("previewFilterAll") },
-                    { key: "solo", label: tCms("previewFilterSolo") },
-                    { key: "cohort", label: tCms("previewFilterCohort") },
-                    { key: "golden", label: tCms("previewFilterGolden") },
-                    { key: "studio", label: tCms("previewFilterStudio") },
-                  ].map((filter) => (
-                    <Button
-                      key={filter.key}
-                      type="button"
-                      variant={activeFilter === filter.key ? "secondary" : "outline"}
-                      size="sm"
-                      className="h-6 px-2.5 text-[10px] rounded-full"
-                      onClick={() => setActiveFilter(filter.key)}
-                    >
-                      <span>{filter.label}</span>
-                    </Button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Dynamic Gallery Showcase Grid */}
-              <div className="p-4 sm:p-6">
-                {filteredPreviewItems.length === 0 ? (
-                  <div className="py-12 text-center text-xs text-muted-foreground">
-                    {tCms("noPortfolioItems")}
-                  </div>
-                ) : (
-                  <div
-                    className={`grid gap-3.5 ${
-                      isMobile ? "grid-cols-2" : "grid-cols-2 sm:grid-cols-3"
-                    }`}
+              {/* Left-aligned Filter Navigation Chips */}
+              <div className="flex flex-wrap items-center gap-2">
+                {[
+                  { key: "all", label: tCms("previewFilterAll") },
+                  { key: "solo", label: tCms("previewFilterSolo") },
+                  { key: "cohort", label: tCms("previewFilterCohort") },
+                  { key: "golden", label: tCms("previewFilterGolden") },
+                  { key: "studio", label: tCms("previewFilterStudio") },
+                ].map((filter) => (
+                  <Button
+                    key={filter.key}
+                    type="button"
+                    variant={activeFilter === filter.key ? "default" : "outline"}
+                    size="sm"
+                    className="h-8 px-3.5 text-xs rounded-full border-border gap-1.5"
+                    onClick={() => setActiveFilter(filter.key)}
                   >
-                    {filteredPreviewItems.map((item) => (
-                      <Card
-                        key={item.id}
-                        className="group overflow-hidden border bg-card/60 shadow-2xs hover:shadow-md transition-all cursor-pointer rounded-t-[2rem] rounded-b-xl flex flex-col justify-between"
-                        onClick={() => setLightboxItem(item)}
-                      >
-                        <div className="relative aspect-[3/4] overflow-hidden bg-muted rounded-t-[1.8rem] rounded-b-lg m-1.5 mb-2">
-                          <Image
-                            src={item.imageUrl || "/logo-bg.jpg"}
-                            alt={item.title}
-                            fill
-                            unoptimized
-                            referrerPolicy="no-referrer"
-                            className="object-cover group-hover:scale-105 transition-transform duration-500"
-                          />
-                          <div className="absolute inset-0 bg-gradient-to-t from-foreground/40 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
-                          <Badge
-                            variant="secondary"
-                            className="absolute top-2 left-2 text-[8px] py-0 px-1.5 bg-background/80 backdrop-blur-xs font-mono"
-                          >
-                            {item.category}
-                          </Badge>
-                        </div>
-                        <div className="p-2.5 pt-0 space-y-0.5">
-                          <h4 className="font-serif text-[11px] font-bold truncate text-foreground group-hover:text-primary transition-colors">
-                            {item.title}
-                          </h4>
-                          <p className="text-[9px] text-muted-foreground line-clamp-2 leading-relaxed">
-                            {item.description}
-                          </p>
-                        </div>
-                      </Card>
-                    ))}
-                  </div>
-                )}
+                    {filter.key === "all" ? <Filter className="size-3" /> : null}
+                    <span>{filter.label}</span>
+                  </Button>
+                ))}
               </div>
 
-              {/* Storefront Footer Preview */}
-              <div className="px-4 py-3 bg-muted/40 text-center text-[10px] text-muted-foreground">
-                <span>{tCms("previewFooter", { year: new Date().getFullYear() })}</span>
-              </div>
+              {/* Authentic Justified Row Gallery Showcase matching /gallery */}
+              {filteredPreviewItems.length === 0 ? (
+                <div className="py-12 text-center text-xs text-muted-foreground">
+                  {tCms("noPortfolioItems")}
+                </div>
+              ) : (
+                <GalleryJustifiedShowcase items={filteredPreviewItems} />
+              )}
             </div>
-          </div>
+          </LivePreviewFrame>
         </div>
       </div>
 
@@ -936,32 +842,6 @@ export function CmsGalleryEditor({ initialContent }: CmsGalleryEditorProps) {
         itemLabels={itemsToDelete?.map((it) => it.title) ?? []}
         onConfirm={handleDeleteItems}
       />
-
-      {/* MODAL 4: LIGHTBOX EXHIBITION PREVIEW DIALOG */}
-      <Dialog open={lightboxItem !== null} onOpenChange={(open) => !open && setLightboxItem(null)}>
-        <DialogContent className="sm:max-w-[500px] p-0 overflow-hidden bg-card border">
-          {lightboxItem && (
-            <div>
-              <ImageZoomStage
-                key={lightboxItem.id}
-                src={lightboxItem.imageUrl || "/logo-bg.jpg"}
-                alt={lightboxItem.title}
-              />
-              <div className="p-4 space-y-1">
-                <div className="flex items-center justify-between">
-                  <h3 className="font-serif text-base font-bold text-foreground">
-                    {lightboxItem.title}
-                  </h3>
-                  <Badge variant="secondary" className="text-[10px]">
-                    {lightboxItem.category}
-                  </Badge>
-                </div>
-                <p className="text-xs text-muted-foreground">{lightboxItem.description}</p>
-              </div>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }

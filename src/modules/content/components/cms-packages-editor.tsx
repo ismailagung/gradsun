@@ -4,15 +4,14 @@ import { cn } from "cn";
 import {
   ArrowDown,
   ArrowUp,
+  Calendar as CalendarIcon,
   Check,
-  Eye,
+  Clock,
   GripVertical,
-  Laptop,
   Loader2,
   Plus,
   RotateCcw,
   Save,
-  Smartphone,
   Sparkles,
   Trash2,
 } from "lucide-react";
@@ -41,6 +40,7 @@ import {
 import { Input } from "@/common/components/ui/input";
 import { Label } from "@/common/components/ui/label";
 import type { PackageWithAddons } from "@/modules/packages/repositories/package.repository";
+import type { GeneralSettings } from "@/modules/settings/schemas/general-settings.schema";
 import { updatePackagesContentAction } from "../actions/update-packages-content.action";
 import {
   DEFAULT_PACKAGES_CONTENT,
@@ -58,22 +58,26 @@ import {
 } from "../services/package-showcase.service";
 import { reorderListItems } from "../services/reorder-list.service";
 import { ImageUploaderField } from "./image-uploader-field";
+import { LivePreviewFrame } from "./live-preview-frame";
 import { PackageShowcaseCard } from "./package-showcase-card";
 
 interface CmsPackagesEditorProps {
   initialContent: PackagesCms;
   syncedInitialCards?: PackageCardPresentation[];
   availablePackages: PackageWithAddons[];
+  generalSettings?: GeneralSettings;
 }
 
 export function CmsPackagesEditor({
   initialContent,
   syncedInitialCards,
   availablePackages,
+  generalSettings,
 }: CmsPackagesEditorProps) {
   const tCms = useTranslations("adminCms");
   const tPackages = useTranslations("adminPackages");
   const tPkgSummary = useTranslations("packagesSummary");
+  const tPkgPage = useTranslations("packagesPage");
 
   const initialResolvedContent: PackagesCms = {
     ...initialContent,
@@ -83,6 +87,9 @@ export function CmsPackagesEditor({
   const [persistedContent, setPersistedContent] = useState<PackagesCms>(initialResolvedContent);
   const [content, setContent] = useState<PackagesCms>(initialResolvedContent);
   const [device, setDevice] = useState<"desktop" | "mobile">("desktop");
+  const [previewSelectedPkgId, setPreviewSelectedPkgId] = useState<string>(
+    initialResolvedContent.cards[0]?.packageId ?? availablePackages[0]?.id ?? "",
+  );
 
   // Section 1: Intro state
   const [savingIntro, setSavingIntro] = useState(false);
@@ -305,38 +312,6 @@ export function CmsPackagesEditor({
             {tCms("packagesTitle")}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground font-sans">{tCms("packagesDesc")}</p>
-        </div>
-
-        {/* Viewport Switcher */}
-        <div className="flex flex-wrap items-center gap-2">
-          <Badge
-            variant="outline"
-            className="gap-1 border-primary/40 bg-primary/5 text-primary font-sans text-xs"
-          >
-            <Eye className="size-3" />
-            <span>{tCms("previewBadge")}</span>
-          </Badge>
-
-          <div className="flex items-center rounded-lg border bg-muted/30 p-0.5">
-            <Button
-              variant={!isMobile ? "secondary" : "ghost"}
-              size="sm"
-              className="h-7 px-2.5 text-xs gap-1.5"
-              onClick={() => setDevice("desktop")}
-            >
-              <Laptop className="size-3.5" />
-              <span>{tCms("previewDesktop")}</span>
-            </Button>
-            <Button
-              variant={isMobile ? "secondary" : "ghost"}
-              size="sm"
-              className="h-7 px-2.5 text-xs gap-1.5"
-              onClick={() => setDevice("mobile")}
-            >
-              <Smartphone className="size-3.5" />
-              <span>{tCms("previewMobile")}</span>
-            </Button>
-          </div>
         </div>
       </div>
 
@@ -616,79 +591,161 @@ export function CmsPackagesEditor({
 
         {/* Right Column: Live Storefront Preview */}
         <div className="lg:col-span-6 sticky top-20">
-          <Card className="overflow-hidden border shadow-sm">
-            <CardHeader className="py-2.5 px-4 border-b bg-muted/40">
-              <div className="flex items-center justify-between">
-                <span className="font-mono text-xs text-muted-foreground">
-                  {"gradsun.studio/packages"}
-                </span>
-                <Badge variant="outline" className="text-[10px] uppercase font-mono">
-                  {`${device} view`}
-                </Badge>
-              </div>
-            </CardHeader>
-            <CardContent className="p-0 bg-background max-h-[80vh] overflow-y-auto">
-              <div
-                className={`mx-auto transition-all duration-300 p-4 sm:p-6 ${
-                  isMobile ? "max-w-[360px]" : "w-full"
-                }`}
-              >
-                {/* Header Intro */}
-                <div className="space-y-2 pb-6 border-b">
-                  <h1 className="font-serif text-xl sm:text-2xl font-bold tracking-tight text-foreground">
+          <LivePreviewFrame
+            url="gradsun.studio/packages"
+            device={device}
+            onDeviceChange={setDevice}
+            activeNav="packages"
+            branding={generalSettings?.branding}
+            footer={generalSettings?.footer}
+          >
+            <div className="p-4 sm:p-6 space-y-6">
+              {/* Page Header matching /packages */}
+              <div className="pb-5 border-b border-border">
+                <div className="flex flex-col gap-1.5 max-w-xl">
+                  <h1 className="font-serif text-2xl sm:text-3xl text-foreground tracking-tight">
                     {content.title}
                   </h1>
-                  <p className="text-xs text-muted-foreground leading-relaxed">
+                  <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
                     {content.subtitle}
                   </p>
                 </div>
+              </div>
 
-                {/* Arched Showcase Cards Grid */}
-                <div className="pt-6 space-y-3">
-                  <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-                    {tCms("previewHomeStorefrontNote")}
-                  </p>
-                  <div
-                    className={`grid gap-4 ${
-                      isMobile ? "grid-cols-1" : "grid-cols-1 sm:grid-cols-2"
-                    }`}
-                  >
-                    {content.cards.map((card) => {
-                      const linkedPkg = findLinkedPackage(card.packageId);
-                      const isInactivePkg = Boolean(linkedPkg && !linkedPkg.isActive);
-                      return (
-                        <PackageShowcaseCard
-                          key={card.id}
-                          title={linkedPkg ? linkedPkg.title : tCms("unlinkedPackageWarning")}
-                          description={linkedPkg?.description}
-                          price={linkedPkg ? formatIdrPrice(linkedPkg.basePrice) : "-"}
-                          scope={
-                            linkedPkg
-                              ? tPkgSummary("cardScopeLabel", { count: linkedPkg.editQuota })
-                              : "-"
-                          }
-                          duration={
-                            linkedPkg
-                              ? tPkgSummary("cardDurationLabel", {
-                                  minutes: linkedPkg.durationMinutes,
-                                })
-                              : "-"
-                          }
-                          thumbnailUrl={card.thumbnailUrl}
-                          imageAlt={linkedPkg?.title || card.packageId}
-                          features={card.customFeatures}
-                          ctaLabel={tPkgSummary("viewDetails")}
-                          inactiveLabel={
-                            isInactivePkg ? tCms("hiddenOnStorefrontBadge") : undefined
-                          }
-                        />
-                      );
-                    })}
+              {/* Main Booking Stepper Split matching PackagesBookingFlow */}
+              <div
+                className={`grid gap-5 items-start ${
+                  isMobile ? "grid-cols-1" : "grid-cols-1 lg:grid-cols-12"
+                }`}
+              >
+                <div className={isMobile ? "space-y-5" : "lg:col-span-8 space-y-5"}>
+                  {/* Step 1: Package Cards Grid (2-col desktop, 1-col mobile) */}
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-2">
+                      <span className="size-6 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-xs font-bold font-serif shrink-0">
+                        {"1"}
+                      </span>
+                      <h2 className="font-serif text-base sm:text-lg font-semibold text-foreground">
+                        {tPkgPage("step1Title")}
+                      </h2>
+                    </div>
+
+                    <div
+                      className={`grid gap-4 ${
+                        isMobile ? "grid-cols-1" : "grid-cols-1 sm:grid-cols-2"
+                      }`}
+                    >
+                      {content.cards.map((card) => {
+                        const linkedPkg = findLinkedPackage(card.packageId);
+                        const isInactivePkg = Boolean(linkedPkg && !linkedPkg.isActive);
+                        const isSelected = previewSelectedPkgId === card.packageId;
+                        return (
+                          <PackageShowcaseCard
+                            key={card.id}
+                            title={linkedPkg ? linkedPkg.title : tCms("unlinkedPackageWarning")}
+                            description={linkedPkg?.description}
+                            price={linkedPkg ? formatIdrPrice(linkedPkg.basePrice) : "-"}
+                            scope={
+                              linkedPkg
+                                ? tPkgSummary("cardScopeLabel", { count: linkedPkg.editQuota })
+                                : "-"
+                            }
+                            duration={
+                              linkedPkg
+                                ? tPkgSummary("cardDurationLabel", {
+                                    minutes: linkedPkg.durationMinutes,
+                                  })
+                                : "-"
+                            }
+                            thumbnailUrl={card.thumbnailUrl}
+                            imageAlt={linkedPkg?.title || card.packageId}
+                            features={card.customFeatures}
+                            selected={isSelected}
+                            onSelect={() => setPreviewSelectedPkgId(card.packageId)}
+                            ctaLabel={tPkgSummary("selectPackageCta")}
+                            selectedLabel={tPkgPage("selectedBadge")}
+                            inactiveLabel={
+                              isInactivePkg ? tCms("hiddenOnStorefrontBadge") : undefined
+                            }
+                          />
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Step 2: Schedule & Operating Hours Preview matching PackagesBookingFlow */}
+                  <div className="space-y-3 pt-4 border-t border-border">
+                    <div className="flex items-center gap-2">
+                      <span className="size-6 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-xs font-bold font-serif shrink-0">
+                        {"2"}
+                      </span>
+                      <h2 className="font-serif text-base sm:text-lg font-semibold text-foreground">
+                        {tPkgPage("step2Title")}
+                      </h2>
+                    </div>
+
+                    <div className="rounded-2xl border border-border bg-card p-3.5 shadow-xs space-y-2.5">
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <div className="flex items-center gap-1.5 text-xs font-serif font-semibold">
+                          <CalendarIcon className="size-3.5 text-primary" />
+                          <span>{tPkgPage("selectedDateTitle")}</span>
+                        </div>
+                        <Badge variant="outline" className="text-[10px] font-mono">
+                          <Clock className="size-3 mr-1" />
+                          <span>
+                            {tPkgPage("operatingHoursBadge", {
+                              start: generalSettings?.orders.operatingHoursStart || "08:00",
+                              end: generalSettings?.orders.operatingHoursEnd || "18:00",
+                            })}
+                          </span>
+                        </Badge>
+                      </div>
+                      <p className="text-[11px] text-muted-foreground">
+                        {tPkgPage("selectedDateSubtitle")}
+                      </p>
+                    </div>
                   </div>
                 </div>
+
+                {/* Right Sticky Reservation Summary Card matching PackagesBookingFlow */}
+                <div className={isMobile ? "" : "lg:col-span-4"}>
+                  {(() => {
+                    const activePkg =
+                      findLinkedPackage(previewSelectedPkgId) ??
+                      findLinkedPackage(content.cards[0]?.packageId ?? "") ??
+                      availablePackages[0];
+                    const dpPercent = generalSettings?.orders.downPaymentPercent ?? 30;
+                    const basePrice = activePkg?.basePrice ?? 450000;
+                    const dpAmount = Math.round((basePrice * dpPercent) / 100);
+                    return (
+                      <Card className="border-border bg-card rounded-2xl p-4 shadow-xs space-y-3">
+                        <h3 className="font-serif text-sm font-bold text-foreground border-b border-border/60 pb-2">
+                          {tPkgPage("orderSummaryTitle")}
+                        </h3>
+                        <div className="space-y-1.5 text-xs">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-muted-foreground">
+                              {tPkgPage("basePriceLabel")}
+                            </span>
+                            <span className="font-mono font-semibold text-foreground">
+                              {formatIdrPrice(basePrice)}
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between gap-2 text-primary font-semibold">
+                            <span>{tPkgPage("dpAmountLabel", { percent: dpPercent })}</span>
+                            <span className="font-mono">{formatIdrPrice(dpAmount)}</span>
+                          </div>
+                        </div>
+                        <Button type="button" size="sm" className="w-full h-8 rounded-xl text-xs">
+                          <span>{tPkgPage("bookNowCta")}</span>
+                        </Button>
+                      </Card>
+                    );
+                  })()}
+                </div>
               </div>
-            </CardContent>
-          </Card>
+            </div>
+          </LivePreviewFrame>
         </div>
       </div>
 

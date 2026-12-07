@@ -3,16 +3,20 @@ import { ContentRepository } from "@/modules/content/repositories/content.reposi
 import { syncPackageCardsWithMaster } from "@/modules/content/services/package-showcase.service";
 import { GetContentSettingsUseCase } from "@/modules/content/use-cases/get-content-settings.use-case";
 import { PackageRepository } from "@/modules/packages/repositories/package.repository";
+import { GeneralSettingsRepository } from "@/modules/settings/repositories/general-settings.repository";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminContentPackagesPage() {
   const contentRepository = new ContentRepository();
-  const getContentUseCase = new GetContentSettingsUseCase(contentRepository);
-  const content = await getContentUseCase.execute();
-
   const packageRepository = new PackageRepository();
-  const packages = await packageRepository.findAll();
+  const settingsRepository = new GeneralSettingsRepository();
+
+  const [content, packages, generalSettings] = await Promise.all([
+    new GetContentSettingsUseCase(contentRepository).execute(),
+    packageRepository.findAll(),
+    settingsRepository.getSettings(),
+  ]);
 
   const syncedInitialCards = syncPackageCardsWithMaster(content.packages.cards, packages);
 
@@ -21,6 +25,7 @@ export default async function AdminContentPackagesPage() {
       initialContent={content.packages}
       syncedInitialCards={syncedInitialCards}
       availablePackages={packages}
+      generalSettings={generalSettings}
     />
   );
 }
