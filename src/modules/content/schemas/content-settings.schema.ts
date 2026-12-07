@@ -1,16 +1,29 @@
 import { z } from "zod";
+import { mergeLegacyHeroTitle } from "../services/hero-headline.service";
+import { normalizeCmsImageUrl } from "../services/image-url.service";
 
-export const homeHeroSchema = z.object({
-  titlePart1: z.string().min(1),
-  titleHighlight: z.string().min(1),
-  titlePart2: z.string().min(1),
+const cmsImageUrlField = z.string().trim().min(1).transform(normalizeCmsImageUrl);
+
+const rawHomeHeroSchema = z.object({
+  headline: z.string().trim().min(1),
   subtitle: z.string().min(1),
   primaryCta: z.string().min(1),
   secondaryCta: z.string().min(1),
   badgeTitle: z.string().min(1),
-  heroImageUrl: z.string().min(1),
-  polaroidImageUrl: z.string().min(1),
+  heroImageUrl: cmsImageUrlField,
+  polaroidImageUrl: cmsImageUrlField,
 });
+
+export const homeHeroSchema = z.preprocess((raw) => {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return raw;
+  const record = raw as Record<string, unknown>;
+  if (record.headline !== undefined && record.headline !== null) {
+    return record;
+  }
+  const merged = mergeLegacyHeroTitle(record.titlePart1, record.titleHighlight, record.titlePart2);
+  if (!merged) return record;
+  return { ...record, headline: merged };
+}, rawHomeHeroSchema);
 
 export const homeSectionIntroSchema = z.object({
   tag: z.string().min(1),
@@ -38,7 +51,7 @@ export const galleryPortfolioItemSchema = z.object({
   title: z.string().min(1),
   category: z.string().min(1),
   description: z.string().min(1),
-  imageUrl: z.string().min(1),
+  imageUrl: cmsImageUrlField,
   aspectRatio: z.enum(["portrait", "square", "landscape"]).default("portrait"),
   order: z.number().default(0),
 });
@@ -54,8 +67,7 @@ export const galleryCmsSchema = z.object({
 export const packageCardPresentationSchema = z.object({
   id: z.string(),
   packageId: z.string().min(1),
-  thumbnailUrl: z.string().min(1),
-  badge: z.string().default(""),
+  thumbnailUrl: cmsImageUrlField,
   customFeatures: z.array(z.string()).default([]),
   order: z.number().default(0),
 });
@@ -178,7 +190,6 @@ export const DEFAULT_PACKAGES_CARDS: PackageCardPresentation[] = [
     id: "pkg-card-1",
     packageId: "single-package-1",
     thumbnailUrl: "/logo-bg.jpg",
-    badge: "Classic Solo",
     customFeatures: [
       "All unedited high-resolution photos + 25 edited photos",
       "Digital files delivered via Google Drive",
@@ -190,7 +201,6 @@ export const DEFAULT_PACKAGES_CARDS: PackageCardPresentation[] = [
     id: "pkg-card-2",
     packageId: "single-package-2",
     thumbnailUrl: "/logo-bg.jpg",
-    badge: "Most Popular",
     customFeatures: [
       "All unedited high-resolution photos + 35 edited photos",
       "Digital files delivered via Google Drive",
@@ -202,7 +212,6 @@ export const DEFAULT_PACKAGES_CARDS: PackageCardPresentation[] = [
     id: "pkg-card-3",
     packageId: "group-package-1",
     thumbnailUrl: "/logo-bg.jpg",
-    badge: "Best Value",
     customFeatures: [
       "All unedited high-resolution photos",
       "40 professionally edited photos, all files via Google Drive",
@@ -214,7 +223,6 @@ export const DEFAULT_PACKAGES_CARDS: PackageCardPresentation[] = [
     id: "pkg-card-4",
     packageId: "group-package-2",
     thumbnailUrl: "/logo-bg.jpg",
-    badge: "Group Milestone",
     customFeatures: [
       "All unedited high-resolution photos",
       "60 professionally edited photos, all files via Google Drive",
@@ -233,9 +241,7 @@ export const DEFAULT_PACKAGES_CONTENT: PackagesCms = {
 
 export const DEFAULT_HOME_CONTENT: HomeCms = {
   hero: {
-    titlePart1: "Every",
-    titleHighlight: "Milestone",
-    titlePart2: "Deserves to Be Remembered.",
+    headline: "Every *Milestone* Deserves to Be Remembered.",
     subtitle:
       "Congratulations to all graduates! Hard work, determination, and perseverance have brought you to this point. An extraordinary achievement that marks the beginning of a new journey. Let us celebrate, remember, and immortalize every precious moment with Gradsun Studio.",
     primaryCta: "Book Your Session",

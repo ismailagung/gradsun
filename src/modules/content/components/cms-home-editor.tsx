@@ -40,6 +40,10 @@ import { Input } from "@/common/components/ui/input";
 import { Label } from "@/common/components/ui/label";
 import { updateHomeContentAction } from "../actions/update-home-content.action";
 import { DEFAULT_HOME_CONTENT, type HomeCms } from "../schemas/content-settings.schema";
+import {
+  parseHeroHeadlineSegments,
+  stripHeadlineHighlightMarkers,
+} from "../services/hero-headline.service";
 import { ImageUploaderField } from "./image-uploader-field";
 
 type SectionKey =
@@ -225,37 +229,17 @@ export function CmsHomeEditor({ initialContent }: CmsHomeEditorProps) {
               <CardDescription className="text-xs">{tCms("homeDesc")}</CardDescription>
             </CardHeader>
             <CardContent className="space-y-3.5">
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                <div className="space-y-1.5">
-                  <Label className="text-xs font-medium text-foreground">
-                    {tCms("labelTitlePart1")}
-                  </Label>
-                  <Input
-                    className="h-8 text-xs"
-                    value={content.hero.titlePart1}
-                    onChange={(e) => handleHeroChange("titlePart1", e.target.value)}
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label className="text-xs font-medium text-foreground text-primary">
-                    {tCms("labelTitleHighlight")}
-                  </Label>
-                  <Input
-                    className="h-8 text-xs border-primary/50"
-                    value={content.hero.titleHighlight}
-                    onChange={(e) => handleHeroChange("titleHighlight", e.target.value)}
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label className="text-xs font-medium text-foreground">
-                    {tCms("labelTitlePart2")}
-                  </Label>
-                  <Input
-                    className="h-8 text-xs"
-                    value={content.hero.titlePart2}
-                    onChange={(e) => handleHeroChange("titlePart2", e.target.value)}
-                  />
-                </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs font-medium text-foreground">
+                  {tCms("labelHeroHeadline")}
+                </Label>
+                <Input
+                  className="h-8 text-xs"
+                  placeholder={tCms("placeholderHeroHeadline")}
+                  value={content.hero.headline}
+                  onChange={(e) => handleHeroChange("headline", e.target.value)}
+                />
+                <p className="text-[11px] text-muted-foreground">{tCms("hintHeroHeadline")}</p>
               </div>
 
               <div className="space-y-1.5">
@@ -793,9 +777,14 @@ export function CmsHomeEditor({ initialContent }: CmsHomeEditorProps) {
                     }`}
                   >
                     <h1 className="font-serif text-xl sm:text-2xl lg:text-3xl tracking-tight leading-tight text-foreground">
-                      <span>{content.hero.titlePart1}</span>{" "}
-                      <span className="italic text-primary">{content.hero.titleHighlight}</span>{" "}
-                      <span>{content.hero.titlePart2}</span>
+                      {parseHeroHeadlineSegments(content.hero.headline).map((segment) => (
+                        <span
+                          key={segment.key}
+                          className={segment.highlighted ? "italic text-primary" : undefined}
+                        >
+                          {segment.text}
+                        </span>
+                      ))}
                     </h1>
 
                     <p className="text-xs text-muted-foreground leading-relaxed">
@@ -825,9 +814,13 @@ export function CmsHomeEditor({ initialContent }: CmsHomeEditorProps) {
                       <div className="relative rounded-t-[5rem] sm:rounded-t-[6rem] rounded-b-2xl overflow-hidden border border-border bg-card shadow-lg aspect-[3/4]">
                         <Image
                           src={content.hero.heroImageUrl || "/logo-bg.jpg"}
-                          alt={content.hero.titleHighlight}
+                          alt={
+                            stripHeadlineHighlightMarkers(content.hero.headline) ||
+                            tCms("previewNavBrand")
+                          }
                           fill
                           unoptimized
+                          referrerPolicy="no-referrer"
                           className="object-cover"
                         />
                         <div className="absolute inset-0 bg-gradient-to-t from-foreground/60 via-transparent to-transparent pointer-events-none" />
@@ -841,6 +834,7 @@ export function CmsHomeEditor({ initialContent }: CmsHomeEditorProps) {
                             alt={content.hero.badgeTitle}
                             fill
                             unoptimized
+                            referrerPolicy="no-referrer"
                             className="object-cover"
                           />
                         </div>

@@ -42,6 +42,7 @@ export interface BookingConfirmationLabels {
   trackOrderCta?: string;
   confirmWhatsappCta?: string;
   confirmWhatsappTemplate?: string;
+  dpPercent?: number;
   copyCode?: string;
   copiedCode?: string;
   packageName: string;
@@ -93,7 +94,8 @@ export function BookingConfirmationDialog({
     .replace(/\{name\}/g, labels.clientName)
     .replace(/\{package\}/g, labels.packageName)
     .replace(/\{schedule\}/g, labels.scheduleText)
-    .replace(/\{dp\}/g, labels.dpPrice);
+    .replace(/\{dp\}/g, labels.dpPrice)
+    .replace(/\{percent\}/g, String(labels.dpPercent ?? 50));
 
   const whatsappUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(whatsappMessage)}`;
 

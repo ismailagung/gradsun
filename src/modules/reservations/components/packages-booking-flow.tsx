@@ -1,26 +1,23 @@
 "use client";
 
-import { cn } from "cn";
 import {
   AlertCircle,
   Calendar as CalendarIcon,
-  Check,
   Clock,
   FileText,
-  GraduationCap,
   Loader2,
   MapPin,
   Sparkles,
   User,
-  Users,
 } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { Badge } from "@/common/components/ui/badge";
 import { Button } from "@/common/components/ui/button";
 import { Calendar } from "@/common/components/ui/calendar";
-import { Card, CardContent } from "@/common/components/ui/card";
+import { Card } from "@/common/components/ui/card";
 import { Input } from "@/common/components/ui/input";
+import { PackageShowcaseCard } from "@/modules/content/components/package-showcase-card";
 import { createReservationAction } from "@/modules/reservations/actions/create-reservation.action";
 import { getOccupiedSlotsAction } from "@/modules/reservations/actions/get-occupied-slots.action";
 import { BookingConfirmationDialog } from "@/modules/reservations/components/booking-confirmation-dialog";
@@ -34,6 +31,7 @@ import {
 } from "@/modules/reservations/components/time-picker-control";
 import {
   type BlackoutWindow,
+  findFirstAvailableStartTime,
   findNextAvailableDateStr,
   isDateBlackedOut,
   isMinuteWithinOperatingHours,
@@ -43,7 +41,8 @@ import type { GeneralSettings } from "@/modules/settings/schemas/general-setting
 export interface PackageTierItem {
   id: string;
   title: string;
-  badge?: string;
+  description?: string;
+  thumbnailUrl?: string;
   price: string;
   dpPrice: string;
   duration: string;
@@ -58,6 +57,8 @@ export interface PackagesBookingFlowLabels {
   step2Title: string;
   step3Title: string;
   viewDetails: string;
+  selectPackageCta: string;
+  selectedPackageCta: string;
   monthYearSelector: string;
   dayMo: string;
   dayTu: string;
@@ -92,7 +93,6 @@ export interface PackagesBookingFlowLabels {
   notesPlaceholder: string;
   trackingNotice: string;
   orderSummaryTitle: string;
-  summarySlotBadge: string;
   basePriceLabel: string;
   totalLabel: string;
   dpAmountLabel: string;
@@ -122,6 +122,7 @@ export interface PackagesBookingFlowLabels {
     trackOrderCta?: string;
     confirmWhatsappCta?: string;
     confirmWhatsappTemplate?: string;
+    dpPercent?: number;
   };
   termsDialogLabels?: BookingTermsDialogLabels;
 }
@@ -167,13 +168,25 @@ export function PackagesBookingFlow({
   initialDateStr,
 }: PackagesBookingFlowProps) {
   const tPage = useTranslations("packagesPage");
+  const locale = useLocale();
+  const displayLocale = locale === "id-ID" ? "id-ID" : "en-US";
   const matchedInitialPkg = initialPackageId
     ? packages.find((p) => p.id === initialPackageId)
     : undefined;
   const [selectedPkgId, setSelectedPkgId] = useState<string>(
     matchedInitialPkg?.id || packages[0]?.id || "pkg-single-1",
   );
-  const [selectedTime, setSelectedTime] = useState<string>("16:30");
+  const initialSelectedPackage =
+    packages.find((p) => p.id === (matchedInitialPkg?.id || packages[0]?.id)) || packages[0];
+  const [selectedTime, setSelectedTime] = useState<string>(() =>
+    findFirstAvailableStartTime(
+      generalSettings?.orders.operatingHoursStart,
+      generalSettings?.orders.operatingHoursEnd,
+      initialSelectedPackage?.durationMinutes || 60,
+      initialOccupiedSlots,
+      "16:30",
+    ),
+  );
   const [selectedDate, setSelectedDate] = useState<Date>(() => {
     if (initialDateStr) {
       const [y = 2026, m = 1, d = 1] = initialDateStr.split("-").map((v) => Number.parseInt(v, 10));
@@ -211,12 +224,17 @@ export function PackagesBookingFlow({
   };
   const selectedDateStr = formatLocalDate(selectedDate);
 
-  const selectedDateFormatted = selectedDate.toLocaleDateString("id-ID", {
+  const selectedDateFormatted = selectedDate.toLocaleDateString(displayLocale, {
     weekday: "long",
     day: "numeric",
     month: "long",
     year: "numeric",
   });
+  const dynamicSummarySlotBadge = `${selectedDate.toLocaleDateString(displayLocale, {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+  })} • ${selectedTime} WIB`;
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -255,7 +273,13 @@ export function PackagesBookingFlow({
   };
 
   const handleOpenTermsModal = () => {
-    if (!fullName.trim() || !phone.trim() || !email.trim()) {
+    if (
+      !fullName.trim() ||
+      !phone.trim() ||
+      !instagram.trim() ||
+      !email.trim() ||
+      !location.trim()
+    ) {
       setSubmitError(tPage("errClientRequired"));
       return;
     }
@@ -325,6 +349,7 @@ export function PackagesBookingFlow({
     trackOrderCta: labels.dialogLabels.trackOrderCta,
     confirmWhatsappCta: labels.dialogLabels.confirmWhatsappCta,
     confirmWhatsappTemplate: labels.dialogLabels.confirmWhatsappTemplate,
+    dpPercent: labels.dialogLabels.dpPercent ?? generalSettings?.orders.downPaymentPercent ?? 50,
     packageName: selectedPackage?.title || "",
     packagePrice: selectedPackage?.price || "",
     dpPrice: selectedPackage?.dpPrice || "",
@@ -333,19 +358,6 @@ export function PackagesBookingFlow({
     clientContact: `${phone.trim() || "-"} • ${email.trim() || "-"}`,
     clientLocation: location.trim() || "-",
     clientNotes: notes.trim() || "-",
-  };
-
-  const getPackageIcon = (type: "single" | "sparkles" | "group") => {
-    switch (type) {
-      case "single":
-        return GraduationCap;
-      case "sparkles":
-        return Sparkles;
-      case "group":
-        return Users;
-      default:
-        return Users;
-    }
   };
 
   return (
@@ -363,71 +375,26 @@ export function PackagesBookingFlow({
             </h2>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
             {packages.map((pkg) => {
-              const Icon = getPackageIcon(pkg.iconType);
               const isSelected = pkg.id === selectedPkgId;
 
               return (
-                <Card
+                <PackageShowcaseCard
                   key={pkg.id}
-                  onClick={() => setSelectedPkgId(pkg.id)}
-                  className={cn(
-                    "relative p-4 rounded-2xl shadow-xs cursor-pointer transition-all flex flex-col justify-between",
-                    isSelected
-                      ? "border-primary bg-primary/5 ring-1 ring-primary/40"
-                      : "border-border bg-card hover:border-primary/50",
-                  )}
-                >
-                  {isSelected && (
-                    <div className="absolute top-4 right-4 size-5 rounded-full bg-primary text-primary-foreground flex items-center justify-center">
-                      <Check className="size-3" />
-                    </div>
-                  )}
-                  <CardContent className="p-0 flex flex-col justify-between h-full gap-4">
-                    <div className="flex flex-col gap-2">
-                      <div className="flex items-center justify-between pr-7 gap-2">
-                        <div className="flex items-center gap-2 min-w-0">
-                          <div className="size-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary shrink-0">
-                            <Icon className="size-4" />
-                          </div>
-                          {pkg.badge ? (
-                            <Badge variant="secondary" className="text-[10px] font-semibold">
-                              {pkg.badge}
-                            </Badge>
-                          ) : null}
-                        </div>
-                        <Badge
-                          variant="outline"
-                          className={cn(
-                            "text-[10px] font-medium border-border shrink-0",
-                            isSelected && "border-primary/40 text-primary",
-                          )}
-                        >
-                          {pkg.duration}
-                        </Badge>
-                      </div>
-                      <div>
-                        <h3 className="font-serif text-base font-bold text-foreground">
-                          {pkg.title}
-                        </h3>
-                        <p className="text-xs font-medium text-foreground/80 mt-0.5">{pkg.scope}</p>
-                      </div>
-                      <ul className="space-y-1.5 pt-2 text-xs text-muted-foreground border-t border-border/50">
-                        {pkg.feats.map((feat) => (
-                          <li key={feat} className="flex items-start gap-2">
-                            <Check className="size-3.5 text-primary shrink-0 mt-0.5" />
-                            <span>{feat}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                    <div className="pt-3 border-t border-border flex items-center justify-between">
-                      <span className="text-xs text-muted-foreground">{labels.viewDetails}</span>
-                      <span className="font-serif text-sm font-bold text-primary">{pkg.price}</span>
-                    </div>
-                  </CardContent>
-                </Card>
+                  title={pkg.title}
+                  description={pkg.description}
+                  price={pkg.price}
+                  scope={pkg.scope}
+                  duration={pkg.duration}
+                  thumbnailUrl={pkg.thumbnailUrl || "/logo-bg.jpg"}
+                  imageAlt={pkg.title}
+                  features={pkg.feats}
+                  selected={isSelected}
+                  onSelect={() => setSelectedPkgId(pkg.id)}
+                  ctaLabel={labels.selectPackageCta}
+                  selectedLabel={labels.selectedPackageCta}
+                />
               );
             })}
           </div>
@@ -539,9 +506,9 @@ export function PackagesBookingFlow({
                   </div>
 
                   <TimePickerControl
-                    initialHour="16"
-                    initialMinute="30"
-                    initialHasSelected={false}
+                    initialHour={selectedHourPart}
+                    initialMinute={selectedMinutePart}
+                    initialHasSelected
                     labels={labels.timePickerLabels}
                     onChange={(time) => setSelectedTime(time)}
                     operatingHoursStart={generalSettings?.orders.operatingHoursStart}
@@ -690,7 +657,7 @@ export function PackagesBookingFlow({
               {labels.orderSummaryTitle}
             </span>
             <Badge variant="secondary" className="text-[10px]">
-              {labels.summarySlotBadge}
+              {dynamicSummarySlotBadge}
             </Badge>
           </div>
 

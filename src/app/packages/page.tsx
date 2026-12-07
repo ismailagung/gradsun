@@ -65,7 +65,8 @@ export default async function PackagesBookingPage({ searchParams }: PackagesBook
   let packageTiers: PackageTierItem[] = resolvedCards.map((card) => ({
     id: card.id,
     title: card.title,
-    badge: card.badge || undefined,
+    description: card.description ?? undefined,
+    thumbnailUrl: card.thumbnailUrl,
     price: card.price,
     dpPrice: card.dpPrice,
     duration: tPkgSummary("cardDurationLabel", { minutes: card.durationMinutes }),
@@ -77,12 +78,20 @@ export default async function PackagesBookingPage({ searchParams }: PackagesBook
 
   // Fallback if database is entirely unseeded
   if (packageTiers.length === 0) {
+    const formatFallbackDp = (priceAmount: number) =>
+      new Intl.NumberFormat("id-ID", {
+        style: "currency",
+        currency: "IDR",
+        maximumFractionDigits: 0,
+      }).format(Math.round((priceAmount * globalDpPercent) / 100));
+
     packageTiers = [
       {
         id: "pkg-single-1",
         title: tPkgSummary("pkg1Title"),
+        thumbnailUrl: "/logo-bg.jpg",
         price: tPkgSummary("pkg1Price"),
-        dpPrice: "IDR 225,000",
+        dpPrice: formatFallbackDp(450000),
         duration: tPkgSummary("pkg1Duration"),
         durationMinutes: 60,
         scope: tPkgSummary("pkg1Scope"),
@@ -92,8 +101,9 @@ export default async function PackagesBookingPage({ searchParams }: PackagesBook
       {
         id: "pkg-single-2",
         title: tPkgSummary("pkg2Title"),
+        thumbnailUrl: "/logo-bg.jpg",
         price: tPkgSummary("pkg2Price"),
-        dpPrice: "IDR 325,000",
+        dpPrice: formatFallbackDp(550000),
         duration: tPkgSummary("pkg2Duration"),
         durationMinutes: 90,
         scope: tPkgSummary("pkg2Scope"),
@@ -103,8 +113,9 @@ export default async function PackagesBookingPage({ searchParams }: PackagesBook
       {
         id: "pkg-group-1",
         title: tPkgSummary("pkg3Title"),
+        thumbnailUrl: "/logo-bg.jpg",
         price: tPkgSummary("pkg3Price"),
-        dpPrice: "IDR 425,000",
+        dpPrice: formatFallbackDp(750000),
         duration: tPkgSummary("pkg3Duration"),
         durationMinutes: 60,
         scope: tPkgSummary("pkg3Scope"),
@@ -114,8 +125,9 @@ export default async function PackagesBookingPage({ searchParams }: PackagesBook
       {
         id: "pkg-group-2",
         title: tPkgSummary("pkg4Title"),
+        thumbnailUrl: "/logo-bg.jpg",
         price: tPkgSummary("pkg4Price"),
-        dpPrice: "IDR 625,000",
+        dpPrice: formatFallbackDp(950000),
         duration: tPkgSummary("pkg4Duration"),
         durationMinutes: 120,
         scope: tPkgSummary("pkg4Scope"),
@@ -130,6 +142,8 @@ export default async function PackagesBookingPage({ searchParams }: PackagesBook
     step2Title: tPkg("step2Title"),
     step3Title: tPkg("step3Title"),
     viewDetails: tPkgSummary("viewDetails"),
+    selectPackageCta: tPkgSummary("selectPackageCta"),
+    selectedPackageCta: tPkg("selectedBadge"),
     monthYearSelector: tPkg("monthYearSelector"),
     dayMo: tPkg("dayMo"),
     dayTu: tPkg("dayTu"),
@@ -167,11 +181,10 @@ export default async function PackagesBookingPage({ searchParams }: PackagesBook
     notesPlaceholder: tPkg("notesPlaceholder"),
     trackingNotice: tPkg("trackingNotice"),
     orderSummaryTitle: tPkg("orderSummaryTitle"),
-    summarySlotBadge: tPkg("summarySlotBadge"),
     basePriceLabel: tPkg("basePriceLabel"),
     totalLabel: tPkg("totalLabel"),
-    dpAmountLabel: tPkg("dpAmountLabel"),
-    dpNotice: tPkg("dpNotice"),
+    dpAmountLabel: tPkg("dpAmountLabel", { percent: globalDpPercent }),
+    dpNotice: tPkg("dpNotice", { percent: globalDpPercent }),
     summaryClientTitle: tPkg("summaryClientTitle"),
     summaryClientEmpty: tPkg("summaryClientEmpty"),
     summaryNameLabel: tPkg("summaryNameLabel"),
@@ -204,13 +217,14 @@ export default async function PackagesBookingPage({ searchParams }: PackagesBook
       orderRecapClient: tPkg("orderRecapClient"),
       orderRecapLocation: tPkg("orderRecapLocation"),
       orderRecapNotes: tPkg("notesLabel"),
-      preliminaryInvoiceTitle: tPkg("preliminaryInvoiceTitle"),
+      preliminaryInvoiceTitle: tPkg("preliminaryInvoiceTitle", { percent: globalDpPercent }),
       preliminaryInvoiceDesc: tPkg("preliminaryInvoiceDesc"),
       downloadInvoiceCta: tPkg("downloadInvoiceCta"),
       finishCta: tPkg("finishCta"),
       trackOrderCta: tPkg("trackOrderCta"),
       confirmWhatsappCta: tPkg("confirmWhatsappCta"),
       confirmWhatsappTemplate: tPkg.raw("confirmWhatsappTemplate") as string,
+      dpPercent: globalDpPercent,
     },
     termsDialogLabels: {
       title: tPkg("termsDialogTitle"),

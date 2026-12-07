@@ -1,10 +1,15 @@
 import type { PackageWithAddons } from "@/modules/packages/repositories/package.repository";
-import type { PackageCardPresentation, PackagesCms } from "../schemas/content-settings.schema";
+import {
+  DEFAULT_PACKAGES_CARDS,
+  type PackageCardPresentation,
+  type PackagesCms,
+} from "../schemas/content-settings.schema";
 
 export interface ResolvedPackageCard {
   id: string;
   cardId: string;
   title: string;
+  description: string | null;
   slug: string;
   basePrice: number;
   price: string;
@@ -12,7 +17,6 @@ export interface ResolvedPackageCard {
   durationMinutes: number;
   editQuota: number;
   thumbnailUrl: string;
-  badge: string;
   features: string[];
   iconType: "single" | "sparkles" | "group";
   order: number;
@@ -43,7 +47,6 @@ function mapPackageToResolvedCard(
   options: {
     cardId: string;
     thumbnailUrl: string;
-    badge: string;
     features: string[];
     order: number;
   },
@@ -53,6 +56,7 @@ function mapPackageToResolvedCard(
     id: pkg.id,
     cardId: options.cardId,
     title: pkg.title,
+    description: pkg.description ?? null,
     slug: pkg.slug,
     basePrice: pkg.basePrice,
     price: formatIdrPrice(pkg.basePrice),
@@ -60,7 +64,6 @@ function mapPackageToResolvedCard(
     durationMinutes: pkg.durationMinutes,
     editQuota: pkg.editQuota,
     thumbnailUrl: options.thumbnailUrl || "/logo-bg.jpg",
-    badge: options.badge.trim(),
     features: options.features,
     iconType: inferPackageIconType(pkg.slug),
     order: options.order,
@@ -85,7 +88,6 @@ export function resolvePackageShowcaseCards(
       return mapPackageToResolvedCard(pkg, downPaymentPercent, {
         cardId: card.id,
         thumbnailUrl: card.thumbnailUrl || "/logo-bg.jpg",
-        badge: card.badge || "",
         features: card.customFeatures.length > 0 ? card.customFeatures : fallbackFeatures,
         order: card.order,
       });
@@ -100,7 +102,6 @@ export function resolvePackageShowcaseCards(
     mapPackageToResolvedCard(pkg, downPaymentPercent, {
       cardId: `fallback-${pkg.id}`,
       thumbnailUrl: "/logo-bg.jpg",
-      badge: "",
       features: fallbackFeatures,
       order: index + 1,
     }),
@@ -141,4 +142,41 @@ export function hasIntroChanges(draft: PackagesCms, persisted: PackagesCms): boo
 /** Returns true when presentation cards have unsaved edits compared to persisted state. */
 export function hasCardsChanges(draft: PackagesCms, persisted: PackagesCms): boolean {
   return JSON.stringify(draft.cards) !== JSON.stringify(persisted.cards);
+}
+
+/** Ensures every active master package has a presentation card in the CMS editor without duplicating existing ones. */
+export function syncPackageCardsWithMaster(
+  existingCards: PackageCardPresentation[],
+  packages: PackageWithAddons[],
+  defaultCards: PackageCardPresentation[] = DEFAULT_PACKAGES_CARDS,
+): PackageCardPresentation[] {
+  const seenPackageIds = new Set<string>();
+  const keptCards: PackageCardPresentation[] = [];
+
+  for (const card of [...existingCards].sort((a, b) => a.order - b.order)) {
+    const matchedPkg = packages.find((p) => p.id === card.packageId || p.slug === card.packageId);
+    if (!matchedPkg || seenPackageIds.has(matchedPkg.id)) continue;
+
+    seenPackageIds.add(matchedPkg.id);
+    keptCards.push({
+      ...card,
+      packageId: matchedPkg.id,
+    });
+  }
+
+  for (const pkg of packages) {
+    if (!pkg.isActive || seenPackageIds.has(pkg.id)) continue;
+    seenPackageIds.add(pkg.id);
+
+    const preset = defaultCards.find((d) => d.packageId === pkg.id || d.packageId === pkg.slug);
+    keptCards.push({
+      id: preset?.id ?? `card-${pkg.id}`,
+      packageId: pkg.id,
+      thumbnailUrl: preset?.thumbnailUrl ?? "/logo-bg.jpg",
+      customFeatures: preset?.customFeatures ? [...preset.customFeatures] : [],
+      order: keptCards.length + 1,
+    });
+  }
+
+  return normalizeCardOrders(keptCards);
 }

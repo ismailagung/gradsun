@@ -31,6 +31,7 @@ import {
   hasIntroChanges,
   normalizeCardOrders,
   resolvePackageShowcaseCards,
+  syncPackageCardsWithMaster,
 } from "@/modules/content/services/package-showcase.service";
 import { UpdatePackagesContentUseCase } from "@/modules/content/use-cases/update-packages-content.use-case";
 import type {
@@ -182,7 +183,6 @@ describe("Packages CMS & Master Data Use Cases", () => {
           id: "card-1",
           packageId: "pkg-1",
           thumbnailUrl: "/photos/cms/packages/solo.webp",
-          badge: "Most Popular",
           customFeatures: ["Feature 1", "Feature 2"],
           order: 1,
         },
@@ -205,14 +205,23 @@ describe("Packages CMS & Master Data Use Cases", () => {
   });
 
   describe("packagesCmsSchema cleanup", () => {
-    it("strips obsolete seasonTag, vowTitle, and vowSubtitle fields", () => {
+    it("strips obsolete seasonTag, vowTitle, vowSubtitle, and card badge fields", () => {
       const legacyInput = {
         seasonTag: "Class of 2025",
         title: "Packages Heading",
         subtitle: "Packages Subtitle",
         vowTitle: "Rain Guarantee",
         vowSubtitle: "Free reschedule",
-        cards: [],
+        cards: [
+          {
+            id: "c-legacy",
+            packageId: "pkg-1",
+            thumbnailUrl: "/logo-bg.jpg",
+            badge: "Most Popular",
+            customFeatures: [],
+            order: 1,
+          },
+        ],
       };
 
       const parsed = packagesCmsSchema.parse(legacyInput);
@@ -220,11 +229,20 @@ describe("Packages CMS & Master Data Use Cases", () => {
       expect(parsed).toEqual({
         title: "Packages Heading",
         subtitle: "Packages Subtitle",
-        cards: [],
+        cards: [
+          {
+            id: "c-legacy",
+            packageId: "pkg-1",
+            thumbnailUrl: "/logo-bg.jpg",
+            customFeatures: [],
+            order: 1,
+          },
+        ],
       });
       expect("seasonTag" in parsed).toBe(false);
       expect("vowTitle" in parsed).toBe(false);
       expect("vowSubtitle" in parsed).toBe(false);
+      expect("badge" in parsed.cards[0]).toBe(false);
     });
   });
 
@@ -268,7 +286,6 @@ describe("Packages CMS & Master Data Use Cases", () => {
           id: "c-2",
           packageId: "pkg-2",
           thumbnailUrl: "/uploads/group.webp",
-          badge: "Best Value",
           customFeatures: ["60 edited photos", "2 hours"],
           order: 2,
         },
@@ -276,7 +293,6 @@ describe("Packages CMS & Master Data Use Cases", () => {
           id: "c-inactive",
           packageId: "pkg-inactive",
           thumbnailUrl: "/uploads/old.webp",
-          badge: "Hidden",
           customFeatures: ["Old feature"],
           order: 3,
         },
@@ -284,7 +300,6 @@ describe("Packages CMS & Master Data Use Cases", () => {
           id: "c-1",
           packageId: "solo-classic",
           thumbnailUrl: "/uploads/solo.webp",
-          badge: "Most Popular",
           customFeatures: ["25 edited photos"],
           order: 1,
         },
@@ -301,8 +316,8 @@ describe("Packages CMS & Master Data Use Cases", () => {
         id: "pkg-1",
         cardId: "c-1",
         title: "Solo Classic",
+        description: "Individual studio photography session for graduates.",
         thumbnailUrl: "/uploads/solo.webp",
-        badge: "Most Popular",
         durationMinutes: 60,
         editQuota: 25,
         features: ["25 edited photos"],
@@ -313,7 +328,6 @@ describe("Packages CMS & Master Data Use Cases", () => {
         cardId: "c-2",
         title: "Group Milestone",
         thumbnailUrl: "/uploads/group.webp",
-        badge: "Best Value",
         durationMinutes: 120,
         editQuota: 60,
         features: ["60 edited photos", "2 hours"],
@@ -331,7 +345,6 @@ describe("Packages CMS & Master Data Use Cases", () => {
         id: "pkg-1",
         title: "Solo Classic",
         thumbnailUrl: "/logo-bg.jpg",
-        badge: "",
         features: ["Default feature"],
       });
     });
@@ -346,7 +359,6 @@ describe("Packages CMS & Master Data Use Cases", () => {
           id: "card-1",
           packageId: "pkg-1",
           thumbnailUrl: "/a.webp",
-          badge: "Popular",
           customFeatures: ["Feat A"],
           order: 1,
         },
@@ -354,7 +366,6 @@ describe("Packages CMS & Master Data Use Cases", () => {
           id: "card-2",
           packageId: "pkg-2",
           thumbnailUrl: "/b.webp",
-          badge: "",
           customFeatures: ["Feat B"],
           order: 2,
         },
@@ -369,7 +380,6 @@ describe("Packages CMS & Master Data Use Cases", () => {
           id: "card-1",
           packageId: "pkg-1",
           thumbnailUrl: "/a-new.webp",
-          badge: "New Badge",
           customFeatures: ["Feat A"],
           order: 1,
         },
@@ -407,6 +417,82 @@ describe("Packages CMS & Master Data Use Cases", () => {
     });
   });
 
+  describe("syncPackageCardsWithMaster", () => {
+    const seededPkg: PackageWithAddons = {
+      ...mockPackage,
+      id: "uuid-single-1",
+      slug: "single-package-1",
+      title: "Single Package 1",
+      basePrice: 450000,
+      durationMinutes: 60,
+      editQuota: 25,
+      isActive: true,
+    };
+
+    const customPkg: PackageWithAddons = {
+      ...mockPackage,
+      id: "uuid-custom-1",
+      slug: "family-graduation",
+      title: "Family Graduation",
+      basePrice: 1200000,
+      durationMinutes: 90,
+      editQuota: 50,
+      isActive: true,
+    };
+
+    const inactivePkg: PackageWithAddons = {
+      ...mockPackage,
+      id: "uuid-inactive-1",
+      slug: "archived-tier",
+      title: "Archived Tier",
+      isActive: false,
+    };
+
+    it("hydrates default cards for active master packages when CMS cards are empty", () => {
+      const synced = syncPackageCardsWithMaster([], [seededPkg, customPkg, inactivePkg]);
+
+      expect(synced).toHaveLength(2);
+      expect(synced[0]).toMatchObject({
+        packageId: "uuid-single-1",
+        thumbnailUrl: "/logo-bg.jpg",
+        order: 1,
+      });
+      expect(synced[1]).toMatchObject({
+        packageId: "uuid-custom-1",
+        thumbnailUrl: "/logo-bg.jpg",
+        customFeatures: [],
+        order: 2,
+      });
+    });
+
+    it("preserves existing customized cards and appends newly added active master packages without duplicates", () => {
+      const existing = [
+        {
+          id: "custom-card-1",
+          packageId: "uuid-single-1",
+          thumbnailUrl: "https://storage.example.com/custom.webp",
+          customFeatures: ["Custom bullet"],
+          order: 1,
+        },
+      ];
+
+      const synced = syncPackageCardsWithMaster(existing, [seededPkg, customPkg]);
+
+      expect(synced).toHaveLength(2);
+      expect(synced[0]).toMatchObject({
+        id: "custom-card-1",
+        packageId: "uuid-single-1",
+        thumbnailUrl: "https://storage.example.com/custom.webp",
+        customFeatures: ["Custom bullet"],
+        order: 1,
+      });
+      expect(synced[1]).toMatchObject({
+        packageId: "uuid-custom-1",
+        order: 2,
+      });
+    });
+  });
+
   describe("Storefront & CmsPackagesEditor structural integration", () => {
     it("wires Home page to CMS cards and PackageRepository without hardcoded pkg1..pkg4 fallbacks in primary render", async () => {
       const fs = await import("node:fs");
@@ -420,10 +506,26 @@ describe("Packages CMS & Master Data Use Cases", () => {
         path.join(process.cwd(), "src/modules/content/components/cms-packages-editor.tsx"),
         "utf-8",
       );
+      const packagesPageSource = fs.readFileSync(
+        path.join(process.cwd(), "src/app/packages/page.tsx"),
+        "utf-8",
+      );
+      const sharedCardPath = path.join(
+        process.cwd(),
+        "src/modules/content/components/package-showcase-card.tsx",
+      );
 
+      expect(fs.existsSync(sharedCardPath)).toBe(true);
+      expect(homeSource).toContain("PackageShowcaseCard");
+      expect(flowSource).toContain("PackageShowcaseCard");
+      expect(editorSource).toContain("PackageShowcaseCard");
       expect(homeSource).toContain("resolvePackageShowcaseCards");
       expect(homeSource).toContain("PackageRepository");
-      expect(flowSource).toContain("pkg.badge");
+      expect(flowSource).not.toContain("labels.summarySlotBadge");
+      expect(flowSource).toContain("useLocale");
+      expect(flowSource).toContain("!instagram.trim()");
+      expect(flowSource).toContain("!location.trim()");
+      expect(packagesPageSource).toContain("percent: globalDpPercent");
       expect(editorSource).not.toContain("sm:gap-0");
       expect(editorSource).toContain("sm:gap-2");
     });

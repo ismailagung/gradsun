@@ -8,6 +8,7 @@ import {
   Laptop,
   Loader2,
   Plus,
+  RefreshCw,
   RotateCcw,
   Save,
   Smartphone,
@@ -58,21 +59,31 @@ import {
   hasCardsChanges,
   hasIntroChanges,
   normalizeCardOrders,
+  syncPackageCardsWithMaster,
 } from "../services/package-showcase.service";
 import { ImageUploaderField } from "./image-uploader-field";
+import { PackageShowcaseCard } from "./package-showcase-card";
 
 interface CmsPackagesEditorProps {
   initialContent: PackagesCms;
+  syncedInitialCards?: PackageCardPresentation[];
   availablePackages: PackageWithAddons[];
 }
 
-export function CmsPackagesEditor({ initialContent, availablePackages }: CmsPackagesEditorProps) {
+export function CmsPackagesEditor({
+  initialContent,
+  syncedInitialCards,
+  availablePackages,
+}: CmsPackagesEditorProps) {
   const tCms = useTranslations("adminCms");
   const tPackages = useTranslations("adminPackages");
   const tPkgSummary = useTranslations("packagesSummary");
 
   const [persistedContent, setPersistedContent] = useState<PackagesCms>(initialContent);
-  const [content, setContent] = useState<PackagesCms>(initialContent);
+  const [content, setContent] = useState<PackagesCms>(() => ({
+    ...initialContent,
+    cards: syncedInitialCards ?? initialContent.cards,
+  }));
   const [device, setDevice] = useState<"desktop" | "mobile">("desktop");
 
   // Section 1: Intro state
@@ -99,7 +110,6 @@ export function CmsPackagesEditor({ initialContent, availablePackages }: CmsPack
   // Card Form State
   const [cardPackageId, setCardPackageId] = useState("");
   const [cardThumbnailUrl, setCardThumbnailUrl] = useState("/logo-bg.jpg");
-  const [cardBadge, setCardBadge] = useState("");
   const [cardFeatures, setCardFeatures] = useState<string[]>([]);
   const [cardOrder, setCardOrder] = useState(0);
 
@@ -180,9 +190,17 @@ export function CmsPackagesEditor({ initialContent, availablePackages }: CmsPack
   const handleResetCards = () => {
     setContent((prev) => ({
       ...prev,
-      cards: normalizeCardOrders(DEFAULT_PACKAGES_CONTENT.cards),
+      cards: syncPackageCardsWithMaster([], availablePackages),
     }));
     setIsResetCardsDialogOpen(false);
+    setSavedCards(false);
+  };
+
+  const handleSyncFromMaster = () => {
+    setContent((prev) => ({
+      ...prev,
+      cards: syncPackageCardsWithMaster(prev.cards, availablePackages),
+    }));
     setSavedCards(false);
   };
 
@@ -191,7 +209,6 @@ export function CmsPackagesEditor({ initialContent, availablePackages }: CmsPack
     setEditingCardId(null);
     setCardPackageId(activePackages[0]?.id || "");
     setCardThumbnailUrl("/logo-bg.jpg");
-    setCardBadge("");
     setCardFeatures(["", ""]);
     setCardOrder((content.cards.length ?? 0) + 1);
     setIsCardDialogOpen(true);
@@ -201,7 +218,6 @@ export function CmsPackagesEditor({ initialContent, availablePackages }: CmsPack
     setEditingCardId(card.id);
     setCardPackageId(card.packageId);
     setCardThumbnailUrl(card.thumbnailUrl);
-    setCardBadge(card.badge || "");
     setCardFeatures(
       card.customFeatures && card.customFeatures.length > 0 ? card.customFeatures : [""],
     );
@@ -245,7 +261,6 @@ export function CmsPackagesEditor({ initialContent, availablePackages }: CmsPack
                   ...c,
                   packageId: cardPackageId,
                   thumbnailUrl: cardThumbnailUrl,
-                  badge: cardBadge.trim(),
                   customFeatures: cleanFeatures,
                   order: cardOrder,
                 }
@@ -258,7 +273,6 @@ export function CmsPackagesEditor({ initialContent, availablePackages }: CmsPack
         id: `card-${Date.now()}`,
         packageId: cardPackageId,
         thumbnailUrl: cardThumbnailUrl,
-        badge: cardBadge.trim(),
         customFeatures: cleanFeatures,
         order: cardOrder,
       };
@@ -467,14 +481,26 @@ export function CmsPackagesEditor({ initialContent, availablePackages }: CmsPack
                   </div>
                   <CardDescription className="text-xs">{tCms("dialogCardDesc")}</CardDescription>
                 </div>
-                <Button
-                  size="sm"
-                  className="h-8 text-xs gap-1.5 shrink-0"
-                  onClick={openAddCardDialog}
-                >
-                  <Plus className="size-3.5" />
-                  <span>{tCms("btnAddPackageCard")}</span>
-                </Button>
+                <div className="flex items-center gap-2 shrink-0">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="h-8 text-xs gap-1.5 shrink-0"
+                    onClick={handleSyncFromMaster}
+                  >
+                    <RefreshCw className="size-3.5" />
+                    <span>{tCms("btnSyncMasterPackages")}</span>
+                  </Button>
+                  <Button
+                    size="sm"
+                    className="h-8 text-xs gap-1.5 shrink-0"
+                    onClick={openAddCardDialog}
+                  >
+                    <Plus className="size-3.5" />
+                    <span>{tCms("btnAddPackageCard")}</span>
+                  </Button>
+                </div>
               </div>
             </CardHeader>
             <CardContent className="space-y-3 pt-4">
@@ -504,6 +530,7 @@ export function CmsPackagesEditor({ initialContent, availablePackages }: CmsPack
                               alt={linkedPkg?.title || card.packageId}
                               fill
                               unoptimized
+                              referrerPolicy="no-referrer"
                               className="object-cover"
                             />
                           </div>
@@ -514,14 +541,6 @@ export function CmsPackagesEditor({ initialContent, availablePackages }: CmsPack
                               <span className="font-medium text-xs text-foreground truncate">
                                 {linkedPkg ? linkedPkg.title : tCms("unlinkedPackageWarning")}
                               </span>
-                              {card.badge && (
-                                <Badge
-                                  variant="secondary"
-                                  className="text-[10px] px-1.5 py-0 font-medium"
-                                >
-                                  {card.badge}
-                                </Badge>
-                              )}
                               {linkedPkg && !linkedPkg.isActive ? (
                                 <Badge
                                   variant="outline"
@@ -665,86 +684,31 @@ export function CmsPackagesEditor({ initialContent, availablePackages }: CmsPack
                       const linkedPkg = findLinkedPackage(card.packageId);
                       const isInactivePkg = Boolean(linkedPkg && !linkedPkg.isActive);
                       return (
-                        <div
+                        <PackageShowcaseCard
                           key={card.id}
-                          className={`rounded-t-[4rem] rounded-b-2xl border bg-card p-3 shadow-xs flex flex-col justify-between ${
-                            isInactivePkg ? "opacity-60 border-dashed" : ""
-                          }`}
-                        >
-                          <div>
-                            {/* Arched Top Image */}
-                            <div className="relative aspect-[3/4] rounded-t-[3.5rem] rounded-b-xl overflow-hidden bg-muted mb-3">
-                              <Image
-                                src={card.thumbnailUrl}
-                                alt={linkedPkg?.title || "Package thumbnail"}
-                                fill
-                                unoptimized
-                                className="object-cover"
-                              />
-                              {card.badge && (
-                                <Badge className="absolute top-2.5 left-2.5 bg-background/90 text-foreground backdrop-blur-xs text-[10px] font-medium shadow-xs border">
-                                  {card.badge}
-                                </Badge>
-                              )}
-                              {isInactivePkg ? (
-                                <Badge
-                                  variant="outline"
-                                  className="absolute bottom-2.5 left-2.5 bg-background/90 border-amber-500/50 text-amber-600 dark:text-amber-400 text-[10px]"
-                                >
-                                  {tCms("hiddenOnStorefrontBadge")}
-                                </Badge>
-                              ) : null}
-                            </div>
-
-                            {/* Title, Price Badge & Quota Scope */}
-                            <div className="flex flex-col gap-1.5 px-1">
-                              <div className="flex items-center justify-between gap-2">
-                                <h3 className="font-serif text-sm font-bold text-foreground">
-                                  {linkedPkg ? linkedPkg.title : tCms("unlinkedPackageWarning")}
-                                </h3>
-                                <Badge
-                                  variant="outline"
-                                  className="text-[11px] font-semibold border-primary/40 text-primary shrink-0"
-                                >
-                                  {linkedPkg ? formatIdrPrice(linkedPkg.basePrice) : "-"}
-                                </Badge>
-                              </div>
-                              {linkedPkg && (
-                                <p className="text-[11px] font-medium text-foreground/80">
-                                  {tPkgSummary("cardScopeLabel", { count: linkedPkg.editQuota })}
-                                </p>
-                              )}
-
-                              {/* Features list */}
-                              {card.customFeatures.length > 0 && (
-                                <ul className="space-y-1 pt-2 text-[11px] text-muted-foreground border-t border-border/50">
-                                  {card.customFeatures.map((feat) => (
-                                    <li
-                                      key={`${card.id}-${feat}`}
-                                      className="flex items-start gap-1.5"
-                                    >
-                                      <Check className="size-3 text-primary shrink-0 mt-0.5" />
-                                      <span>{feat}</span>
-                                    </li>
-                                  ))}
-                                </ul>
-                              )}
-                            </div>
-                          </div>
-
-                          <div className="pt-2 mt-3 border-t border-border/60 flex items-center justify-between px-1">
-                            <Badge variant="secondary" className="text-[10px] font-normal">
-                              {linkedPkg
-                                ? tPkgSummary("cardDurationLabel", {
-                                    minutes: linkedPkg.durationMinutes,
-                                  })
-                                : "-"}
-                            </Badge>
-                            <span className="text-[11px] font-medium text-primary underline-offset-4 hover:underline">
-                              {tPkgSummary("viewDetails")}
-                            </span>
-                          </div>
-                        </div>
+                          title={linkedPkg ? linkedPkg.title : tCms("unlinkedPackageWarning")}
+                          description={linkedPkg?.description}
+                          price={linkedPkg ? formatIdrPrice(linkedPkg.basePrice) : "-"}
+                          scope={
+                            linkedPkg
+                              ? tPkgSummary("cardScopeLabel", { count: linkedPkg.editQuota })
+                              : "-"
+                          }
+                          duration={
+                            linkedPkg
+                              ? tPkgSummary("cardDurationLabel", {
+                                  minutes: linkedPkg.durationMinutes,
+                                })
+                              : "-"
+                          }
+                          thumbnailUrl={card.thumbnailUrl}
+                          imageAlt={linkedPkg?.title || card.packageId}
+                          features={card.customFeatures}
+                          ctaLabel={tPkgSummary("viewDetails")}
+                          inactiveLabel={
+                            isInactivePkg ? tCms("hiddenOnStorefrontBadge") : undefined
+                          }
+                        />
                       );
                     })}
                   </div>
@@ -828,42 +792,6 @@ export function CmsPackagesEditor({ initialContent, availablePackages }: CmsPack
               folder="packages"
               aspectRatio="arch"
             />
-
-            {/* Marketing Ribbon Badge */}
-            <div className="space-y-1.5">
-              <Label htmlFor="card-badge" className="text-xs font-medium">
-                {tCms("labelCardBadge")}
-              </Label>
-              <Input
-                id="card-badge"
-                value={cardBadge}
-                onChange={(e) => setCardBadge(e.target.value)}
-                placeholder={tCms("placeholderCardBadge")}
-                className="h-8 text-xs font-sans"
-              />
-              <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
-                <span className="text-[10px] text-muted-foreground">
-                  {tCms("labelQuickSuggestions")}
-                </span>
-                {[
-                  tCms("tagMostPopular"),
-                  tCms("tagBestValue"),
-                  tCms("tagClassicSolo"),
-                  tCms("tagLimitedEdition"),
-                ].map((suggestion) => (
-                  <Button
-                    key={suggestion}
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="h-5 text-[10px] px-2 py-0 rounded-full border-border bg-muted/30 text-muted-foreground hover:text-foreground hover:bg-muted"
-                    onClick={() => setCardBadge(suggestion)}
-                  >
-                    {suggestion}
-                  </Button>
-                ))}
-              </div>
-            </div>
 
             {/* Custom Features Bullets */}
             <div className="space-y-2 pt-2 border-t">
