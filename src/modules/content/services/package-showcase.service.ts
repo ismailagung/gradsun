@@ -4,6 +4,7 @@ import {
   type PackageCardPresentation,
   type PackagesCms,
 } from "../schemas/content-settings.schema";
+import { normalizeListOrders } from "./reorder-list.service";
 
 export interface ResolvedPackageCard {
   id: string;
@@ -70,7 +71,10 @@ function mapPackageToResolvedCard(
   };
 }
 
-/** Resolves CMS showcase cards joined with active master packages, sorted by card order. */
+/**
+ * Resolves CMS showcase cards joined with active master packages, sorted by card order.
+ * Automatically appends newly created active master packages and drops deleted/inactive ones.
+ */
 export function resolvePackageShowcaseCards(
   cards: PackageCardPresentation[],
   packages: PackageWithAddons[],
@@ -78,10 +82,14 @@ export function resolvePackageShowcaseCards(
   fallbackFeatures: string[] = [],
 ): ResolvedPackageCard[] {
   const activePackages = packages.filter((pkg) => pkg.isActive);
-  const sortedCards = [...cards].sort((a, b) => a.order - b.order);
+  if (activePackages.length === 0) {
+    return [];
+  }
 
-  const resolvedFromCms = sortedCards
-    .map((card) => {
+  const syncedCards = syncPackageCardsWithMaster(cards, activePackages, []);
+
+  return syncedCards
+    .map((card, index) => {
       const pkg = activePackages.find((p) => p.id === card.packageId || p.slug === card.packageId);
       if (!pkg) return null;
 
@@ -89,31 +97,15 @@ export function resolvePackageShowcaseCards(
         cardId: card.id,
         thumbnailUrl: card.thumbnailUrl || "/logo-bg.jpg",
         features: card.customFeatures.length > 0 ? card.customFeatures : fallbackFeatures,
-        order: card.order,
+        order: index + 1,
       });
     })
     .filter((item): item is ResolvedPackageCard => item !== null);
-
-  if (resolvedFromCms.length > 0) {
-    return resolvedFromCms;
-  }
-
-  return activePackages.map((pkg, index) =>
-    mapPackageToResolvedCard(pkg, downPaymentPercent, {
-      cardId: `fallback-${pkg.id}`,
-      thumbnailUrl: "/logo-bg.jpg",
-      features: fallbackFeatures,
-      order: index + 1,
-    }),
-  );
 }
 
 /** Re-sequences presentation card order values sequentially starting from 1. */
 export function normalizeCardOrders(cards: PackageCardPresentation[]): PackageCardPresentation[] {
-  return cards.map((card, index) => ({
-    ...card,
-    order: index + 1,
-  }));
+  return normalizeListOrders(cards);
 }
 
 /** Builds an isolated save payload for the packages intro section without committing draft card edits. */

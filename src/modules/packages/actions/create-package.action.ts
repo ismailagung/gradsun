@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { createSafeActionClient } from "next-safe-action";
 import { PackageRepository } from "../repositories/package.repository";
 import { createPackageSchema } from "../schemas/create-package.schema";
@@ -12,5 +13,12 @@ export const createPackageAction = actionClient
   .action(async ({ parsedInput }) => {
     const repository = new PackageRepository();
     const useCase = new CreatePackageUseCase(repository);
-    return await useCase.execute(parsedInput);
+    const created = await useCase.execute(parsedInput);
+
+    revalidatePath("/");
+    revalidatePath("/packages");
+    revalidatePath("/admin/packages");
+    revalidatePath("/admin/content/packages");
+
+    return created;
   });

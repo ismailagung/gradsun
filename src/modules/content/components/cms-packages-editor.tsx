@@ -1,14 +1,15 @@
 "use client";
 
+import { cn } from "cn";
 import {
   ArrowDown,
   ArrowUp,
   Check,
   Eye,
+  GripVertical,
   Laptop,
   Loader2,
   Plus,
-  RefreshCw,
   RotateCcw,
   Save,
   Smartphone,
@@ -38,13 +39,6 @@ import {
 } from "@/common/components/ui/dialog";
 import { Input } from "@/common/components/ui/input";
 import { Label } from "@/common/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/common/components/ui/select";
 import type { PackageWithAddons } from "@/modules/packages/repositories/package.repository";
 import { updatePackagesContentAction } from "../actions/update-packages-content.action";
 import {
@@ -61,6 +55,7 @@ import {
   normalizeCardOrders,
   syncPackageCardsWithMaster,
 } from "../services/package-showcase.service";
+import { reorderListItems } from "../services/reorder-list.service";
 import { ImageUploaderField } from "./image-uploader-field";
 import { PackageShowcaseCard } from "./package-showcase-card";
 
@@ -79,11 +74,13 @@ export function CmsPackagesEditor({
   const tPackages = useTranslations("adminPackages");
   const tPkgSummary = useTranslations("packagesSummary");
 
-  const [persistedContent, setPersistedContent] = useState<PackagesCms>(initialContent);
-  const [content, setContent] = useState<PackagesCms>(() => ({
+  const initialResolvedContent: PackagesCms = {
     ...initialContent,
     cards: syncedInitialCards ?? initialContent.cards,
-  }));
+  };
+
+  const [persistedContent, setPersistedContent] = useState<PackagesCms>(initialResolvedContent);
+  const [content, setContent] = useState<PackagesCms>(initialResolvedContent);
   const [device, setDevice] = useState<"desktop" | "mobile">("desktop");
 
   // Section 1: Intro state
@@ -98,14 +95,12 @@ export function CmsPackagesEditor({
 
   const isIntroDirty = hasIntroChanges(content, persistedContent);
   const isCardsDirty = hasCardsChanges(content, persistedContent);
-  const activePackages = availablePackages.filter((pkg) => pkg.isActive);
-  const inactivePackages = availablePackages.filter((pkg) => !pkg.isActive);
 
-  // Card Modal Dialogs
+  // Card Edit Modal Dialog & Drag State
   const [isCardDialogOpen, setIsCardDialogOpen] = useState(false);
   const [editingCardId, setEditingCardId] = useState<string | null>(null);
-  const [isDeleteCardDialogOpen, setIsDeleteCardDialogOpen] = useState(false);
-  const [deletingCard, setDeletingCard] = useState<PackageCardPresentation | null>(null);
+  const [draggedCardId, setDraggedCardId] = useState<string | null>(null);
+  const [dragOverCardId, setDragOverCardId] = useState<string | null>(null);
 
   // Card Form State
   const [cardPackageId, setCardPackageId] = useState("");
@@ -196,24 +191,7 @@ export function CmsPackagesEditor({
     setSavedCards(false);
   };
 
-  const handleSyncFromMaster = () => {
-    setContent((prev) => ({
-      ...prev,
-      cards: syncPackageCardsWithMaster(prev.cards, availablePackages),
-    }));
-    setSavedCards(false);
-  };
-
-  // Card CRUD Handlers
-  const openAddCardDialog = () => {
-    setEditingCardId(null);
-    setCardPackageId(activePackages[0]?.id || "");
-    setCardThumbnailUrl("/logo-bg.jpg");
-    setCardFeatures(["", ""]);
-    setCardOrder((content.cards.length ?? 0) + 1);
-    setIsCardDialogOpen(true);
-  };
-
+  // Card Edit Handler
   const openEditCardDialog = (card: PackageCardPresentation) => {
     setEditingCardId(card.id);
     setCardPackageId(card.packageId);
@@ -223,11 +201,6 @@ export function CmsPackagesEditor({
     );
     setCardOrder(card.order);
     setIsCardDialogOpen(true);
-  };
-
-  const openDeleteCardDialog = (card: PackageCardPresentation) => {
-    setDeletingCard(card);
-    setIsDeleteCardDialogOpen(true);
   };
 
   const handleAddFeatureBullet = () => {
@@ -247,71 +220,57 @@ export function CmsPackagesEditor({
   };
 
   const handleSaveCardModal = () => {
-    if (!cardPackageId) return;
+    if (!editingCardId || !cardPackageId) return;
 
     const cleanFeatures = cardFeatures.filter((f) => f.trim().length > 0);
 
-    if (editingCardId) {
-      setContent((prev) => ({
-        ...prev,
-        cards: normalizeCardOrders(
-          prev.cards.map((c) =>
-            c.id === editingCardId
-              ? {
-                  ...c,
-                  packageId: cardPackageId,
-                  thumbnailUrl: cardThumbnailUrl,
-                  customFeatures: cleanFeatures,
-                  order: cardOrder,
-                }
-              : c,
-          ),
+    setContent((prev) => ({
+      ...prev,
+      cards: normalizeCardOrders(
+        prev.cards.map((c) =>
+          c.id === editingCardId
+            ? {
+                ...c,
+                packageId: cardPackageId,
+                thumbnailUrl: cardThumbnailUrl,
+                customFeatures: cleanFeatures,
+                order: cardOrder,
+              }
+            : c,
         ),
-      }));
-    } else {
-      const newCard: PackageCardPresentation = {
-        id: `card-${Date.now()}`,
-        packageId: cardPackageId,
-        thumbnailUrl: cardThumbnailUrl,
-        customFeatures: cleanFeatures,
-        order: cardOrder,
-      };
-      setContent((prev) => ({
-        ...prev,
-        cards: normalizeCardOrders([...prev.cards, newCard]),
-      }));
-    }
+      ),
+    }));
 
     setSavedCards(false);
     setIsCardDialogOpen(false);
   };
 
-  const handleDeleteCardConfirm = () => {
-    if (!deletingCard) return;
+  const handleMoveCard = (index: number, direction: "up" | "down") => {
+    const targetIndex = direction === "up" ? index - 1 : index + 1;
     setContent((prev) => ({
       ...prev,
-      cards: normalizeCardOrders(prev.cards.filter((c) => c.id !== deletingCard.id)),
+      cards: reorderListItems(prev.cards, index, targetIndex),
     }));
     setSavedCards(false);
-    setIsDeleteCardDialogOpen(false);
-    setDeletingCard(null);
   };
 
-  const handleMoveCard = (index: number, direction: "up" | "down") => {
+  const handleDropCard = (targetCardId: string) => {
+    if (!draggedCardId || draggedCardId === targetCardId) {
+      setDraggedCardId(null);
+      setDragOverCardId(null);
+      return;
+    }
+
     setContent((prev) => {
-      const newCards = [...prev.cards];
-      const targetIndex = direction === "up" ? index - 1 : index + 1;
-      if (targetIndex < 0 || targetIndex >= newCards.length) return prev;
-
-      const temp = newCards[index];
-      newCards[index] = newCards[targetIndex];
-      newCards[targetIndex] = temp;
-
+      const fromIndex = prev.cards.findIndex((c) => c.id === draggedCardId);
+      const toIndex = prev.cards.findIndex((c) => c.id === targetCardId);
       return {
         ...prev,
-        cards: normalizeCardOrders(newCards),
+        cards: reorderListItems(prev.cards, fromIndex, toIndex),
       };
     });
+    setDraggedCardId(null);
+    setDragOverCardId(null);
     setSavedCards(false);
   };
 
@@ -479,28 +438,14 @@ export function CmsPackagesEditor({
                       </Badge>
                     ) : null}
                   </div>
-                  <CardDescription className="text-xs">{tCms("dialogCardDesc")}</CardDescription>
+                  <CardDescription className="text-xs">{tCms("autoSyncNotice")}</CardDescription>
                 </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="h-8 text-xs gap-1.5 shrink-0"
-                    onClick={handleSyncFromMaster}
-                  >
-                    <RefreshCw className="size-3.5" />
-                    <span>{tCms("btnSyncMasterPackages")}</span>
-                  </Button>
-                  <Button
-                    size="sm"
-                    className="h-8 text-xs gap-1.5 shrink-0"
-                    onClick={openAddCardDialog}
-                  >
-                    <Plus className="size-3.5" />
-                    <span>{tCms("btnAddPackageCard")}</span>
-                  </Button>
-                </div>
+                <Badge
+                  variant="outline"
+                  className="text-[10px] font-medium shrink-0 self-start sm:self-auto"
+                >
+                  {tCms("autoSyncBadge")}
+                </Badge>
               </div>
             </CardHeader>
             <CardContent className="space-y-3 pt-4">
@@ -509,15 +454,45 @@ export function CmsPackagesEditor({
                   {tCms("noPackageCards")}
                 </div>
               ) : (
-                <div className="space-y-2">
+                <ul className="space-y-2">
                   {content.cards.map((card, index) => {
                     const linkedPkg = findLinkedPackage(card.packageId);
+                    const isDragged = draggedCardId === card.id;
+                    const isDropTarget =
+                      dragOverCardId === card.id && draggedCardId !== null && !isDragged;
+
                     return (
-                      <div
+                      <li
                         key={card.id}
-                        className="flex items-center justify-between gap-3 p-3 border rounded-xl bg-card hover:bg-muted/20 transition-colors shadow-2xs"
+                        draggable
+                        onDragStart={(e) => {
+                          e.dataTransfer.effectAllowed = "move";
+                          e.dataTransfer.setData("text/plain", card.id);
+                          setDraggedCardId(card.id);
+                        }}
+                        onDragOver={(e) => {
+                          e.preventDefault();
+                          e.dataTransfer.dropEffect = "move";
+                          if (dragOverCardId !== card.id) {
+                            setDragOverCardId(card.id);
+                          }
+                        }}
+                        onDrop={(e) => {
+                          e.preventDefault();
+                          handleDropCard(card.id);
+                        }}
+                        onDragEnd={() => {
+                          setDraggedCardId(null);
+                          setDragOverCardId(null);
+                        }}
+                        className={cn(
+                          "flex items-center justify-between gap-3 p-3 border rounded-xl bg-card hover:bg-muted/20 transition-colors shadow-2xs cursor-grab active:cursor-grabbing",
+                          isDragged && "opacity-50 bg-muted/40",
+                          isDropTarget && "border-primary/50 bg-primary/5 ring-1 ring-primary/30",
+                        )}
                       >
-                        <div className="flex items-center gap-3 min-w-0">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <GripVertical className="size-3.5 text-muted-foreground shrink-0" />
                           {/* Card order badge */}
                           <span className="text-[11px] font-mono font-medium text-muted-foreground w-5 text-center shrink-0">
                             {tCms("cardOrderNumber", { order: index + 1 })}
@@ -586,20 +561,11 @@ export function CmsPackagesEditor({
                           >
                             <span>{tCms("btnEditCard")}</span>
                           </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
-                            onClick={() => openDeleteCardDialog(card)}
-                            aria-label={tCms("btnDeleteCard")}
-                          >
-                            <Trash2 className="size-3" />
-                          </Button>
                         </div>
-                      </div>
+                      </li>
                     );
                   })}
-                </div>
+                </ul>
               )}
             </CardContent>
             <CardFooter className="flex items-center justify-between border-t pt-3 bg-muted/10">
@@ -729,7 +695,7 @@ export function CmsPackagesEditor({
               </div>
               <div className="min-w-0">
                 <DialogTitle className="font-serif text-lg font-semibold text-foreground">
-                  {editingCardId ? tCms("dialogEditCardTitle") : tCms("dialogAddCardTitle")}
+                  {tCms("dialogEditCardTitle")}
                 </DialogTitle>
                 <DialogDescription className="text-xs font-sans text-muted-foreground mt-0.5">
                   {tCms("dialogCardDesc")}
@@ -739,48 +705,40 @@ export function CmsPackagesEditor({
           </DialogHeader>
 
           <div className="space-y-4 py-3">
-            {/* Select Master Package */}
+            {/* Linked Master Package (Read-only, auto-synced 1:1) */}
             <div className="space-y-1.5">
               <Label className="text-xs font-medium">{tCms("labelSelectPackage")}</Label>
-              <Select value={cardPackageId} onValueChange={setCardPackageId}>
-                <SelectTrigger className="h-8 text-xs w-full">
-                  <SelectValue placeholder={tCms("labelSelectPackage")} />
-                </SelectTrigger>
-                <SelectContent>
-                  {activePackages.map((pkg) => (
-                    <SelectItem key={pkg.id} value={pkg.id} className="text-xs">
-                      {`${pkg.title} (${formatIdrPrice(pkg.basePrice)})`}
-                    </SelectItem>
-                  ))}
-                  {inactivePackages.map((pkg) => (
-                    <SelectItem key={pkg.id} value={pkg.id} disabled className="text-xs opacity-60">
-                      {`${pkg.title} (${formatIdrPrice(pkg.basePrice)}) [${tCms("inactivePackageBadge")}]`}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              {selectedPkgDetails ? (
+                <div className="rounded-lg border bg-muted/30 p-3 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-medium text-xs text-foreground">
+                      {selectedPkgDetails.title}
+                    </span>
+                    <Badge variant="outline" className="font-mono text-[11px]">
+                      {formatIdrPrice(selectedPkgDetails.basePrice)}
+                    </Badge>
+                  </div>
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <Badge
+                      variant="outline"
+                      className="text-[10px] py-0 px-2 font-normal text-muted-foreground border-border bg-background"
+                    >
+                      {`${selectedPkgDetails.durationMinutes} ${tPackages("minutesSuffix")}`}
+                    </Badge>
+                    <Badge
+                      variant="outline"
+                      className="text-[10px] py-0 px-2 font-normal text-muted-foreground border-border bg-background"
+                    >
+                      {`${selectedPkgDetails.editQuota} ${tPackages("photosSuffix")}`}
+                    </Badge>
+                  </div>
+                </div>
+              ) : null}
 
               {selectedPkgDetails && !selectedPkgDetails.isActive ? (
                 <p className="text-[11px] text-amber-600 dark:text-amber-400">
                   {tCms("inactivePackageWarning")}
                 </p>
-              ) : null}
-
-              {selectedPkgDetails ? (
-                <div className="flex items-center gap-1.5 pt-1 flex-wrap">
-                  <Badge
-                    variant="outline"
-                    className="text-[10px] py-0 px-2 font-normal text-muted-foreground border-border bg-muted/40"
-                  >
-                    {`${selectedPkgDetails.durationMinutes} ${tPackages("minutesSuffix")}`}
-                  </Badge>
-                  <Badge
-                    variant="outline"
-                    className="text-[10px] py-0 px-2 font-normal text-muted-foreground border-border bg-muted/40"
-                  >
-                    {`${selectedPkgDetails.editQuota} ${tPackages("photosSuffix")}`}
-                  </Badge>
-                </div>
               ) : null}
             </div>
 
@@ -853,37 +811,6 @@ export function CmsPackagesEditor({
             <Button size="sm" className="h-8 text-xs gap-1.5" onClick={handleSaveCardModal}>
               <Check className="size-3.5" />
               <span>{tPackages("btnSave")}</span>
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* Delete Card Confirmation Dialog */}
-      <Dialog open={isDeleteCardDialogOpen} onOpenChange={setIsDeleteCardDialogOpen}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle className="font-serif">{tCms("dialogDeleteCardTitle")}</DialogTitle>
-            <DialogDescription className="text-xs font-sans">
-              {tCms("dialogDeleteCardDesc")}
-            </DialogDescription>
-          </DialogHeader>
-
-          <DialogFooter className="gap-2 sm:gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-8 text-xs"
-              onClick={() => setIsDeleteCardDialogOpen(false)}
-            >
-              {tPackages("btnCancel")}
-            </Button>
-            <Button
-              variant="destructive"
-              size="sm"
-              className="h-8 text-xs"
-              onClick={handleDeleteCardConfirm}
-            >
-              {tCms("btnDeleteCard")}
             </Button>
           </DialogFooter>
         </DialogContent>

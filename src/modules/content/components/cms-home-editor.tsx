@@ -1187,7 +1187,7 @@ export function CmsHomeEditor({ initialContent }: CmsHomeEditorProps) {
 
               {/* 6. STOREFRONT FOOTER PREVIEW */}
               <div className="px-4 py-3 bg-muted/40 text-center text-[10px] text-muted-foreground">
-                <span>{tCms("previewFooter")}</span>
+                <span>{tCms("previewFooter", { year: new Date().getFullYear() })}</span>
               </div>
             </div>
           </div>
