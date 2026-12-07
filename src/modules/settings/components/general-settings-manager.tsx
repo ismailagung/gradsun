@@ -59,6 +59,7 @@ import { ImageUploaderField } from "@/modules/content/components/image-uploader-
 import { normalizeCodeSegment } from "@/modules/reservations/services/booking-code.service";
 import { updateGeneralSettingsAction } from "../actions/update-general-settings.action";
 import { DEFAULT_GENERAL_SETTINGS, type GeneralSettings } from "../schemas/general-settings.schema";
+import { formatFooterCopyright } from "../services/footer-copyright.service";
 
 interface GeneralSettingsManagerProps {
   initialSettings: GeneralSettings;
@@ -807,6 +808,16 @@ export function GeneralSettingsManager({ initialSettings }: GeneralSettingsManag
                     onChange={(e) => handleFooterChange("copyrightText", e.target.value)}
                     placeholder={t("placeholderCopyright")}
                   />
+                  <p className="text-[11px] text-muted-foreground">
+                    {t("hintCopyrightPreview", {
+                      preview: formatFooterCopyright({
+                        year: new Date().getFullYear(),
+                        brandName: settings.branding.brandName,
+                        copyrightText: settings.footer.copyrightText,
+                        fallbackNotice: t("placeholderCopyright"),
+                      }),
+                    })}
+                  </p>
                 </div>
               </div>
 

@@ -8,6 +8,7 @@ import type {
   BrandingSettings,
   FooterSettings,
 } from "@/modules/settings/schemas/general-settings.schema";
+import { formatFooterCopyright } from "@/modules/settings/services/footer-copyright.service";
 
 interface SiteFooterProps {
   footer?: FooterSettings;
@@ -36,6 +37,13 @@ export function SiteFooter({ footer, branding }: SiteFooterProps) {
   const showIg = footer?.showInstagram ?? true;
   const showTiktok = footer?.showTiktok ?? false;
   const showYoutube = footer?.showYoutube ?? false;
+  const copyrightLine = formatFooterCopyright({
+    year: new Date().getFullYear(),
+    brandName,
+    copyrightText: footer?.copyrightText,
+    fallbackBrandName: tNav("brand"),
+    fallbackNotice: tFoot("copyrightDefault"),
+  });
 
   return (
     <footer className="border-t border-border bg-card pt-14 pb-8 px-4 sm:px-6 lg:px-8 mt-auto print:hidden">
@@ -136,7 +144,7 @@ export function SiteFooter({ footer, branding }: SiteFooterProps) {
       </div>
 
       <div className="mx-auto max-w-7xl pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted-foreground">
-        <p>{tFoot("copyright")}</p>
+        <p>{copyrightLine}</p>
         <div className="flex items-center gap-4">
           <Link href="/terms" className="hover:text-foreground transition-colors">
             {tFoot("terms")}

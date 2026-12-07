@@ -630,7 +630,7 @@
     "sampleTesti3Quote": "Reservasi lancar dan sesi foto sangat santai. Benar-benar studio wisuda terbaik.",
     "sampleTesti3Author": "Clarissa A., S.Ked",
     "sampleYear": "Angkatan 2025",
-    "previewFooter": "© 2025 Gradsun Studio. Fotografi Wisuda Seni Murni.",
+    "previewFooter": "© {year} Gradsun Studio. Fotografi Wisuda Seni Murni.",
     "btnUploadImage": "Unggah Foto",
     "btnChangeImage": "Ganti Foto",
     "btnUploading": "Mengunggah ke Supabase...",
@@ -1034,6 +1034,7 @@
     "placeholderFooterDesc": "Potret wisuda editorial abadi...",
     "labelCopyright": "Catatan Hak Cipta",
     "placeholderCopyright": "All rights reserved.",
+    "hintCopyrightPreview": "Pratinjau publik: {preview}",
     "previewFooterTitle": "Pratinjau Langsung Footer",
     "previewFooterDesc": "Tampilan kontak dan tautan brand di bagian bawah halaman.",
     "sectionOrdersTitle": "Kebijakan Pemesanan & Pembayaran",
@@ -1267,7 +1268,8 @@
     "navTitle": "Navigasi Studio",
     "terms": "Syarat & Ketentuan",
     "staffPortal": "Studio Admin",
-    "copyright": "© 2025 Gradsun Studio. Hak cipta dilindungi undang-undang."
+    "copyright": "© 2025 Gradsun Studio. Hak cipta dilindungi undang-undang.",
+    "copyrightDefault": "Hak cipta dilindungi undang-undang."
   },
   "invoice": {
     "title": "Faktur Pemesanan",

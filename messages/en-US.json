@@ -630,7 +630,7 @@
     "sampleTesti3Quote": "Seamless booking and stress-free photo session. Truly the best commencement studio.",
     "sampleTesti3Author": "Clarissa A., S.Ked",
     "sampleYear": "Class of 2025",
-    "previewFooter": "© 2025 Gradsun Studio. Fine-Art Commencement Photography.",
+    "previewFooter": "© {year} Gradsun Studio. Fine-Art Commencement Photography.",
     "btnUploadImage": "Upload Photo",
     "btnChangeImage": "Change Photo",
     "btnUploading": "Uploading to Supabase...",
@@ -1034,6 +1034,7 @@
     "placeholderFooterDesc": "Timeless editorial graduation portraiture...",
     "labelCopyright": "Copyright Notice",
     "placeholderCopyright": "All rights reserved.",
+    "hintCopyrightPreview": "Public preview: {preview}",
     "previewFooterTitle": "Live Footer Preview",
     "previewFooterDesc": "Real-time preview of your contact details and brand links.",
     "sectionOrdersTitle": "Order Policies & Payment Methods",
@@ -1267,7 +1268,8 @@
     "navTitle": "Studio Navigation",
     "terms": "Terms & Conditions",
     "staffPortal": "Studio Admin",
-    "copyright": "© 2025 Gradsun Studio. All rights reserved."
+    "copyright": "© 2025 Gradsun Studio. All rights reserved.",
+    "copyrightDefault": "All rights reserved."
   },
   "invoice": {
     "title": "Booking Invoice",
