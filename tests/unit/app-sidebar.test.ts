@@ -71,4 +71,24 @@ describe("Admin App Sidebar Navigation Structure (TDD)", () => {
     expect(idJson.adminNav.contentPackages).toBe("Packages Page");
     expect(idJson.adminNav.contentTestimonials).toBe("Testimonials");
   });
+
+  it("omits the static studioStatus indicator from AppSidebar and message dictionaries", async () => {
+    const fs = await import("node:fs");
+    const path = await import("node:path");
+
+    const sidebarSource = fs.readFileSync(
+      path.join(process.cwd(), "src/common/components/app-sidebar.tsx"),
+      "utf-8",
+    );
+    const idJson = JSON.parse(
+      fs.readFileSync(path.join(process.cwd(), "messages/id-ID.json"), "utf-8"),
+    ) as { adminNav: Record<string, string> };
+    const enJson = JSON.parse(
+      fs.readFileSync(path.join(process.cwd(), "messages/en-US.json"), "utf-8"),
+    ) as { adminNav: Record<string, string> };
+
+    expect(sidebarSource).not.toContain("studioStatus");
+    expect(idJson.adminNav.studioStatus).toBeUndefined();
+    expect(enJson.adminNav.studioStatus).toBeUndefined();
+  });
 });

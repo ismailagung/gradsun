@@ -18,7 +18,7 @@
   * Build pure A4 PDF generator (`invoice-pdf.service.ts`) with studio letterhead logo and boxed financial breakdown table for DP Invoice, Admin Remaining Balance Invoice, Admin Full Settlement Receipt, and status-aware Track Order PDF downloads ([#168](https://github.com/ismailagung/gradsun/issues/168), [#170](https://github.com/ismailagung/gradsun/issues/170))
   * Launch `Testimonial` model, open public review form, and `/admin/content/testimonials` moderation workflow ([#164](https://github.com/ismailagung/gradsun/issues/164), [#166](https://github.com/ismailagung/gradsun/issues/166))
   * Add `HAPUS`-confirmed single and bulk deletion across bookings history and admin management tables ([#160](https://github.com/ismailagung/gradsun/issues/160))
-  * Activate Better Auth `Session`/`Account`/`Verification` persistence, server session guards, `superadmin@gradsun.studio` recovery-locked + `admin@gradsun.studio` RBAC accounts, and `/admin/password` management page with password visibility toggles ([#172](https://github.com/ismailagung/gradsun/issues/172), [#174](https://github.com/ismailagung/gradsun/issues/174))
+  * Activate Better Auth `Session`/`Account`/`Verification` persistence, server session guards, role-based recovery-locked Superadmin + Admin accounts, and `/admin/password` management page with password visibility toggles ([#172](https://github.com/ismailagung/gradsun/issues/172), [#174](https://github.com/ismailagung/gradsun/issues/174))
 
 ### Changed & Fixed
 
