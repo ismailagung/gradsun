@@ -51,6 +51,14 @@ import {
   type PackageCardPresentation,
   type PackagesCms,
 } from "../schemas/content-settings.schema";
+import {
+  buildCardsSavePayload,
+  buildIntroSavePayload,
+  formatIdrPrice,
+  hasCardsChanges,
+  hasIntroChanges,
+  normalizeCardOrders,
+} from "../services/package-showcase.service";
 import { ImageUploaderField } from "./image-uploader-field";
 
 interface CmsPackagesEditorProps {
@@ -61,11 +69,13 @@ interface CmsPackagesEditorProps {
 export function CmsPackagesEditor({ initialContent, availablePackages }: CmsPackagesEditorProps) {
   const tCms = useTranslations("adminCms");
   const tPackages = useTranslations("adminPackages");
+  const tPkgSummary = useTranslations("packagesSummary");
 
+  const [persistedContent, setPersistedContent] = useState<PackagesCms>(initialContent);
   const [content, setContent] = useState<PackagesCms>(initialContent);
   const [device, setDevice] = useState<"desktop" | "mobile">("desktop");
 
-  // Section 1: Intro & Vow state
+  // Section 1: Intro state
   const [savingIntro, setSavingIntro] = useState(false);
   const [savedIntro, setSavedIntro] = useState(false);
   const [isResetIntroDialogOpen, setIsResetIntroDialogOpen] = useState(false);
@@ -74,6 +84,11 @@ export function CmsPackagesEditor({ initialContent, availablePackages }: CmsPack
   const [savingCards, setSavingCards] = useState(false);
   const [savedCards, setSavedCards] = useState(false);
   const [isResetCardsDialogOpen, setIsResetCardsDialogOpen] = useState(false);
+
+  const isIntroDirty = hasIntroChanges(content, persistedContent);
+  const isCardsDirty = hasCardsChanges(content, persistedContent);
+  const activePackages = availablePackages.filter((pkg) => pkg.isActive);
+  const inactivePackages = availablePackages.filter((pkg) => !pkg.isActive);
 
   // Card Modal Dialogs
   const [isCardDialogOpen, setIsCardDialogOpen] = useState(false);
@@ -90,14 +105,6 @@ export function CmsPackagesEditor({ initialContent, availablePackages }: CmsPack
 
   const isMobile = device === "mobile";
 
-  const formatPrice = (val: number) => {
-    return new Intl.NumberFormat("id-ID", {
-      style: "currency",
-      currency: "IDR",
-      maximumFractionDigits: 0,
-    }).format(val);
-  };
-
   // Section 1 Handlers
   const handleIntroChange = (field: keyof Omit<PackagesCms, "cards">, value: string) => {
     setContent((prev) => ({
@@ -110,9 +117,20 @@ export function CmsPackagesEditor({ initialContent, availablePackages }: CmsPack
   const handleSaveIntro = async () => {
     setSavingIntro(true);
     try {
-      const res = await updatePackagesContentAction(content);
+      const payload = buildIntroSavePayload(content, persistedContent);
+      const res = await updatePackagesContentAction(payload);
       if (res?.data) {
-        setContent(res.data);
+        const saved = res.data;
+        setPersistedContent((prev) => ({
+          ...prev,
+          title: saved.title,
+          subtitle: saved.subtitle,
+        }));
+        setContent((prev) => ({
+          ...prev,
+          title: saved.title,
+          subtitle: saved.subtitle,
+        }));
         setSavedIntro(true);
         setTimeout(() => setSavedIntro(false), 3000);
       }
@@ -126,7 +144,6 @@ export function CmsPackagesEditor({ initialContent, availablePackages }: CmsPack
   const handleResetIntro = () => {
     setContent((prev) => ({
       ...prev,
-      seasonTag: DEFAULT_PACKAGES_CONTENT.seasonTag,
       title: DEFAULT_PACKAGES_CONTENT.title,
       subtitle: DEFAULT_PACKAGES_CONTENT.subtitle,
     }));
@@ -138,9 +155,18 @@ export function CmsPackagesEditor({ initialContent, availablePackages }: CmsPack
   const handleSaveCards = async () => {
     setSavingCards(true);
     try {
-      const res = await updatePackagesContentAction(content);
+      const payload = buildCardsSavePayload(content, persistedContent);
+      const res = await updatePackagesContentAction(payload);
       if (res?.data) {
-        setContent(res.data);
+        const saved = res.data;
+        setPersistedContent((prev) => ({
+          ...prev,
+          cards: saved.cards,
+        }));
+        setContent((prev) => ({
+          ...prev,
+          cards: saved.cards,
+        }));
         setSavedCards(true);
         setTimeout(() => setSavedCards(false), 3000);
       }
@@ -154,7 +180,7 @@ export function CmsPackagesEditor({ initialContent, availablePackages }: CmsPack
   const handleResetCards = () => {
     setContent((prev) => ({
       ...prev,
-      cards: DEFAULT_PACKAGES_CONTENT.cards,
+      cards: normalizeCardOrders(DEFAULT_PACKAGES_CONTENT.cards),
     }));
     setIsResetCardsDialogOpen(false);
     setSavedCards(false);
@@ -163,7 +189,7 @@ export function CmsPackagesEditor({ initialContent, availablePackages }: CmsPack
   // Card CRUD Handlers
   const openAddCardDialog = () => {
     setEditingCardId(null);
-    setCardPackageId(availablePackages[0]?.id || "");
+    setCardPackageId(activePackages[0]?.id || "");
     setCardThumbnailUrl("/logo-bg.jpg");
     setCardBadge("");
     setCardFeatures(["", ""]);
@@ -212,17 +238,19 @@ export function CmsPackagesEditor({ initialContent, availablePackages }: CmsPack
     if (editingCardId) {
       setContent((prev) => ({
         ...prev,
-        cards: prev.cards.map((c) =>
-          c.id === editingCardId
-            ? {
-                ...c,
-                packageId: cardPackageId,
-                thumbnailUrl: cardThumbnailUrl,
-                badge: cardBadge.trim(),
-                customFeatures: cleanFeatures,
-                order: cardOrder,
-              }
-            : c,
+        cards: normalizeCardOrders(
+          prev.cards.map((c) =>
+            c.id === editingCardId
+              ? {
+                  ...c,
+                  packageId: cardPackageId,
+                  thumbnailUrl: cardThumbnailUrl,
+                  badge: cardBadge.trim(),
+                  customFeatures: cleanFeatures,
+                  order: cardOrder,
+                }
+              : c,
+          ),
         ),
       }));
     } else {
@@ -236,10 +264,11 @@ export function CmsPackagesEditor({ initialContent, availablePackages }: CmsPack
       };
       setContent((prev) => ({
         ...prev,
-        cards: [...prev.cards, newCard],
+        cards: normalizeCardOrders([...prev.cards, newCard]),
       }));
     }
 
+    setSavedCards(false);
     setIsCardDialogOpen(false);
   };
 
@@ -247,8 +276,9 @@ export function CmsPackagesEditor({ initialContent, availablePackages }: CmsPack
     if (!deletingCard) return;
     setContent((prev) => ({
       ...prev,
-      cards: prev.cards.filter((c) => c.id !== deletingCard.id),
+      cards: normalizeCardOrders(prev.cards.filter((c) => c.id !== deletingCard.id)),
     }));
+    setSavedCards(false);
     setIsDeleteCardDialogOpen(false);
     setDeletingCard(null);
   };
@@ -265,9 +295,10 @@ export function CmsPackagesEditor({ initialContent, availablePackages }: CmsPack
 
       return {
         ...prev,
-        cards: newCards.map((c, i) => ({ ...c, order: i + 1 })),
+        cards: normalizeCardOrders(newCards),
       };
     });
+    setSavedCards(false);
   };
 
   const findLinkedPackage = (pkgId: string) => {
@@ -336,13 +367,21 @@ export function CmsPackagesEditor({ initialContent, availablePackages }: CmsPack
           {/* SECTION 1: Headline, Narrative & Weather Guarantee Vow */}
           <Card className="bg-card shadow-xs">
             <CardHeader className="pb-3 border-b">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <div>
                   <CardTitle className="font-serif text-base font-semibold">
                     {tCms("sectionPackagesIntro")}
                   </CardTitle>
                   <CardDescription className="text-xs">{tCms("packagesDesc")}</CardDescription>
                 </div>
+                {isIntroDirty ? (
+                  <Badge
+                    variant="outline"
+                    className="border-amber-500/50 bg-amber-500/10 text-amber-600 dark:text-amber-400 text-[10px] shrink-0"
+                  >
+                    {tCms("unsavedChangesBadge")}
+                  </Badge>
+                ) : null}
               </div>
             </CardHeader>
             <CardContent className="space-y-4 pt-4">
@@ -413,9 +452,19 @@ export function CmsPackagesEditor({ initialContent, availablePackages }: CmsPack
             <CardHeader className="pb-3 border-b">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                 <div>
-                  <CardTitle className="font-serif text-base font-semibold">
-                    {tCms("sectionPackagesCards")}
-                  </CardTitle>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <CardTitle className="font-serif text-base font-semibold">
+                      {tCms("sectionPackagesCards")}
+                    </CardTitle>
+                    {isCardsDirty ? (
+                      <Badge
+                        variant="outline"
+                        className="border-amber-500/50 bg-amber-500/10 text-amber-600 dark:text-amber-400 text-[10px] shrink-0"
+                      >
+                        {tCms("unsavedChangesBadge")}
+                      </Badge>
+                    ) : null}
+                  </div>
                   <CardDescription className="text-xs">{tCms("dialogCardDesc")}</CardDescription>
                 </div>
                 <Button
@@ -473,9 +522,17 @@ export function CmsPackagesEditor({ initialContent, availablePackages }: CmsPack
                                   {card.badge}
                                 </Badge>
                               )}
+                              {linkedPkg && !linkedPkg.isActive ? (
+                                <Badge
+                                  variant="outline"
+                                  className="text-[10px] px-1.5 py-0 font-medium border-amber-500/50 bg-amber-500/10 text-amber-600 dark:text-amber-400"
+                                >
+                                  {tCms("inactivePackageBadge")}
+                                </Badge>
+                              ) : null}
                             </div>
                             <span className="text-[11px] text-muted-foreground font-mono">
-                              {`${linkedPkg ? formatPrice(linkedPkg.basePrice) : "-"} • ${tCms("cardHighlightsCount", { count: card.customFeatures.length })}`}
+                              {`${linkedPkg ? formatIdrPrice(linkedPkg.basePrice) : "-"} • ${tCms("cardHighlightsCount", { count: card.customFeatures.length })}`}
                             </span>
                           </div>
                         </div>
@@ -595,22 +652,28 @@ export function CmsPackagesEditor({ initialContent, availablePackages }: CmsPack
                 </div>
 
                 {/* Arched Showcase Cards Grid */}
-                <div className="pt-6">
+                <div className="pt-6 space-y-3">
+                  <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                    {tCms("previewHomeStorefrontNote")}
+                  </p>
                   <div
                     className={`grid gap-4 ${
-                      isMobile ? "grid-cols-1" : "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3"
+                      isMobile ? "grid-cols-1" : "grid-cols-1 sm:grid-cols-2"
                     }`}
                   >
                     {content.cards.map((card) => {
                       const linkedPkg = findLinkedPackage(card.packageId);
+                      const isInactivePkg = Boolean(linkedPkg && !linkedPkg.isActive);
                       return (
                         <div
                           key={card.id}
-                          className="rounded-t-[2.5rem] rounded-b-xl border bg-card p-3 shadow-2xs flex flex-col justify-between"
+                          className={`rounded-t-[4rem] rounded-b-2xl border bg-card p-3 shadow-xs flex flex-col justify-between ${
+                            isInactivePkg ? "opacity-60 border-dashed" : ""
+                          }`}
                         >
                           <div>
                             {/* Arched Top Image */}
-                            <div className="relative aspect-[3/4] rounded-t-[2.2rem] rounded-b-lg overflow-hidden bg-muted mb-3">
+                            <div className="relative aspect-[3/4] rounded-t-[3.5rem] rounded-b-xl overflow-hidden bg-muted mb-3">
                               <Image
                                 src={card.thumbnailUrl}
                                 alt={linkedPkg?.title || "Package thumbnail"}
@@ -623,42 +686,64 @@ export function CmsPackagesEditor({ initialContent, availablePackages }: CmsPack
                                   {card.badge}
                                 </Badge>
                               )}
+                              {isInactivePkg ? (
+                                <Badge
+                                  variant="outline"
+                                  className="absolute bottom-2.5 left-2.5 bg-background/90 border-amber-500/50 text-amber-600 dark:text-amber-400 text-[10px]"
+                                >
+                                  {tCms("hiddenOnStorefrontBadge")}
+                                </Badge>
+                              ) : null}
                             </div>
 
-                            {/* Title & Price */}
-                            <div className="space-y-1 mb-3">
-                              <h3 className="font-serif text-sm font-bold text-foreground">
-                                {linkedPkg ? linkedPkg.title : tCms("unlinkedPackageWarning")}
-                              </h3>
-                              <p className="font-mono text-xs font-semibold text-primary">
-                                {linkedPkg ? formatPrice(linkedPkg.basePrice) : "-"}
-                              </p>
+                            {/* Title, Price Badge & Quota Scope */}
+                            <div className="flex flex-col gap-1.5 px-1">
+                              <div className="flex items-center justify-between gap-2">
+                                <h3 className="font-serif text-sm font-bold text-foreground">
+                                  {linkedPkg ? linkedPkg.title : tCms("unlinkedPackageWarning")}
+                                </h3>
+                                <Badge
+                                  variant="outline"
+                                  className="text-[11px] font-semibold border-primary/40 text-primary shrink-0"
+                                >
+                                  {linkedPkg ? formatIdrPrice(linkedPkg.basePrice) : "-"}
+                                </Badge>
+                              </div>
                               {linkedPkg && (
-                                <p className="text-[10px] text-muted-foreground">
-                                  {`${linkedPkg.durationMinutes} ${tPackages("minutesSuffix")} • ${linkedPkg.editQuota} ${tPackages("photosSuffix")}`}
+                                <p className="text-[11px] font-medium text-foreground/80">
+                                  {tPkgSummary("cardScopeLabel", { count: linkedPkg.editQuota })}
                                 </p>
                               )}
-                            </div>
 
-                            {/* Features list */}
-                            {card.customFeatures.length > 0 && (
-                              <ul className="space-y-1 mb-4">
-                                {card.customFeatures.map((feat) => (
-                                  <li
-                                    key={`${card.id}-${feat}`}
-                                    className="flex items-start gap-1.5 text-[10px] text-muted-foreground"
-                                  >
-                                    <Check className="size-3 text-emerald-500 shrink-0 mt-0.5" />
-                                    <span>{feat}</span>
-                                  </li>
-                                ))}
-                              </ul>
-                            )}
+                              {/* Features list */}
+                              {card.customFeatures.length > 0 && (
+                                <ul className="space-y-1 pt-2 text-[11px] text-muted-foreground border-t border-border/50">
+                                  {card.customFeatures.map((feat) => (
+                                    <li
+                                      key={`${card.id}-${feat}`}
+                                      className="flex items-start gap-1.5"
+                                    >
+                                      <Check className="size-3 text-primary shrink-0 mt-0.5" />
+                                      <span>{feat}</span>
+                                    </li>
+                                  ))}
+                                </ul>
+                              )}
+                            </div>
                           </div>
 
-                          <Button size="sm" className="w-full h-7 text-[11px] mt-2">
-                            {tCms("btnBookTier")}
-                          </Button>
+                          <div className="pt-2 mt-3 border-t border-border/60 flex items-center justify-between px-1">
+                            <Badge variant="secondary" className="text-[10px] font-normal">
+                              {linkedPkg
+                                ? tPkgSummary("cardDurationLabel", {
+                                    minutes: linkedPkg.durationMinutes,
+                                  })
+                                : "-"}
+                            </Badge>
+                            <span className="text-[11px] font-medium text-primary underline-offset-4 hover:underline">
+                              {tPkgSummary("viewDetails")}
+                            </span>
+                          </div>
                         </div>
                       );
                     })}
@@ -698,13 +783,24 @@ export function CmsPackagesEditor({ initialContent, availablePackages }: CmsPack
                   <SelectValue placeholder={tCms("labelSelectPackage")} />
                 </SelectTrigger>
                 <SelectContent>
-                  {availablePackages.map((pkg) => (
+                  {activePackages.map((pkg) => (
                     <SelectItem key={pkg.id} value={pkg.id} className="text-xs">
-                      {`${pkg.title} (${formatPrice(pkg.basePrice)})`}
+                      {`${pkg.title} (${formatIdrPrice(pkg.basePrice)})`}
+                    </SelectItem>
+                  ))}
+                  {inactivePackages.map((pkg) => (
+                    <SelectItem key={pkg.id} value={pkg.id} disabled className="text-xs opacity-60">
+                      {`${pkg.title} (${formatIdrPrice(pkg.basePrice)}) [${tCms("inactivePackageBadge")}]`}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
+
+              {selectedPkgDetails && !selectedPkgDetails.isActive ? (
+                <p className="text-[11px] text-amber-600 dark:text-amber-400">
+                  {tCms("inactivePackageWarning")}
+                </p>
+              ) : null}
 
               {selectedPkgDetails ? (
                 <div className="flex items-center gap-1.5 pt-1 flex-wrap">
@@ -844,7 +940,7 @@ export function CmsPackagesEditor({ initialContent, availablePackages }: CmsPack
             </DialogDescription>
           </DialogHeader>
 
-          <DialogFooter className="gap-2 sm:gap-0">
+          <DialogFooter className="gap-2 sm:gap-2">
             <Button
               variant="outline"
               size="sm"
@@ -876,7 +972,7 @@ export function CmsPackagesEditor({ initialContent, availablePackages }: CmsPack
               {tCms("dialogResetPackagesIntroDesc")}
             </DialogDescription>
           </DialogHeader>
-          <DialogFooter className="gap-2 sm:gap-0">
+          <DialogFooter className="gap-2 sm:gap-2">
             <Button
               variant="outline"
               size="sm"
@@ -903,7 +999,7 @@ export function CmsPackagesEditor({ initialContent, availablePackages }: CmsPack
               {tCms("dialogResetPackagesCardsDesc")}
             </DialogDescription>
           </DialogHeader>
-          <DialogFooter className="gap-2 sm:gap-0">
+          <DialogFooter className="gap-2 sm:gap-2">
             <Button
               variant="outline"
               size="sm"

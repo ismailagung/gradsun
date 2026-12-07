@@ -38,6 +38,7 @@ import type { GeneralSettings } from "@/modules/settings/schemas/general-setting
 export interface PackageTierItem {
   id: string;
   title: string;
+  badge?: string;
   price: string;
   dpPrice: string;
   duration: string;
@@ -125,6 +126,7 @@ interface PackagesBookingFlowProps {
   labels: PackagesBookingFlowLabels;
   generalSettings?: GeneralSettings;
   initialOccupiedSlots?: { startTime: string; endTime: string; status?: string }[];
+  initialPackageId?: string;
 }
 
 function parseTimeToMinutes(timeStr: string): number {
@@ -153,9 +155,15 @@ export function PackagesBookingFlow({
   labels,
   generalSettings,
   initialOccupiedSlots = [],
+  initialPackageId,
 }: PackagesBookingFlowProps) {
   const tPage = useTranslations("packagesPage");
-  const [selectedPkgId, setSelectedPkgId] = useState<string>(packages[0]?.id || "pkg-single-1");
+  const matchedInitialPkg = initialPackageId
+    ? packages.find((p) => p.id === initialPackageId)
+    : undefined;
+  const [selectedPkgId, setSelectedPkgId] = useState<string>(
+    matchedInitialPkg?.id || packages[0]?.id || "pkg-single-1",
+  );
   const [selectedTime, setSelectedTime] = useState<string>("16:30");
   const [selectedDate, setSelectedDate] = useState<Date>(() => {
     const d = new Date();
@@ -351,14 +359,21 @@ export function PackagesBookingFlow({
                   )}
                   <CardContent className="p-0 flex flex-col justify-between h-full gap-4">
                     <div className="flex flex-col gap-2">
-                      <div className="flex items-center justify-between pr-7">
-                        <div className="size-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
-                          <Icon className="size-4" />
+                      <div className="flex items-center justify-between pr-7 gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <div className="size-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary shrink-0">
+                            <Icon className="size-4" />
+                          </div>
+                          {pkg.badge ? (
+                            <Badge variant="secondary" className="text-[10px] font-semibold">
+                              {pkg.badge}
+                            </Badge>
+                          ) : null}
                         </div>
                         <Badge
                           variant="outline"
                           className={cn(
-                            "text-[10px] font-medium border-border",
+                            "text-[10px] font-medium border-border shrink-0",
                             isSelected && "border-primary/40 text-primary",
                           )}
                         >

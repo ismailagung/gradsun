@@ -73,12 +73,12 @@ Dokumen ini merangkum roadmap teknis dan operasional untuk platform reservasi fo
     - Isi pesan Telegram: Kode Booking, Nama Klien, Paket Foto, Kampus/Lokasi, Tanggal & Jam, Nilai DP, link ke Admin Dashboard, dan himbauan cek WhatsApp terbaru.
   - [ ] UI Manajemen Jadwal & Hari Libur (Blackout Dates) di CMS Settings:
     - Kalender admin untuk menandai tanggal libur/cuti fotografer sehingga slot otomatis terkunci di web.
-  - [ ] Perbaikan `/admin/content/packages` & Sinkronisasi Storefront:
-    - [ ] Hubungkan 4 kartu _arched_ di Home (`src/app/page.tsx`) dengan `content.packages.cards` + Master `Package` (foto `thumbnailUrl`, `badge`, harga, durasi, kuota, fitur dinamis — hilangkan data _hardcoded_).
-    - [ ] Tampilkan `badge` kartu CMS pada wizard pemilihan paket di `/packages` (`PackagesBookingFlow`), serta selaraskan _Live Preview_ di `CmsPackagesEditor` dengan tampilan asli storefront.
-    - [ ] Pisahkan payload `Save Intro` dan `Save Cards` di `CmsPackagesEditor` agar draft section lain tidak ikut tersimpan diam-diam, plus indikator _unsaved changes_.
-    - [ ] Tandai atau filter paket nonaktif (`isActive = false`) di dropdown `CmsPackagesEditor` dan normalisasi ulang `order` kartu otomatis saat tambah/hapus.
-    - [ ] Perbaiki jarak tombol `DialogFooter` modal hapus/reset di `CmsPackagesEditor` (`sm:gap-2`) dan bersihkan field usang (`seasonTag`, `vowTitle`, `vowSubtitle`) di `packagesCmsSchema`.
+  - [x] Perbaikan `/admin/content/packages` & Sinkronisasi Storefront:
+    - [x] Hubungkan 4 kartu _arched_ di Home (`src/app/page.tsx`) dengan `content.packages.cards` + Master `Package` (foto `thumbnailUrl`, `badge`, harga, durasi, kuota, fitur dinamis — hilangkan data _hardcoded_).
+    - [x] Tampilkan `badge` kartu CMS pada wizard pemilihan paket di `/packages` (`PackagesBookingFlow`), serta selaraskan _Live Preview_ di `CmsPackagesEditor` dengan tampilan asli storefront.
+    - [x] Pisahkan payload `Save Intro` dan `Save Cards` di `CmsPackagesEditor` agar draft section lain tidak ikut tersimpan diam-diam, plus indikator _unsaved changes_.
+    - [x] Tandai atau filter paket nonaktif (`isActive = false`) di dropdown `CmsPackagesEditor` dan normalisasi ulang `order` kartu otomatis saat tambah/hapus.
+    - [x] Perbaiki jarak tombol `DialogFooter` modal hapus/reset di `CmsPackagesEditor` (`sm:gap-2`) dan bersihkan field usang (`seasonTag`, `vowTitle`, `vowSubtitle`) di `packagesCmsSchema`.
 
 ---
 
