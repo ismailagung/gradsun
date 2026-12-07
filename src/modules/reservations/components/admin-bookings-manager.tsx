@@ -2,6 +2,7 @@
 
 import { cn } from "cn";
 import {
+  AlertTriangle,
   Ban,
   Building,
   Calendar,
@@ -20,6 +21,7 @@ import {
   Search,
   ShieldCheck,
   Sparkles,
+  Trash2,
   User,
 } from "lucide-react";
 import Link from "next/link";
@@ -34,6 +36,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/common/components/ui/card";
+import { Checkbox } from "@/common/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -59,9 +62,16 @@ import {
   TableHeader,
   TableRow,
 } from "@/common/components/ui/table";
+import { deleteReservationsAction } from "@/modules/reservations/actions/delete-reservations.action";
 import { rejectReservationAction } from "@/modules/reservations/actions/reject-reservation.action";
 import { updateReservationStatusAction } from "@/modules/reservations/actions/update-reservation-status.action";
 import { verifyPaymentAction } from "@/modules/reservations/actions/verify-payment.action";
+import {
+  DELETE_CONFIRMATION_KEYWORD,
+  isBookingDeletionAllowed,
+  matchesDeleteConfirmationKeyword,
+  requiresDeleteConfirmationKeyword,
+} from "@/modules/reservations/services/booking-deletion.service";
 import { formatBookingWhatsAppUrl } from "@/modules/reservations/services/booking-notification.service";
 
 export interface BookingRecord {
@@ -104,10 +114,79 @@ export function AdminBookingsManager({ initialBookings }: AdminBookingsManagerPr
   const [selectedBooking, setSelectedBooking] = useState<BookingRecord | null>(null);
   const [bookingToReject, setBookingToReject] = useState<BookingRecord | null>(null);
   const [bookingToComplete, setBookingToComplete] = useState<BookingRecord | null>(null);
+  const [selectedDeleteCodes, setSelectedDeleteCodes] = useState<string[]>([]);
+  const [bookingsPendingDelete, setBookingsPendingDelete] = useState<BookingRecord[] | null>(null);
+  const [deleteKeywordInput, setDeleteKeywordInput] = useState<string>("");
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [gdriveUrlInput, setGdriveUrlInput] = useState<string>("");
   const [gdriveError, setGdriveError] = useState<string | null>(null);
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+
+  const toDeletionCandidate = (item: BookingRecord) => ({
+    status: item.sessionStatusKey === "filterCancelled" ? "CANCELLED" : "CONFIRMED",
+    paymentStatus: item.paymentStatusKey === "paidFull" ? "PAID_FULL" : "UNPAID",
+  });
+
+  const isRecordDeletable = (item: BookingRecord) => {
+    const candidate = toDeletionCandidate(item);
+    return isBookingDeletionAllowed(candidate.status, candidate.paymentStatus);
+  };
+
+  const openDeleteDialog = (targets: BookingRecord[]) => {
+    if (targets.length === 0) return;
+    setBookingsPendingDelete(targets);
+    setDeleteKeywordInput("");
+    setDeleteError(null);
+  };
+
+  const handleToggleDeleteSelection = (code: string, checked: boolean) => {
+    setSelectedDeleteCodes((prev) =>
+      checked ? (prev.includes(code) ? prev : [...prev, code]) : prev.filter((c) => c !== code),
+    );
+  };
+
+  const handleConfirmDelete = () => {
+    if (!bookingsPendingDelete || bookingsPendingDelete.length === 0) return;
+
+    const targetNeedsKeyword = requiresDeleteConfirmationKeyword(
+      bookingsPendingDelete.map(toDeletionCandidate),
+    );
+    if (targetNeedsKeyword && !matchesDeleteConfirmationKeyword(deleteKeywordInput)) {
+      setDeleteError(tBookings("deleteKeywordError"));
+      return;
+    }
+
+    const codes = bookingsPendingDelete.map((b) => b.id);
+    setDeleteError(null);
+
+    startTransition(async () => {
+      try {
+        const res = await deleteReservationsAction({
+          codes,
+          confirmationText: deleteKeywordInput,
+        });
+
+        if (res?.serverError || !res?.data) {
+          setDeleteError(res?.serverError || tBookings("deleteFailedError"));
+          return;
+        }
+
+        const deletedSet = new Set(res.data.deletedCodes);
+        setBookings((prev) => prev.filter((b) => !deletedSet.has(b.id)));
+        setSelectedDeleteCodes((prev) => prev.filter((code) => !deletedSet.has(code)));
+        if (selectedBooking && deletedSet.has(selectedBooking.id)) {
+          setSelectedBooking(null);
+        }
+        setBookingsPendingDelete(null);
+        setDeleteKeywordInput("");
+        setActionSuccess(tBookings("deleteSuccess", { count: res.data.deletedCount }));
+        setTimeout(() => setActionSuccess(null), 3000);
+      } catch (err: unknown) {
+        setDeleteError(err instanceof Error ? err.message : tBookings("deleteFailedError"));
+      }
+    });
+  };
 
   const openCompleteDialog = (booking: BookingRecord) => {
     setBookingToComplete(booking);
@@ -359,6 +438,21 @@ export function AdminBookingsManager({ initialBookings }: AdminBookingsManagerPr
     return matchesFilter && matchesSearch(item);
   });
 
+  const visibleDeletableBookings = regularBookings.filter(isRecordDeletable);
+  const selectedDeleteSet = new Set(selectedDeleteCodes);
+  const selectedVisibleCount = visibleDeletableBookings.filter((b) =>
+    selectedDeleteSet.has(b.id),
+  ).length;
+  const allVisibleDeletableSelected =
+    visibleDeletableBookings.length > 0 && selectedVisibleCount === visibleDeletableBookings.length;
+  const selectedDeletionTargets = bookings.filter(
+    (b) => selectedDeleteSet.has(b.id) && isRecordDeletable(b),
+  );
+  const deleteDialogRequiresKeyword = Boolean(
+    bookingsPendingDelete &&
+      requiresDeleteConfirmationKeyword(bookingsPendingDelete.map(toDeletionCandidate)),
+  );
+
   return (
     <div className="space-y-6">
       {/* Header and Global Search Bar */}
@@ -582,11 +676,69 @@ export function AdminBookingsManager({ initialBookings }: AdminBookingsManagerPr
               ))}
             </div>
           </div>
+
+          {selectedDeletionTargets.length > 0 ? (
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2">
+              <div className="flex items-center gap-2 text-xs font-medium text-foreground">
+                <Trash2 className="size-3.5 text-destructive" />
+                <span>
+                  {tBookings("bulkSelectedLabel", { count: selectedDeletionTargets.length })}
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-8 text-xs"
+                  onClick={() => setSelectedDeleteCodes([])}
+                  disabled={isPending}
+                >
+                  {tBookings("btnClearSelection")}
+                </Button>
+                <Button
+                  type="button"
+                  variant="destructive"
+                  size="sm"
+                  className="h-8 gap-1.5 text-xs font-semibold"
+                  onClick={() => openDeleteDialog(selectedDeletionTargets)}
+                  disabled={isPending}
+                >
+                  <Trash2 className="size-3.5" />
+                  <span>
+                    {tBookings("btnBulkRemove", { count: selectedDeletionTargets.length })}
+                  </span>
+                </Button>
+              </div>
+            </div>
+          ) : null}
         </CardHeader>
         <CardContent className="pt-4">
           <Table>
             <TableHeader>
               <TableRow>
+                <TableHead className="w-10">
+                  <Checkbox
+                    checked={
+                      allVisibleDeletableSelected
+                        ? true
+                        : selectedVisibleCount > 0
+                          ? "indeterminate"
+                          : false
+                    }
+                    disabled={visibleDeletableBookings.length === 0 || isPending}
+                    aria-label={tBookings("selectAllDeletable")}
+                    onCheckedChange={(checked) => {
+                      const visibleIds = visibleDeletableBookings.map((b) => b.id);
+                      if (checked) {
+                        setSelectedDeleteCodes((prev) => [...new Set([...prev, ...visibleIds])]);
+                      } else {
+                        const visibleSet = new Set(visibleIds);
+                        setSelectedDeleteCodes((prev) => prev.filter((id) => !visibleSet.has(id)));
+                      }
+                    }}
+                  />
+                </TableHead>
                 <TableHead>{tBookings("thBookingId")}</TableHead>
                 <TableHead>{tBookings("thClientName")}</TableHead>
                 <TableHead>{tBookings("thPhone")}</TableHead>
@@ -601,141 +753,169 @@ export function AdminBookingsManager({ initialBookings }: AdminBookingsManagerPr
             <TableBody>
               {regularBookings.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={9} className="text-center py-8 text-xs text-muted-foreground">
+                  <TableCell
+                    colSpan={10}
+                    className="text-center py-8 text-xs text-muted-foreground"
+                  >
                     {tBookings("totalRecorded", { count: 0 })}
                   </TableCell>
                 </TableRow>
               ) : (
-                regularBookings.map((item) => (
-                  <TableRow key={item.id}>
-                    <TableCell className="font-mono text-xs font-semibold text-primary">
-                      <Link
-                        href={`/invoice/${item.id}`}
-                        className="hover:underline flex items-center gap-1"
-                      >
-                        <span>{item.id}</span>
-                        <ExternalLink className="size-2.5 opacity-60" />
-                      </Link>
-                    </TableCell>
-                    <TableCell className="font-medium text-foreground">{item.client}</TableCell>
-                    <TableCell className="font-mono text-xs text-muted-foreground">
-                      <div className="flex items-center gap-1">
-                        <Phone className="size-3 text-muted-foreground" />
-                        <span>{item.phone}</span>
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-xs text-muted-foreground">
-                      <div className="flex items-center gap-1">
-                        <Calendar className="size-3 text-muted-foreground" />
-                        <span>{item.date}</span>
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-xs font-medium">{item.pkg}</TableCell>
-                    <TableCell className="font-mono text-xs font-medium">{item.total}</TableCell>
-                    <TableCell>
-                      <Badge variant={item.paymentVariant} className="text-[11px]">
-                        {tBookings(item.paymentStatusKey)}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant={item.sessionVariant} className="text-[11px]">
-                        {tBookings(item.sessionStatusKey)}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="h-8 w-8 p-0"
-                            aria-label={tBookings("actionsMenu")}
-                          >
-                            <MoreHorizontal className="size-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="w-52">
-                          <DropdownMenuItem
-                            onClick={() => setSelectedBooking(item)}
-                            className="cursor-pointer gap-2"
-                          >
-                            <Eye className="size-3.5 text-muted-foreground" />
-                            <span>{tBookings("btnShowDetails")}</span>
-                          </DropdownMenuItem>
-                          <DropdownMenuItem asChild className="cursor-pointer">
-                            <Link
-                              href={formatBookingWhatsAppUrl({
-                                phone: item.phone,
-                                code: item.id,
-                                clientName: item.client,
-                              })}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="flex items-center gap-2"
+                regularBookings.map((item) => {
+                  const deletable = isRecordDeletable(item);
+                  const isChecked = deletable && selectedDeleteSet.has(item.id);
+
+                  return (
+                    <TableRow key={item.id} className={isChecked ? "bg-muted/30" : undefined}>
+                      <TableCell>
+                        <Checkbox
+                          checked={isChecked}
+                          disabled={!deletable || isPending}
+                          aria-label={tBookings("selectBookingRow", { code: item.id })}
+                          onCheckedChange={(checked) =>
+                            handleToggleDeleteSelection(item.id, Boolean(checked))
+                          }
+                        />
+                      </TableCell>
+                      <TableCell className="font-mono text-xs font-semibold text-primary">
+                        <Link
+                          href={`/invoice/${item.id}`}
+                          className="hover:underline flex items-center gap-1"
+                        >
+                          <span>{item.id}</span>
+                          <ExternalLink className="size-2.5 opacity-60" />
+                        </Link>
+                      </TableCell>
+                      <TableCell className="font-medium text-foreground">{item.client}</TableCell>
+                      <TableCell className="font-mono text-xs text-muted-foreground">
+                        <div className="flex items-center gap-1">
+                          <Phone className="size-3 text-muted-foreground" />
+                          <span>{item.phone}</span>
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-xs text-muted-foreground">
+                        <div className="flex items-center gap-1">
+                          <Calendar className="size-3 text-muted-foreground" />
+                          <span>{item.date}</span>
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-xs font-medium">{item.pkg}</TableCell>
+                      <TableCell className="font-mono text-xs font-medium">{item.total}</TableCell>
+                      <TableCell>
+                        <Badge variant={item.paymentVariant} className="text-[11px]">
+                          {tBookings(item.paymentStatusKey)}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant={item.sessionVariant} className="text-[11px]">
+                          {tBookings(item.sessionStatusKey)}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-8 w-8 p-0"
+                              aria-label={tBookings("actionsMenu")}
                             >
-                              <MessageCircle className="size-3.5 text-emerald-600 dark:text-emerald-400" />
-                              <span>{tBookings("btnWhatsApp")}</span>
-                            </Link>
-                          </DropdownMenuItem>
-                          <DropdownMenuSeparator />
-                          {item.paymentStatusKey !== "paidFull" &&
-                            item.sessionStatusKey !== "filterCancelled" && (
+                              <MoreHorizontal className="size-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end" className="w-52">
+                            <DropdownMenuItem
+                              onClick={() => setSelectedBooking(item)}
+                              className="cursor-pointer gap-2"
+                            >
+                              <Eye className="size-3.5 text-muted-foreground" />
+                              <span>{tBookings("btnShowDetails")}</span>
+                            </DropdownMenuItem>
+                            <DropdownMenuItem asChild className="cursor-pointer">
+                              <Link
+                                href={formatBookingWhatsAppUrl({
+                                  phone: item.phone,
+                                  code: item.id,
+                                  clientName: item.client,
+                                })}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="flex items-center gap-2"
+                              >
+                                <MessageCircle className="size-3.5 text-emerald-600 dark:text-emerald-400" />
+                                <span>{tBookings("btnWhatsApp")}</span>
+                              </Link>
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            {item.paymentStatusKey !== "paidFull" &&
+                              item.sessionStatusKey !== "filterCancelled" && (
+                                <DropdownMenuItem
+                                  onClick={() => handleMarkPaidFull(item.id)}
+                                  disabled={isPending}
+                                  className="cursor-pointer gap-2 text-emerald-600 dark:text-emerald-400"
+                                >
+                                  <CheckCircle2 className="size-3.5" />
+                                  <span>{tBookings("btnMarkPaidFull")}</span>
+                                </DropdownMenuItem>
+                              )}
+                            {item.sessionStatusKey !== "filterEditing" &&
+                              item.sessionStatusKey !== "filterCompleted" &&
+                              item.sessionStatusKey !== "filterCancelled" && (
+                                <DropdownMenuItem
+                                  onClick={() => handleStartEditing(item.id)}
+                                  disabled={isPending}
+                                  className="cursor-pointer gap-2 text-primary"
+                                >
+                                  <Sparkles className="size-3.5" />
+                                  <span>{tBookings("btnStartEditing")}</span>
+                                </DropdownMenuItem>
+                              )}
+                            {item.sessionStatusKey === "filterEditing" && (
                               <DropdownMenuItem
-                                onClick={() => handleMarkPaidFull(item.id)}
+                                onClick={() => openCompleteDialog(item)}
                                 disabled={isPending}
                                 className="cursor-pointer gap-2 text-emerald-600 dark:text-emerald-400"
                               >
                                 <CheckCircle2 className="size-3.5" />
-                                <span>{tBookings("btnMarkPaidFull")}</span>
+                                <span>{tBookings("btnMarkCompleted")}</span>
                               </DropdownMenuItem>
                             )}
-                          {item.sessionStatusKey !== "filterEditing" &&
-                            item.sessionStatusKey !== "filterCompleted" &&
-                            item.sessionStatusKey !== "filterCancelled" && (
+                            {item.sessionStatusKey === "filterCompleted" && (
                               <DropdownMenuItem
-                                onClick={() => handleStartEditing(item.id)}
+                                onClick={() => openCompleteDialog(item)}
                                 disabled={isPending}
                                 className="cursor-pointer gap-2 text-primary"
                               >
-                                <Sparkles className="size-3.5" />
-                                <span>{tBookings("btnStartEditing")}</span>
+                                <FolderOpen className="size-3.5" />
+                                <span>{tBookings("btnEditGdriveLink")}</span>
                               </DropdownMenuItem>
                             )}
-                          {item.sessionStatusKey === "filterEditing" && (
-                            <DropdownMenuItem
-                              onClick={() => openCompleteDialog(item)}
-                              disabled={isPending}
-                              className="cursor-pointer gap-2 text-emerald-600 dark:text-emerald-400"
-                            >
-                              <CheckCircle2 className="size-3.5" />
-                              <span>{tBookings("btnMarkCompleted")}</span>
-                            </DropdownMenuItem>
-                          )}
-                          {item.sessionStatusKey === "filterCompleted" && (
-                            <DropdownMenuItem
-                              onClick={() => openCompleteDialog(item)}
-                              disabled={isPending}
-                              className="cursor-pointer gap-2 text-primary"
-                            >
-                              <FolderOpen className="size-3.5" />
-                              <span>{tBookings("btnEditGdriveLink")}</span>
-                            </DropdownMenuItem>
-                          )}
-                          {item.sessionStatusKey !== "filterCancelled" && (
-                            <DropdownMenuItem
-                              onClick={() => setBookingToReject(item)}
-                              disabled={isPending}
-                              className="cursor-pointer gap-2 text-destructive focus:text-destructive"
-                            >
-                              <Ban className="size-3.5" />
-                              <span>{tBookings("btnReject")}</span>
-                            </DropdownMenuItem>
-                          )}
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </TableCell>
-                  </TableRow>
-                ))
+                            {item.sessionStatusKey !== "filterCancelled" && (
+                              <DropdownMenuItem
+                                onClick={() => setBookingToReject(item)}
+                                disabled={isPending}
+                                className="cursor-pointer gap-2 text-destructive focus:text-destructive"
+                              >
+                                <Ban className="size-3.5" />
+                                <span>{tBookings("btnReject")}</span>
+                              </DropdownMenuItem>
+                            )}
+                            {deletable && (
+                              <DropdownMenuItem
+                                onClick={() => openDeleteDialog([item])}
+                                disabled={isPending}
+                                className="cursor-pointer gap-2 text-destructive focus:text-destructive"
+                              >
+                                <Trash2 className="size-3.5" />
+                                <span>{tBookings("btnDeleteHistory")}</span>
+                              </DropdownMenuItem>
+                            )}
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })
               )}
             </TableBody>
           </Table>
@@ -861,6 +1041,114 @@ export function AdminBookingsManager({ initialBookings }: AdminBookingsManagerPr
               }}
             >
               {tBookings("btnConfirmReject")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Permanent Delete / Bulk Remove History Confirmation Dialog */}
+      <Dialog
+        open={Boolean(bookingsPendingDelete)}
+        onOpenChange={(open) => {
+          if (!open) {
+            setBookingsPendingDelete(null);
+            setDeleteKeywordInput("");
+            setDeleteError(null);
+          }
+        }}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="font-serif text-destructive flex items-center gap-2">
+              <Trash2 className="size-5" />
+              <span>{tBookings("deleteDialogTitle")}</span>
+            </DialogTitle>
+            <DialogDescription className="text-xs pt-1 leading-relaxed">
+              {bookingsPendingDelete &&
+                tBookings("deleteDialogDesc", { count: bookingsPendingDelete.length })}
+            </DialogDescription>
+          </DialogHeader>
+
+          {bookingsPendingDelete ? (
+            <div className="space-y-3 py-1">
+              <div className="flex flex-wrap gap-1.5 rounded-md border bg-muted/30 p-2.5">
+                {bookingsPendingDelete.slice(0, 6).map((b) => (
+                  <Badge
+                    key={b.id}
+                    variant={b.paymentStatusKey === "paidFull" ? "default" : "secondary"}
+                    className="font-mono text-[11px]"
+                  >
+                    {b.id}
+                  </Badge>
+                ))}
+                {bookingsPendingDelete.length > 6 ? (
+                  <Badge variant="outline" className="text-[11px]">
+                    {tBookings("moreCountBadge", { count: bookingsPendingDelete.length - 6 })}
+                  </Badge>
+                ) : null}
+              </div>
+
+              {deleteDialogRequiresKeyword ? (
+                <div className="space-y-2.5 rounded-lg border border-destructive/40 bg-destructive/5 p-3">
+                  <div className="flex items-start gap-2 text-xs text-destructive">
+                    <AlertTriangle className="size-4 shrink-0 mt-0.5" />
+                    <span className="leading-relaxed">{tBookings("deletePaidFullWarning")}</span>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="deleteKeywordInput" className="text-xs font-medium">
+                      {tBookings("deleteKeywordLabel", { keyword: DELETE_CONFIRMATION_KEYWORD })}
+                    </Label>
+                    <Input
+                      id="deleteKeywordInput"
+                      value={deleteKeywordInput}
+                      onChange={(e) => {
+                        setDeleteKeywordInput(e.target.value);
+                        if (deleteError) setDeleteError(null);
+                      }}
+                      placeholder={tBookings("deleteKeywordPlaceholder", {
+                        keyword: DELETE_CONFIRMATION_KEYWORD,
+                      })}
+                      className="h-8 text-xs font-mono uppercase bg-background"
+                    />
+                  </div>
+                </div>
+              ) : null}
+
+              {deleteError ? (
+                <p className="text-[11px] font-medium text-destructive">{deleteError}</p>
+              ) : null}
+            </div>
+          ) : null}
+
+          <DialogFooter className="gap-2 sm:gap-0 pt-3 border-t">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-8 text-xs"
+              onClick={() => {
+                setBookingsPendingDelete(null);
+                setDeleteKeywordInput("");
+                setDeleteError(null);
+              }}
+              disabled={isPending}
+            >
+              {tBookings("btnCancelDelete")}
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              size="sm"
+              className="h-8 text-xs font-semibold gap-1.5"
+              disabled={
+                isPending ||
+                (deleteDialogRequiresKeyword &&
+                  !matchesDeleteConfirmationKeyword(deleteKeywordInput))
+              }
+              onClick={handleConfirmDelete}
+            >
+              <Trash2 className="size-3.5" />
+              <span>{tBookings("btnConfirmDelete")}</span>
             </Button>
           </DialogFooter>
         </DialogContent>

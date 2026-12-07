@@ -61,7 +61,7 @@ export function NavMain({ items, groups }: { items?: NavMainItem[]; groups?: Adm
                     tooltip={item.title}
                     className={
                       isActive
-                        ? "bg-amber-500/15 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300 font-semibold border border-amber-500/30 shadow-2xs hover:bg-amber-500/20 hover:text-amber-800 dark:hover:text-amber-200 data-active:bg-amber-500/15 data-active:text-amber-700 dark:data-active:text-amber-300"
+                        ? "bg-primary text-primary-foreground font-semibold shadow-2xs hover:bg-primary/90 hover:text-primary-foreground data-active:bg-primary data-active:text-primary-foreground"
                         : "text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
                     }
                   >
