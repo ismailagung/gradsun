@@ -5,6 +5,7 @@ export interface ReservationPackageInfo {
   id: string;
   title: string;
   slug: string;
+  codePrefix?: string | null;
   basePrice: number;
   durationMinutes: number;
   isActive: boolean;
@@ -85,6 +86,7 @@ export class ReservationRepository implements IReservationRepository {
         id: true,
         title: true,
         slug: true,
+        codePrefix: true,
         basePrice: true,
         durationMinutes: true,
         isActive: true,

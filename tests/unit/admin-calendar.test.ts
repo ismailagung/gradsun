@@ -106,8 +106,10 @@ describe("Admin Calendar Service & Integration (TDD)", () => {
 
   it("identifies manual booking codes cleanly", () => {
     expect(isManualBookingCode("GS-M-2026-4912")).toBe(true);
+    expect(isManualBookingCode("GS-SP1-M-2026-4912")).toBe(true);
     expect(isManualBookingCode("GRAD-M-2026-0001")).toBe(true);
     expect(isManualBookingCode("GS-2026-4912")).toBe(false);
+    expect(isManualBookingCode("GS-SP1-2026-4912")).toBe(false);
   });
 
   it("splits or trims a blackout range cleanly when unlocking partial dates", () => {

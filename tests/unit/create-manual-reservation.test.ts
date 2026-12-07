@@ -106,6 +106,25 @@ describe("CreateManualReservationUseCase (TDD)", () => {
     expect(repo.create).toHaveBeenCalledTimes(1);
   });
 
+  it("includes package codePrefix before -M- when configured on the selected package", async () => {
+    const repo = createMockRepo({
+      findPackageById: vi.fn().mockResolvedValue({ ...mockPackage, codePrefix: "SP1" }),
+    });
+    const useCase = new CreateManualReservationUseCase(repo, createMockSettingsRepo());
+
+    const result = await useCase.execute({
+      packageId: "pkg-1",
+      sessionDate: "2026-10-31",
+      startTime: "16:30",
+      clientName: "Alex Rivera",
+      clientPhone: "081234567890",
+      status: "CONFIRMED",
+      paymentStatus: "DP_PAID",
+    });
+
+    expect(result.code).toMatch(/^GS-SP1-M-2026-\d{4}$/);
+  });
+
   it("rejects manual booking when date falls on a blackout holiday window", async () => {
     const repo = createMockRepo({
       findBlackoutDates: vi.fn().mockResolvedValue([

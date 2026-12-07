@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { packageAddonInputSchema } from "./create-package.schema";
+import { packageAddonInputSchema, packageCodePrefixSchema } from "./create-package.schema";
 
 export const updatePackageSchema = z.object({
   id: z.string().min(1, "Package ID is required"),
@@ -9,6 +9,7 @@ export const updatePackageSchema = z.object({
     .trim()
     .min(1, "Package slug is required")
     .regex(/^[a-z0-9-]+$/, "Slug must only contain lowercase alphanumeric characters and hyphens"),
+  codePrefix: packageCodePrefixSchema,
   description: z.string().trim().nullable().optional(),
   durationMinutes: z.number().int().positive("Duration must be a positive number"),
   basePrice: z.number().int().positive("Base price must be a positive number"),

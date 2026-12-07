@@ -34,7 +34,7 @@ function formatUtcDateParts(year: number, monthIndex: number, day: number): stri
 
 /** Returns true when a booking code follows the manual off-web reservation prefix pattern. */
 export function isManualBookingCode(code: string): boolean {
-  return /^[A-Z0-9]+-M-\d{4}-/i.test(code);
+  return /^[A-Z0-9]+(?:-[A-Z0-9]+)*-M-\d{4}-/i.test(code);
 }
 
 /** Builds a Sunday-first month calendar grid (35 or 42 cells) for the given year and 0-indexed month. */
