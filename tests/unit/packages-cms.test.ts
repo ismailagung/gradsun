@@ -281,7 +281,7 @@ describe("Packages CMS & Master Data Use Cases", () => {
       isActive: false,
     };
 
-    it("sorts cards by order, joins active packages, and excludes inactive packages", () => {
+    it("sorts cards by order, joins active packages, excludes inactive ones, and auto-appends newly created active packages", () => {
       const cards = [
         {
           id: "c-2",
@@ -306,13 +306,25 @@ describe("Packages CMS & Master Data Use Cases", () => {
         },
       ];
 
+      const newActivePkg: PackageWithAddons = {
+        ...mockPackage,
+        id: "pkg-3",
+        title: "Family Gold",
+        slug: "family-gold",
+        basePrice: 1250000,
+        durationMinutes: 120,
+        editQuota: 80,
+        isActive: true,
+      };
+
       const resolved = resolvePackageShowcaseCards(
         cards,
-        [activePkg1, activePkg2, inactivePkg],
+        [activePkg1, activePkg2, inactivePkg, newActivePkg],
         30,
+        ["Default fallback feature"],
       );
 
-      expect(resolved).toHaveLength(2);
+      expect(resolved).toHaveLength(3);
       expect(resolved[0]).toMatchObject({
         id: "pkg-1",
         cardId: "c-1",
@@ -333,6 +345,14 @@ describe("Packages CMS & Master Data Use Cases", () => {
         editQuota: 60,
         features: ["60 edited photos", "2 hours"],
         order: 2,
+      });
+      expect(resolved[2]).toMatchObject({
+        id: "pkg-3",
+        cardId: "card-pkg-3",
+        title: "Family Gold",
+        thumbnailUrl: "/logo-bg.jpg",
+        features: ["Default fallback feature"],
+        order: 3,
       });
     });
 
@@ -529,6 +549,9 @@ describe("Packages CMS & Master Data Use Cases", () => {
       expect(packagesPageSource).toContain("percent: globalDpPercent");
       expect(editorSource).not.toContain("sm:gap-0");
       expect(editorSource).toContain("sm:gap-2");
+      expect(editorSource).not.toContain("btnAddPackageCard");
+      expect(editorSource).not.toContain("btnSyncMasterPackages");
+      expect(editorSource).not.toContain("btnDeleteCard");
     });
   });
 });
