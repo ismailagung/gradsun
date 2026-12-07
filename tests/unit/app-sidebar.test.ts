@@ -47,4 +47,27 @@ describe("Admin App Sidebar Navigation Structure (TDD)", () => {
     expect(isAdminNavItemActive("/admin/content/packages", "/admin/content")).toBe(false);
     expect(isAdminNavItemActive("/admin/content/packages", "/admin/content/packages")).toBe(true);
   });
+
+  it("defaults app locale to id-ID while keeping admin sidebar page terms in English", async () => {
+    const fs = await import("node:fs");
+    const path = await import("node:path");
+
+    const reqCfg = fs.readFileSync(path.join(process.cwd(), "src/i18n/request.ts"), "utf-8");
+    expect(reqCfg).toContain('"id-ID"');
+
+    const idJson = JSON.parse(
+      fs.readFileSync(path.join(process.cwd(), "messages/id-ID.json"), "utf-8"),
+    ) as { adminNav: Record<string, string> };
+
+    expect(idJson.adminNav.dashboard).toBe("Dashboard");
+    expect(idJson.adminNav.bookings).toBe("Bookings");
+    expect(idJson.adminNav.calendar).toBe("Calendar");
+    expect(idJson.adminNav.packages).toBe("Master Packages");
+    expect(idJson.adminNav.customers).toBe("Customers");
+    expect(idJson.adminNav.generalSettings).toBe("General Settings");
+    expect(idJson.adminNav.contentHome).toBe("Home Page");
+    expect(idJson.adminNav.contentGallery).toBe("Gallery Page");
+    expect(idJson.adminNav.contentPackages).toBe("Packages Page");
+    expect(idJson.adminNav.contentTestimonials).toBe("Testimonials");
+  });
 });

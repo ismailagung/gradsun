@@ -167,6 +167,12 @@ export function InvoiceCard({
         end: invoice.endTime ?? "",
       }),
       studioRoomText: t("studioRoomLabel", { room: t("generalStudio") }),
+      clientLabel: t("billTo"),
+      sessionDetailsLabel: t("sessionDetails"),
+      itemColLabel: t("item"),
+      qtyColLabel: t("qty"),
+      unitPriceColLabel: t("unitPrice"),
+      subtotalColLabel: t("subtotal"),
       items: [
         {
           name: t("packageItem"),

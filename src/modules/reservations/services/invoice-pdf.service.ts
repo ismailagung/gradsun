@@ -25,6 +25,12 @@ export interface InvoicePdfPayload {
   sessionDateText: string;
   sessionTimeText: string;
   studioRoomText: string;
+  clientLabel?: string;
+  sessionDetailsLabel?: string;
+  itemColLabel?: string;
+  qtyColLabel?: string;
+  unitPriceColLabel?: string;
+  subtotalColLabel?: string;
   items: InvoicePdfLineItem[];
   grandTotalLabel: string;
   grandTotalFormatted: string;
@@ -183,7 +189,11 @@ export function buildInvoicePdfBytes(payload: InvoicePdfPayload): Uint8Array<Arr
   let leftY = cursorY;
   let rightY = cursorY;
 
-  text(margin, leftY, "CLIENT", { size: 8, bold: true, gray: 0.45 });
+  text(margin, leftY, (payload.clientLabel ?? "CLIENT").toUpperCase(), {
+    size: 8,
+    bold: true,
+    gray: 0.45,
+  });
   leftY -= 14;
   text(margin, leftY, payload.clientName, { size: 11, bold: true });
   leftY -= 14;
@@ -197,7 +207,11 @@ export function buildInvoicePdfBytes(payload: InvoicePdfPayload): Uint8Array<Arr
     text(margin, leftY, payload.instagramHandle, { size: 9, gray: 0.35 });
   }
 
-  text(colRightX, rightY, "SESSION DETAILS", { size: 8, bold: true, gray: 0.45 });
+  text(colRightX, rightY, (payload.sessionDetailsLabel ?? "SESSION DETAILS").toUpperCase(), {
+    size: 8,
+    bold: true,
+    gray: 0.45,
+  });
   rightY -= 14;
   text(colRightX, rightY, payload.sessionDateText, { size: 9.5, gray: 0.25 });
   rightY -= 13;
@@ -215,10 +229,26 @@ export function buildInvoicePdfBytes(payload: InvoicePdfPayload): Uint8Array<Arr
   const qtyRightX = margin + contentWidth * 0.56;
   const unitRightX = margin + contentWidth * 0.78;
 
-  text(margin + 8, cursorY + 2, "ITEM", { size: 8.5, bold: true, gray: 0.25 });
-  rightText(qtyRightX, cursorY + 2, "QTY", { size: 8.5, bold: true, gray: 0.25 });
-  rightText(unitRightX, cursorY + 2, "UNIT PRICE", { size: 8.5, bold: true, gray: 0.25 });
-  rightText(rightEdge - 8, cursorY + 2, "SUBTOTAL", { size: 8.5, bold: true, gray: 0.25 });
+  text(margin + 8, cursorY + 2, (payload.itemColLabel ?? "ITEM").toUpperCase(), {
+    size: 8.5,
+    bold: true,
+    gray: 0.25,
+  });
+  rightText(qtyRightX, cursorY + 2, (payload.qtyColLabel ?? "QTY").toUpperCase(), {
+    size: 8.5,
+    bold: true,
+    gray: 0.25,
+  });
+  rightText(unitRightX, cursorY + 2, (payload.unitPriceColLabel ?? "UNIT PRICE").toUpperCase(), {
+    size: 8.5,
+    bold: true,
+    gray: 0.25,
+  });
+  rightText(rightEdge - 8, cursorY + 2, (payload.subtotalColLabel ?? "SUBTOTAL").toUpperCase(), {
+    size: 8.5,
+    bold: true,
+    gray: 0.25,
+  });
   cursorY -= 22;
 
   for (const item of payload.items) {
