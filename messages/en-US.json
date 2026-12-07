@@ -526,7 +526,20 @@
     "qrisHint": "Scan using mobile banking or e-wallet.",
     "gdriveReadyTitle": "Your Edited Photos Are Ready!",
     "gdriveReadyDesc": "Your final graduation photos have been uploaded to our studio Google Drive folder. Click the button below to view and download your high-resolution files.",
-    "openGdriveCta": "Open Google Drive Folder (Photo Results)"
+    "openGdriveCta": "Open Google Drive Folder (Photo Results)",
+    "downloadBalanceInvoiceCta": "Download Remaining Balance Invoice (PDF)",
+    "downloadSettlementReceiptCta": "Download Settlement Receipt (PDF)",
+    "pdfDpInvoiceTitle": "Down Payment (DP) Invoice",
+    "pdfBalanceInvoiceTitle": "Remaining Balance Invoice",
+    "pdfSettlementReceiptTitle": "Full Settlement Receipt",
+    "pdfDpDueRow": "Down Payment Due ({percent}%)",
+    "pdfRemainingAfterDpRow": "Remaining Balance After DP",
+    "pdfDpPaidRow": "Down Payment Received ({percent}%)",
+    "pdfRemainingDueRow": "Remaining Balance Due",
+    "pdfHistoryDpRow": "1. Down Payment ({percent}%) - Paid",
+    "pdfHistorySettlementRow": "2. Final Balance Settlement - Paid",
+    "pdfHistoryTotalPaidRow": "Total Settled / Remaining Balance",
+    "pdfSettlementFooterNote": "All payments from Down Payment through final settlement have been received in full. Thank you for trusting Gradsun Studio."
   },
   "adminNav": {
     "title": "Studio Hub",

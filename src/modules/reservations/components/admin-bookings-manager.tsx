@@ -80,6 +80,7 @@ import {
   buildInvoicePdfBytes,
   buildSettlementReceiptFilename,
   loadLogoAsJpeg,
+  parseBankInstructionLines,
   triggerPdfDownload,
 } from "@/modules/reservations/services/invoice-pdf.service";
 
@@ -386,15 +387,11 @@ export function AdminBookingsManager({
       })),
     ];
 
-    const parsedBankLines = (bankInstructions ?? "")
-      .split(/\r?\n/)
-      .map((line) => line.trim())
-      .filter(Boolean);
-    const defaultBankLines = [
+    const resolvedBankLines = parseBankInstructionLines(bankInstructions, [
       tInvoice("bankName"),
       tInvoice("accountNumber"),
       tInvoice("accountHolder"),
-    ];
+    ]);
 
     const isSettlement = mode === "settlement";
     const settlementNumeric =
@@ -470,11 +467,7 @@ export function AdminBookingsManager({
       grandTotalFormatted: item.total,
       summaryRows,
       paymentInstructionsTitle: isSettlement ? undefined : tInvoice("paymentInstructions"),
-      bankLines: isSettlement
-        ? undefined
-        : parsedBankLines.length > 0
-          ? parsedBankLines
-          : defaultBankLines,
+      bankLines: isSettlement ? undefined : resolvedBankLines,
       footerNote: isSettlement ? tBookings("pdfSettlementFooterNote") : undefined,
       logoJpeg,
     });

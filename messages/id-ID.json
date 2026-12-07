@@ -526,7 +526,20 @@
     "qrisHint": "Scan melalui mobile banking atau e-wallet.",
     "gdriveReadyTitle": "Hasil Foto Anda Sudah Siap!",
     "gdriveReadyDesc": "Foto wisuda final Anda sudah tersedia di folder Google Drive studio kami. Klik tombol di bawah untuk melihat dan mengunduh file resolusi penuh.",
-    "openGdriveCta": "Buka Folder Google Drive (Hasil Foto)"
+    "openGdriveCta": "Buka Folder Google Drive (Hasil Foto)",
+    "downloadBalanceInvoiceCta": "Unduh Invoice Sisa Tagihan (PDF)",
+    "downloadSettlementReceiptCta": "Unduh Struk Pelunasan (PDF)",
+    "pdfDpInvoiceTitle": "Invoice Tagihan Uang Muka (DP)",
+    "pdfBalanceInvoiceTitle": "Invoice Sisa Tagihan",
+    "pdfSettlementReceiptTitle": "Struk Pelunasan Penuh",
+    "pdfDpDueRow": "Tagihan Uang Muka / DP ({percent}%)",
+    "pdfRemainingAfterDpRow": "Sisa Tagihan (Pelunasan Hari H)",
+    "pdfDpPaidRow": "Uang Muka / DP Terbayar ({percent}%)",
+    "pdfRemainingDueRow": "Sisa Tagihan yang Harus Dilunasi",
+    "pdfHistoryDpRow": "1. Uang Muka (DP {percent}%) - Terbayar",
+    "pdfHistorySettlementRow": "2. Pelunasan Sisa Tagihan - Terbayar",
+    "pdfHistoryTotalPaidRow": "Total Terbayar / Sisa Tagihan",
+    "pdfSettlementFooterNote": "Seluruh pembayaran dari Uang Muka (DP) hingga pelunasan akhir telah diterima penuh. Terima kasih telah mempercayakan Gradsun Studio."
   },
   "adminNav": {
     "title": "Studio Hub",
