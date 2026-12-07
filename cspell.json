@@ -110,7 +110,9 @@
     "Jawa",
     "Agung",
     "photoshoot",
-    "gdrive"
+    "gdrive",
+    "superadmin",
+    "Superadmin"
   ],
   "ignorePaths": [
     "node_modules/**",

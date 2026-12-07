@@ -58,11 +58,18 @@ export function getAdminNavGroups(tNav: (key: string) => string): AdminNavGroup[
   ];
 }
 
-export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
+export interface AppSidebarProps extends React.ComponentProps<typeof Sidebar> {
+  currentUser?: {
+    name: string;
+    email: string;
+  };
+}
+
+export function AppSidebar({ currentUser, ...props }: AppSidebarProps) {
   const tNav = useTranslations("adminNav");
   const navGroups = getAdminNavGroups(tNav);
 
-  const user = {
+  const user = currentUser ?? {
     name: tNav("staffName"),
     email: tNav("staffEmail"),
   };

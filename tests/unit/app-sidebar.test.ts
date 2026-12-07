@@ -65,6 +65,7 @@ describe("Admin App Sidebar Navigation Structure (TDD)", () => {
     expect(idJson.adminNav.packages).toBe("Master Packages");
     expect(idJson.adminNav.customers).toBe("Customers");
     expect(idJson.adminNav.generalSettings).toBe("General Settings");
+    expect(idJson.adminNav.changePassword).toBe("Change Password");
     expect(idJson.adminNav.contentHome).toBe("Home Page");
     expect(idJson.adminNav.contentGallery).toBe("Gallery Page");
     expect(idJson.adminNav.contentPackages).toBe("Packages Page");
