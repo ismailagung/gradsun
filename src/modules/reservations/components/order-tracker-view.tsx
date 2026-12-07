@@ -50,6 +50,7 @@ import {
   type TrackOrderDocumentMode,
 } from "../services/invoice-document-meta";
 import type { OrderLifecycleStatus } from "../services/order-lifecycle.service";
+import { QrisDownloadButton } from "./qris-download-button";
 
 export interface TrackedOrderAddon {
   name: string;
@@ -1009,6 +1010,11 @@ export function OrderTrackerView({
                       unoptimized
                     />
                   </div>
+                  <QrisDownloadButton
+                    qrisImageUrl={generalSettings.orders.qrisImageUrl}
+                    bookingCode={activeOrder.bookingCode}
+                    label={t("downloadQris")}
+                  />
                 </div>
               )}
             </div>

@@ -53,6 +53,8 @@ export default async function InvoicePage({ params }: InvoicePageProps) {
           whatsappNumber={settings.footer.whatsappNumber}
           logoUrl={settings.branding.logoUrl}
           brandName={settings.branding.brandName}
+          showQris={settings.orders.showQris}
+          qrisImageUrl={settings.orders.qrisImageUrl}
         />
       </div>
     </div>
