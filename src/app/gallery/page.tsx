@@ -96,54 +96,60 @@ export default async function GalleryPage() {
           </Button>
         </div>
 
-        {/* Gallery Grid Showcase (Arched Card Aesthetic) */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        {/* Gallery Masonry Showcase (Dynamic Photo Aspect Ratio) */}
+        <div className="columns-1 sm:columns-2 lg:columns-4 gap-6">
           {galleryItems.map((item) => (
-            <Dialog key={item.id}>
-              <DialogTrigger asChild>
-                <Card className="group border-border bg-card p-3 rounded-t-[2.5rem] rounded-b-2xl shadow-xs hover:shadow-xl transition-all cursor-pointer flex flex-col justify-between">
-                  <div className="relative aspect-[3/4] w-full rounded-t-[2.2rem] rounded-b-xl overflow-hidden bg-muted mb-3">
-                    <Image
-                      src={item.imageUrl || "/logo-bg.jpg"}
-                      alt={item.title}
-                      fill
-                      unoptimized
-                      referrerPolicy="no-referrer"
-                      className="object-cover group-hover:scale-105 transition-transform duration-500"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-foreground/50 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
-                    <Badge
-                      variant="secondary"
-                      className="absolute top-3 left-3 text-[10px] py-0.5 px-2 bg-background/80 backdrop-blur-xs font-mono"
-                    >
-                      {item.category}
-                    </Badge>
-                  </div>
-                  <CardContent className="p-2 pt-0 flex flex-col gap-1">
-                    <h3 className="font-serif text-base sm:text-lg font-bold text-foreground group-hover:text-primary transition-colors">
-                      {item.title}
-                    </h3>
-                    <p className="text-xs text-muted-foreground leading-relaxed line-clamp-2">
+            <div key={item.id} className="break-inside-avoid mb-6">
+              <Dialog>
+                <DialogTrigger asChild>
+                  <Card className="group border-border bg-card p-3 rounded-t-[2.5rem] rounded-b-2xl shadow-xs hover:shadow-xl transition-all cursor-pointer flex flex-col justify-between">
+                    <div className="relative w-full rounded-t-[2.2rem] rounded-b-xl overflow-hidden bg-muted mb-3">
+                      <Image
+                        src={item.imageUrl || "/logo-bg.jpg"}
+                        alt={item.title}
+                        width={800}
+                        height={1000}
+                        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+                        unoptimized
+                        referrerPolicy="no-referrer"
+                        className="w-full h-auto block object-cover group-hover:scale-105 transition-transform duration-500"
+                      />
+                      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-foreground/50 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+                      <Badge
+                        variant="secondary"
+                        className="absolute top-3 left-3 text-[10px] py-0.5 px-2 bg-background/80 backdrop-blur-xs font-mono"
+                      >
+                        {item.category}
+                      </Badge>
+                    </div>
+                    <CardContent className="p-2 pt-0 flex flex-col gap-1">
+                      <h3 className="font-serif text-base sm:text-lg font-bold text-foreground group-hover:text-primary transition-colors">
+                        {item.title}
+                      </h3>
+                      <p className="text-xs text-muted-foreground leading-relaxed line-clamp-2">
+                        {item.description}
+                      </p>
+                    </CardContent>
+                  </Card>
+                </DialogTrigger>
+                <DialogContent className="max-w-3xl bg-card border-border p-0 overflow-hidden">
+                  <ImageZoomStage src={item.imageUrl || "/logo-bg.jpg"} alt={item.title} />
+                  <div className="p-6 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <DialogTitle className="font-serif text-xl font-bold">
+                        {item.title}
+                      </DialogTitle>
+                      <Badge variant="secondary" className="text-xs">
+                        {item.category}
+                      </Badge>
+                    </div>
+                    <DialogDescription className="text-xs text-muted-foreground leading-relaxed">
                       {item.description}
-                    </p>
-                  </CardContent>
-                </Card>
-              </DialogTrigger>
-              <DialogContent className="max-w-3xl bg-card border-border p-0 overflow-hidden">
-                <ImageZoomStage src={item.imageUrl || "/logo-bg.jpg"} alt={item.title} />
-                <div className="p-6 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <DialogTitle className="font-serif text-xl font-bold">{item.title}</DialogTitle>
-                    <Badge variant="secondary" className="text-xs">
-                      {item.category}
-                    </Badge>
+                    </DialogDescription>
                   </div>
-                  <DialogDescription className="text-xs text-muted-foreground leading-relaxed">
-                    {item.description}
-                  </DialogDescription>
-                </div>
-              </DialogContent>
-            </Dialog>
+                </DialogContent>
+              </Dialog>
+            </div>
           ))}
         </div>
       </main>
