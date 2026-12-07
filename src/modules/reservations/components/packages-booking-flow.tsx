@@ -465,7 +465,7 @@ export function PackagesBookingFlow({
                   disabled={(d) => {
                     const today = new Date();
                     today.setHours(0, 0, 0, 0);
-                    return d < today || isDateBlackedOut(formatLocalDate(d), blackoutDates);
+                    return d < today;
                   }}
                   modifiers={{
                     blackout: (d) => {
@@ -475,7 +475,8 @@ export function PackagesBookingFlow({
                     },
                   }}
                   modifiersClassNames={{
-                    blackout: "line-through text-destructive/70",
+                    blackout:
+                      "line-through text-destructive bg-destructive/10 hover:bg-destructive/20 rounded-md",
                   }}
                   className="w-full flex justify-center"
                 />
@@ -519,6 +520,11 @@ export function PackagesBookingFlow({
                     <p className="text-xs text-muted-foreground leading-relaxed">
                       {tPage("blackoutDateNotice", { reason: activeBlackout.reason || "-" })}
                     </p>
+                    {activeBlackout.startDate !== activeBlackout.endDate ? (
+                      <p className="text-[11px] font-mono text-destructive/80">
+                        {`${activeBlackout.startDate} – ${activeBlackout.endDate}`}
+                      </p>
+                    ) : null}
                   </div>
                 </div>
               ) : (
@@ -794,15 +800,19 @@ export function PackagesBookingFlow({
           >
             {isSubmitting ? (
               <Loader2 className="size-4 animate-spin" />
+            ) : activeBlackout ? (
+              <AlertCircle className="size-4" />
             ) : isTimeConflicted ? (
               <Clock className="size-4" />
             ) : (
               <Sparkles className="size-4" />
             )}
             <span>
-              {isTimeConflicted
-                ? labels.timePickerLabels.statusConflict
-                : labels.dialogLabels.bookNowCta}
+              {activeBlackout
+                ? tPage("blackoutDateTitle")
+                : isTimeConflicted
+                  ? labels.timePickerLabels.statusConflict
+                  : labels.dialogLabels.bookNowCta}
             </span>
           </Button>
 

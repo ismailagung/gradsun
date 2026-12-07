@@ -229,6 +229,8 @@ describe("Schedules & Studios Domain Use Cases", () => {
       expect(packagesPageSource).toContain("GetBlackoutDatesUseCase");
       expect(packagesPageSource).toContain("blackoutDates");
       expect(bookingFlowSource).toContain("isDateBlackedOut");
+      expect(bookingFlowSource).toContain("blackoutDateNotice");
+      expect(bookingFlowSource).not.toContain("return d < today || isDateBlackedOut");
       expect(calendarPageSource).toContain("GetBlackoutDatesUseCase");
       expect(calendarManagerSource).toContain("createBlackoutDateAction");
       expect(calendarManagerSource).toContain("deleteBlackoutDateAction");

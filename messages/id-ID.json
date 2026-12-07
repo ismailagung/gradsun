@@ -349,7 +349,7 @@
     "errBookingFailed": "Gagal membuat reservasi. Periksa kembali slot dan data Anda.",
     "blackoutDateTitle": "Studio Libur / Tanggal Terkunci",
     "blackoutDateNotice": "Pemesanan pada tanggal ini ditutup ({reason}). Silakan pilih tanggal lain yang tersedia.",
-    "blackoutDateLegend": "Tanggal yang dicoret menandakan hari libur atau cuti fotografer."
+    "blackoutDateLegend": "Tanggal yang dicoret merah menandakan studio tutup — klik tanggal untuk melihat keterangan dari admin."
   },
   "portfolioPage": {
     "headerBadge": "Indeks Visual Pilihan",

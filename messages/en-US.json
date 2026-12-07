@@ -349,7 +349,7 @@
     "errBookingFailed": "Failed to submit reservation. Please check slot availability.",
     "blackoutDateTitle": "Studio Closed / Holiday Date",
     "blackoutDateNotice": "Reservations are locked on this date ({reason}). Please choose another available date.",
-    "blackoutDateLegend": "Dates marked with strikethrough are closed for holidays or studio leave."
+    "blackoutDateLegend": "Dates marked in red strikethrough are closed — click a date to view the studio's notice."
   },
   "portfolioPage": {
     "headerBadge": "Curated Visual Index",
