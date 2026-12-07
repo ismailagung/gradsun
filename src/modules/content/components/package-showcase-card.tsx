@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Badge } from "@/common/components/ui/badge";
 import { Button } from "@/common/components/ui/button";
 import { Card, CardContent } from "@/common/components/ui/card";
+import { normalizeCmsImageUrl } from "../services/image-url.service";
 
 export interface PackageShowcaseCardProps {
   title: string;
@@ -64,10 +65,11 @@ export function PackageShowcaseCard({
       {/* Arched Thumbnail */}
       <div className="relative w-full aspect-[3/4] rounded-t-[4.5rem] rounded-b-xl overflow-hidden bg-muted mb-4">
         <Image
-          src={thumbnailUrl || "/logo-bg.jpg"}
+          src={normalizeCmsImageUrl(thumbnailUrl || "/logo-bg.jpg") || "/logo-bg.jpg"}
           alt={imageAlt}
           fill
           unoptimized
+          referrerPolicy="no-referrer"
           className="object-cover group-hover:scale-105 transition-transform duration-500"
         />
         {inactiveLabel ? (

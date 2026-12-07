@@ -72,7 +72,12 @@ describe("image-url.service (Google Drive & direct image URL support)", () => {
         normalizeCmsImageUrl(
           "  https://drive.google.com/file/d/1AbCDefGhIjKlMnOpQrStUvWxYz123456/view?usp=drive_link  ",
         ),
-      ).toBe("https://drive.google.com/thumbnail?id=1AbCDefGhIjKlMnOpQrStUvWxYz123456&sz=w1600");
+      ).toBe("https://lh3.googleusercontent.com/d/1AbCDefGhIjKlMnOpQrStUvWxYz123456=w1600");
+      expect(
+        normalizeCmsImageUrl(
+          "https://drive.google.com/thumbnail?id=1AbCDefGhIjKlMnOpQrStUvWxYz123456&sz=w1600",
+        ),
+      ).toBe("https://lh3.googleusercontent.com/d/1AbCDefGhIjKlMnOpQrStUvWxYz123456=w1600");
     });
 
     it("preserves non-Drive direct image URLs and relative local paths", () => {
@@ -127,7 +132,7 @@ describe("image-url.service (Google Drive & direct image URL support)", () => {
         order: 1,
       });
       expect(card.thumbnailUrl).toBe(
-        "https://drive.google.com/thumbnail?id=1AbCDefGhIjKlMnOpQrStUvWxYz&sz=w1600",
+        "https://lh3.googleusercontent.com/d/1AbCDefGhIjKlMnOpQrStUvWxYz=w1600",
       );
 
       const galleryItem = galleryPortfolioItemSchema.parse({
@@ -138,7 +143,7 @@ describe("image-url.service (Google Drive & direct image URL support)", () => {
         imageUrl: "https://drive.google.com/open?id=1ZyXwVuTsRqPoNmLkJiHgFeDcBa",
       });
       expect(galleryItem.imageUrl).toBe(
-        "https://drive.google.com/thumbnail?id=1ZyXwVuTsRqPoNmLkJiHgFeDcBa&sz=w1600",
+        "https://lh3.googleusercontent.com/d/1ZyXwVuTsRqPoNmLkJiHgFeDcBa=w1600",
       );
 
       const hero = homeHeroSchema.parse({
@@ -153,7 +158,7 @@ describe("image-url.service (Google Drive & direct image URL support)", () => {
         polaroidImageUrl: "/logo-bg.jpg",
       });
       expect(hero.heroImageUrl).toBe(
-        "https://drive.google.com/thumbnail?id=1AbCDefGhIjKlMnOpQrStUvWxYz&sz=w1600",
+        "https://lh3.googleusercontent.com/d/1AbCDefGhIjKlMnOpQrStUvWxYz=w1600",
       );
       expect(hero.polaroidImageUrl).toBe("/logo-bg.jpg");
     });

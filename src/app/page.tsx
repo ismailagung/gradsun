@@ -123,6 +123,7 @@ export default async function HomePage() {
                     alt={tHero("imageAlt")}
                     fill
                     unoptimized
+                    referrerPolicy="no-referrer"
                     className="object-cover"
                     priority
                   />
@@ -137,6 +138,7 @@ export default async function HomePage() {
                       alt={tHero("imageAlt")}
                       fill
                       unoptimized
+                      referrerPolicy="no-referrer"
                       className="object-cover"
                     />
                   </div>

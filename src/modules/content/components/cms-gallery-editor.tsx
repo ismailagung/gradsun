@@ -365,6 +365,7 @@ export function CmsGalleryEditor({ initialContent }: CmsGalleryEditorProps) {
                             alt={item.title}
                             fill
                             unoptimized
+                            referrerPolicy="no-referrer"
                             className="object-cover"
                           />
                         </div>
@@ -589,6 +590,7 @@ export function CmsGalleryEditor({ initialContent }: CmsGalleryEditorProps) {
                             alt={item.title}
                             fill
                             unoptimized
+                            referrerPolicy="no-referrer"
                             className="object-cover group-hover:scale-105 transition-transform duration-500"
                           />
                           <div className="absolute inset-0 bg-gradient-to-t from-foreground/40 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
@@ -760,6 +762,7 @@ export function CmsGalleryEditor({ initialContent }: CmsGalleryEditorProps) {
                   alt={itemToDelete.title}
                   fill
                   unoptimized
+                  referrerPolicy="no-referrer"
                   className="object-cover"
                 />
               </div>
@@ -808,6 +811,7 @@ export function CmsGalleryEditor({ initialContent }: CmsGalleryEditorProps) {
                   alt={lightboxItem.title}
                   fill
                   unoptimized
+                  referrerPolicy="no-referrer"
                   className="object-contain"
                 />
               </div>

@@ -530,6 +530,7 @@ export function CmsPackagesEditor({
                               alt={linkedPkg?.title || card.packageId}
                               fill
                               unoptimized
+                              referrerPolicy="no-referrer"
                               className="object-cover"
                             />
                           </div>

@@ -174,6 +174,7 @@ export function ImageUploaderField({
   const isSupabaseStorage =
     !isGoogleDriveUrl && (value.includes("supabase.co") || value.includes("storage"));
   const canRenderPreview = !previewError && !isFolderUrl && isValidImagePreviewSrc(value);
+  const previewSrc = normalizeCmsImageUrl(value);
 
   return (
     <div className="space-y-2 rounded-lg border border-border p-3 bg-muted/20">
@@ -211,10 +212,11 @@ export function ImageUploaderField({
         >
           {canRenderPreview ? (
             <Image
-              src={value}
+              src={previewSrc}
               alt={label}
               fill
               unoptimized
+              referrerPolicy="no-referrer"
               className="object-cover"
               onError={() => setFailedSrc(value)}
             />

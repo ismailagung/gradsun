@@ -55,8 +55,9 @@ export function extractGoogleDriveFileId(rawUrl: string): string | null {
 }
 
 /**
- * Normalizes CMS image URLs. Google Drive file links are converted to the
- * stable thumbnail endpoint so they embed reliably without ORB blocking.
+ * Normalizes CMS image URLs. Google Drive file links are converted to Google's
+ * direct CDN image endpoint (`lh3.googleusercontent.com/d/<ID>=w1600`) so they
+ * load reliably without Drive session cookie/ORB blocks when paired with `no-referrer`.
  */
 export function normalizeCmsImageUrl(rawUrl: string): string {
   const trimmed = rawUrl.trim();
@@ -64,7 +65,7 @@ export function normalizeCmsImageUrl(rawUrl: string): string {
 
   const driveFileId = extractGoogleDriveFileId(trimmed);
   if (driveFileId) {
-    return `https://drive.google.com/thumbnail?id=${driveFileId}&sz=w${DRIVE_DEFAULT_WIDTH}`;
+    return `https://lh3.googleusercontent.com/d/${driveFileId}=w${DRIVE_DEFAULT_WIDTH}`;
   }
 
   return trimmed;

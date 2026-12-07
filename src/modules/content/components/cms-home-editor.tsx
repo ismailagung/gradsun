@@ -828,6 +828,7 @@ export function CmsHomeEditor({ initialContent }: CmsHomeEditorProps) {
                           alt={content.hero.titleHighlight}
                           fill
                           unoptimized
+                          referrerPolicy="no-referrer"
                           className="object-cover"
                         />
                         <div className="absolute inset-0 bg-gradient-to-t from-foreground/60 via-transparent to-transparent pointer-events-none" />
@@ -841,6 +842,7 @@ export function CmsHomeEditor({ initialContent }: CmsHomeEditorProps) {
                             alt={content.hero.badgeTitle}
                             fill
                             unoptimized
+                            referrerPolicy="no-referrer"
                             className="object-cover"
                           />
                         </div>
