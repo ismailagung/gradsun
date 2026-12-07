@@ -403,12 +403,12 @@ export function TimePickerControl({
           {hasSelected &&
             (isCurrentConflict ? (
               <div className="rounded-xl border border-destructive/30 bg-destructive/10 p-3.5 flex flex-col gap-2 animate-in fade-in">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 text-destructive">
                     <X className="size-4 shrink-0" />
                     <span className="text-xs font-bold font-serif">{labels.statusConflict}</span>
                   </div>
-                  <Badge variant="destructive" className="text-[10px] font-semibold">
+                  <Badge variant="destructive" className="text-[10px] font-semibold shrink-0">
                     {labels.bookedBadge}
                   </Badge>
                 </div>
