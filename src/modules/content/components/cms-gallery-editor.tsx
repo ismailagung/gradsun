@@ -1,9 +1,13 @@
 "use client";
 
+import { cn } from "cn";
 import {
+  ArrowDown,
+  ArrowUp,
   Check,
   Edit2,
   Eye,
+  GripVertical,
   Laptop,
   Loader2,
   Plus,
@@ -45,6 +49,7 @@ import {
   type GalleryCms,
   type GalleryPortfolioItem,
 } from "../schemas/content-settings.schema";
+import { normalizeListOrders, reorderListItems } from "../services/reorder-list.service";
 import { ImageUploaderField } from "./image-uploader-field";
 import { ImageZoomStage } from "./image-zoom-stage";
 
@@ -77,9 +82,11 @@ export function CmsGalleryEditor({ initialContent }: CmsGalleryEditorProps) {
     aspectRatio: "portrait",
   });
 
-  // Item Delete Confirmation state
+  // Item Delete Confirmation & Drag-and-Drop state
   const [selectedItemIds, setSelectedItemIds] = useState<string[]>([]);
   const [itemsToDelete, setItemsToDelete] = useState<GalleryPortfolioItem[] | null>(null);
+  const [draggedItemId, setDraggedItemId] = useState<string | null>(null);
+  const [dragOverItemId, setDragOverItemId] = useState<string | null>(null);
 
   // Lightbox Preview in Live Preview
   const [lightboxItem, setLightboxItem] = useState<GalleryPortfolioItem | null>(null);
@@ -189,14 +196,41 @@ export function CmsGalleryEditor({ initialContent }: CmsGalleryEditorProps) {
       const newItem: GalleryPortfolioItem = {
         id: `gallery-item-${Date.now()}`,
         ...itemFormData,
-        order: content.items.length + 1,
+        order: 1,
       };
       setContent((prev) => ({
         ...prev,
-        items: [newItem, ...prev.items],
+        items: normalizeListOrders([newItem, ...prev.items]),
       }));
     }
     setIsItemModalOpen(false);
+  };
+
+  const handleMoveItem = (index: number, direction: "up" | "down") => {
+    const targetIndex = direction === "up" ? index - 1 : index + 1;
+    setContent((prev) => ({
+      ...prev,
+      items: reorderListItems(prev.items, index, targetIndex),
+    }));
+  };
+
+  const handleDropItem = (targetId: string) => {
+    if (!draggedItemId || draggedItemId === targetId) {
+      setDraggedItemId(null);
+      setDragOverItemId(null);
+      return;
+    }
+
+    setContent((prev) => {
+      const fromIndex = prev.items.findIndex((it) => it.id === draggedItemId);
+      const toIndex = prev.items.findIndex((it) => it.id === targetId);
+      return {
+        ...prev,
+        items: reorderListItems(prev.items, fromIndex, toIndex),
+      };
+    });
+    setDraggedItemId(null);
+    setDragOverItemId(null);
   };
 
   const selectedItemSet = new Set(selectedItemIds);
@@ -215,7 +249,7 @@ export function CmsGalleryEditor({ initialContent }: CmsGalleryEditorProps) {
     const idsToRemove = new Set(itemsToDelete.map((it) => it.id));
     const nextContent: GalleryCms = {
       ...content,
-      items: content.items.filter((it) => !idsToRemove.has(it.id)),
+      items: normalizeListOrders(content.items.filter((it) => !idsToRemove.has(it.id))),
     };
     setContent(nextContent);
     setSelectedItemIds((prev) => prev.filter((id) => !idsToRemove.has(id)));
@@ -362,7 +396,7 @@ export function CmsGalleryEditor({ initialContent }: CmsGalleryEditorProps) {
                   {tCms("sectionGalleryPortfolio")}
                 </CardTitle>
                 <CardDescription className="text-xs">
-                  {`${content.items.length} exhibition items`}
+                  {tCms("hintDragReorderGallery", { count: content.items.length })}
                 </CardDescription>
               </div>
               <Button
@@ -425,15 +459,45 @@ export function CmsGalleryEditor({ initialContent }: CmsGalleryEditorProps) {
                   {tCms("noPortfolioItems")}
                 </div>
               ) : (
-                <div className="divide-y divide-border/60 max-h-[380px] overflow-y-auto pr-1">
-                  {content.items.map((item) => {
+                <ul className="divide-y divide-border/60 max-h-[380px] overflow-y-auto pr-1">
+                  {content.items.map((item, index) => {
                     const isChecked = selectedItemSet.has(item.id);
+                    const isDragged = draggedItemId === item.id;
+                    const isDropTarget =
+                      dragOverItemId === item.id && draggedItemId !== null && !isDragged;
+
                     return (
-                      <div
+                      <li
                         key={item.id}
-                        className="py-2.5 flex items-center justify-between gap-3 group"
+                        draggable
+                        onDragStart={(e) => {
+                          e.dataTransfer.effectAllowed = "move";
+                          e.dataTransfer.setData("text/plain", item.id);
+                          setDraggedItemId(item.id);
+                        }}
+                        onDragOver={(e) => {
+                          e.preventDefault();
+                          e.dataTransfer.dropEffect = "move";
+                          if (dragOverItemId !== item.id) {
+                            setDragOverItemId(item.id);
+                          }
+                        }}
+                        onDrop={(e) => {
+                          e.preventDefault();
+                          handleDropItem(item.id);
+                        }}
+                        onDragEnd={() => {
+                          setDraggedItemId(null);
+                          setDragOverItemId(null);
+                        }}
+                        className={cn(
+                          "py-2.5 px-1.5 flex items-center justify-between gap-2 group rounded-lg transition-colors cursor-grab active:cursor-grabbing",
+                          isDragged && "opacity-50 bg-muted/40",
+                          isDropTarget && "bg-primary/5 ring-1 ring-primary/40",
+                        )}
                       >
-                        <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <GripVertical className="size-3.5 text-muted-foreground shrink-0" />
                           <Checkbox
                             checked={isChecked}
                             aria-label={tCommon("selectRowLabel", { name: item.title })}
@@ -458,16 +522,43 @@ export function CmsGalleryEditor({ initialContent }: CmsGalleryEditorProps) {
                             <p className="text-[10px] text-muted-foreground truncate leading-tight">
                               {item.description}
                             </p>
-                            <Badge
-                              variant="secondary"
-                              className="text-[9px] px-1.5 py-0 h-4 border-border font-normal"
-                            >
-                              {item.category}
-                            </Badge>
+                            <div className="flex items-center gap-1.5">
+                              <span className="text-[10px] font-mono text-muted-foreground">
+                                {`#${index + 1}`}
+                              </span>
+                              <Badge
+                                variant="secondary"
+                                className="text-[9px] px-1.5 py-0 h-4 border-border font-normal"
+                              >
+                                {item.category}
+                              </Badge>
+                            </div>
                           </div>
                         </div>
 
-                        <div className="flex items-center gap-1 shrink-0">
+                        <div className="flex items-center gap-0.5 shrink-0">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="size-7 p-0 text-muted-foreground hover:text-foreground"
+                            disabled={index === 0}
+                            onClick={() => handleMoveItem(index, "up")}
+                            aria-label={tCms("btnMoveUp")}
+                          >
+                            <ArrowUp className="size-3" />
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="size-7 p-0 text-muted-foreground hover:text-foreground"
+                            disabled={index === content.items.length - 1}
+                            onClick={() => handleMoveItem(index, "down")}
+                            aria-label={tCms("btnMoveDown")}
+                          >
+                            <ArrowDown className="size-3" />
+                          </Button>
                           <Button
                             type="button"
                             variant="ghost"
@@ -489,10 +580,10 @@ export function CmsGalleryEditor({ initialContent }: CmsGalleryEditorProps) {
                             <span className="sr-only">{tCms("btnDeletePortfolioItem")}</span>
                           </Button>
                         </div>
-                      </div>
+                      </li>
                     );
                   })}
-                </div>
+                </ul>
               )}
             </CardContent>
             <CardFooter className="flex items-center justify-between border-t pt-3 bg-muted/20">

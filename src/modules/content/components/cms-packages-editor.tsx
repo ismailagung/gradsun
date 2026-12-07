@@ -1,10 +1,12 @@
 "use client";
 
+import { cn } from "cn";
 import {
   ArrowDown,
   ArrowUp,
   Check,
   Eye,
+  GripVertical,
   Laptop,
   Loader2,
   Plus,
@@ -53,6 +55,7 @@ import {
   normalizeCardOrders,
   syncPackageCardsWithMaster,
 } from "../services/package-showcase.service";
+import { reorderListItems } from "../services/reorder-list.service";
 import { ImageUploaderField } from "./image-uploader-field";
 import { PackageShowcaseCard } from "./package-showcase-card";
 
@@ -93,9 +96,11 @@ export function CmsPackagesEditor({
   const isIntroDirty = hasIntroChanges(content, persistedContent);
   const isCardsDirty = hasCardsChanges(content, persistedContent);
 
-  // Card Edit Modal Dialog
+  // Card Edit Modal Dialog & Drag State
   const [isCardDialogOpen, setIsCardDialogOpen] = useState(false);
   const [editingCardId, setEditingCardId] = useState<string | null>(null);
+  const [draggedCardId, setDraggedCardId] = useState<string | null>(null);
+  const [dragOverCardId, setDragOverCardId] = useState<string | null>(null);
 
   // Card Form State
   const [cardPackageId, setCardPackageId] = useState("");
@@ -241,20 +246,31 @@ export function CmsPackagesEditor({
   };
 
   const handleMoveCard = (index: number, direction: "up" | "down") => {
+    const targetIndex = direction === "up" ? index - 1 : index + 1;
+    setContent((prev) => ({
+      ...prev,
+      cards: reorderListItems(prev.cards, index, targetIndex),
+    }));
+    setSavedCards(false);
+  };
+
+  const handleDropCard = (targetCardId: string) => {
+    if (!draggedCardId || draggedCardId === targetCardId) {
+      setDraggedCardId(null);
+      setDragOverCardId(null);
+      return;
+    }
+
     setContent((prev) => {
-      const newCards = [...prev.cards];
-      const targetIndex = direction === "up" ? index - 1 : index + 1;
-      if (targetIndex < 0 || targetIndex >= newCards.length) return prev;
-
-      const temp = newCards[index];
-      newCards[index] = newCards[targetIndex];
-      newCards[targetIndex] = temp;
-
+      const fromIndex = prev.cards.findIndex((c) => c.id === draggedCardId);
+      const toIndex = prev.cards.findIndex((c) => c.id === targetCardId);
       return {
         ...prev,
-        cards: normalizeCardOrders(newCards),
+        cards: reorderListItems(prev.cards, fromIndex, toIndex),
       };
     });
+    setDraggedCardId(null);
+    setDragOverCardId(null);
     setSavedCards(false);
   };
 
@@ -438,15 +454,45 @@ export function CmsPackagesEditor({
                   {tCms("noPackageCards")}
                 </div>
               ) : (
-                <div className="space-y-2">
+                <ul className="space-y-2">
                   {content.cards.map((card, index) => {
                     const linkedPkg = findLinkedPackage(card.packageId);
+                    const isDragged = draggedCardId === card.id;
+                    const isDropTarget =
+                      dragOverCardId === card.id && draggedCardId !== null && !isDragged;
+
                     return (
-                      <div
+                      <li
                         key={card.id}
-                        className="flex items-center justify-between gap-3 p-3 border rounded-xl bg-card hover:bg-muted/20 transition-colors shadow-2xs"
+                        draggable
+                        onDragStart={(e) => {
+                          e.dataTransfer.effectAllowed = "move";
+                          e.dataTransfer.setData("text/plain", card.id);
+                          setDraggedCardId(card.id);
+                        }}
+                        onDragOver={(e) => {
+                          e.preventDefault();
+                          e.dataTransfer.dropEffect = "move";
+                          if (dragOverCardId !== card.id) {
+                            setDragOverCardId(card.id);
+                          }
+                        }}
+                        onDrop={(e) => {
+                          e.preventDefault();
+                          handleDropCard(card.id);
+                        }}
+                        onDragEnd={() => {
+                          setDraggedCardId(null);
+                          setDragOverCardId(null);
+                        }}
+                        className={cn(
+                          "flex items-center justify-between gap-3 p-3 border rounded-xl bg-card hover:bg-muted/20 transition-colors shadow-2xs cursor-grab active:cursor-grabbing",
+                          isDragged && "opacity-50 bg-muted/40",
+                          isDropTarget && "border-primary/50 bg-primary/5 ring-1 ring-primary/30",
+                        )}
                       >
-                        <div className="flex items-center gap-3 min-w-0">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <GripVertical className="size-3.5 text-muted-foreground shrink-0" />
                           {/* Card order badge */}
                           <span className="text-[11px] font-mono font-medium text-muted-foreground w-5 text-center shrink-0">
                             {tCms("cardOrderNumber", { order: index + 1 })}
@@ -516,10 +562,10 @@ export function CmsPackagesEditor({
                             <span>{tCms("btnEditCard")}</span>
                           </Button>
                         </div>
-                      </div>
+                      </li>
                     );
                   })}
-                </div>
+                </ul>
               )}
             </CardContent>
             <CardFooter className="flex items-center justify-between border-t pt-3 bg-muted/10">

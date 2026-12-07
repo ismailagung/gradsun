@@ -685,6 +685,7 @@
     "dialogResetPortfolioTitle": "Kembalikan koleksi portofolio ke default?",
     "dialogResetPortfolioDesc": "Ini akan mengembalikan 8 foto kurasi portofolio bawaan. Foto kustom yang ditambahkan akan digantikan.",
     "noPortfolioItems": "Belum ada foto portofolio. Klik Tambah Foto Portofolio untuk mulai memajang karya.",
+    "hintDragReorderGallery": "{count} item portofolio • Seret baris untuk menukar urutan (paling atas tampil paling kiri).",
     "dialogDeletePhotoTitle": "Hapus foto portofolio ini?",
     "dialogDeletePhotoDesc": "Apakah Anda yakin ingin menghapus foto ini? Foto akan dihapus dari galeri publik.",
     "previewFilterAll": "Semua Karya",

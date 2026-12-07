@@ -4,6 +4,7 @@ import {
   type PackageCardPresentation,
   type PackagesCms,
 } from "../schemas/content-settings.schema";
+import { normalizeListOrders } from "./reorder-list.service";
 
 export interface ResolvedPackageCard {
   id: string;
@@ -104,10 +105,7 @@ export function resolvePackageShowcaseCards(
 
 /** Re-sequences presentation card order values sequentially starting from 1. */
 export function normalizeCardOrders(cards: PackageCardPresentation[]): PackageCardPresentation[] {
-  return cards.map((card, index) => ({
-    ...card,
-    order: index + 1,
-  }));
+  return normalizeListOrders(cards);
 }
 
 /** Builds an isolated save payload for the packages intro section without committing draft card edits. */
