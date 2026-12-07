@@ -43,7 +43,6 @@ export function HomeTestimonialsSection({
   const [authorName, setAuthorName] = useState("");
   const [university, setUniversity] = useState("");
   const [comment, setComment] = useState("");
-  const [website, setWebsite] = useState("");
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -58,7 +57,6 @@ export function HomeTestimonialsSection({
       authorName,
       university,
       comment,
-      website,
     });
 
     if (!parsed.success) {
@@ -77,7 +75,6 @@ export function HomeTestimonialsSection({
       setAuthorName("");
       setUniversity("");
       setComment("");
-      setWebsite("");
       setSubmittedSuccess(true);
     } catch {
       setErrorMessage(tTesti("formSubmitError"));
@@ -176,17 +173,6 @@ export function HomeTestimonialsSection({
 
         <CardContent className="pt-6">
           <form onSubmit={handleSubmit} className="space-y-4">
-            {/* Hidden honeypot input for anti-spam */}
-            <Input
-              type="text"
-              tabIndex={-1}
-              autoComplete="off"
-              aria-hidden="true"
-              className="sr-only"
-              value={website}
-              onChange={(e) => setWebsite(e.target.value)}
-            />
-
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-1.5">
                 <Label htmlFor="testimonial-author-name" className="text-xs font-medium">
