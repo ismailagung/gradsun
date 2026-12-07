@@ -110,6 +110,8 @@ describe("Home gallery highlights storefront and CMS wiring", () => {
     expect(gallerySource).toContain("columns-1 sm:columns-2 lg:columns-4");
     expect(gallerySource).toContain("break-inside-avoid");
     expect(gallerySource).toContain("h-auto");
+    expect(gallerySource).toContain("rounded-2xl");
     expect(gallerySource).not.toContain("aspect-[3/4]");
+    expect(gallerySource).not.toContain("rounded-t-[");
   });
 });

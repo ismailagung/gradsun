@@ -102,8 +102,8 @@ export default async function GalleryPage() {
             <div key={item.id} className="break-inside-avoid mb-6">
               <Dialog>
                 <DialogTrigger asChild>
-                  <Card className="group border-border bg-card p-3 rounded-t-[2.5rem] rounded-b-2xl shadow-xs hover:shadow-xl transition-all cursor-pointer flex flex-col justify-between">
-                    <div className="relative w-full rounded-t-[2.2rem] rounded-b-xl overflow-hidden bg-muted mb-3">
+                  <Card className="group border-border bg-card p-3 rounded-2xl shadow-xs hover:shadow-xl transition-all cursor-pointer flex flex-col justify-between">
+                    <div className="relative w-full rounded-xl overflow-hidden bg-muted mb-3">
                       <Image
                         src={item.imageUrl || "/logo-bg.jpg"}
                         alt={item.title}
