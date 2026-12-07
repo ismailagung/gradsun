@@ -77,11 +77,6 @@ export function PackageShowcaseCard({
             {badge}
           </Badge>
         ) : null}
-        {selected ? (
-          <div className="absolute top-3 right-3 size-6 rounded-full bg-primary text-primary-foreground flex items-center justify-center shadow-sm">
-            <Check className="size-3.5" />
-          </div>
-        ) : null}
         {inactiveLabel ? (
           <Badge
             variant="outline"
