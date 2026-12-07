@@ -1,4 +1,7 @@
 import { z } from "zod";
+import { normalizeCmsImageUrl } from "../services/image-url.service";
+
+const cmsImageUrlField = z.string().trim().min(1).transform(normalizeCmsImageUrl);
 
 export const homeHeroSchema = z.object({
   titlePart1: z.string().min(1),
@@ -8,8 +11,8 @@ export const homeHeroSchema = z.object({
   primaryCta: z.string().min(1),
   secondaryCta: z.string().min(1),
   badgeTitle: z.string().min(1),
-  heroImageUrl: z.string().min(1),
-  polaroidImageUrl: z.string().min(1),
+  heroImageUrl: cmsImageUrlField,
+  polaroidImageUrl: cmsImageUrlField,
 });
 
 export const homeSectionIntroSchema = z.object({
@@ -38,7 +41,7 @@ export const galleryPortfolioItemSchema = z.object({
   title: z.string().min(1),
   category: z.string().min(1),
   description: z.string().min(1),
-  imageUrl: z.string().min(1),
+  imageUrl: cmsImageUrlField,
   aspectRatio: z.enum(["portrait", "square", "landscape"]).default("portrait"),
   order: z.number().default(0),
 });
@@ -54,7 +57,7 @@ export const galleryCmsSchema = z.object({
 export const packageCardPresentationSchema = z.object({
   id: z.string(),
   packageId: z.string().min(1),
-  thumbnailUrl: z.string().min(1),
+  thumbnailUrl: cmsImageUrlField,
   customFeatures: z.array(z.string()).default([]),
   order: z.number().default(0),
 });

@@ -9,6 +9,12 @@ import { Button } from "@/common/components/ui/button";
 import { Input } from "@/common/components/ui/input";
 import { Label } from "@/common/components/ui/label";
 import { uploadCmsAssetAction } from "../actions/upload-cms-asset.action";
+import {
+  isGoogleDriveFolderUrl,
+  isGoogleDriveImageUrl,
+  isValidImagePreviewSrc,
+  normalizeCmsImageUrl,
+} from "../services/image-url.service";
 
 interface ImageUploaderFieldProps {
   label: string;
@@ -97,6 +103,28 @@ export function ImageUploaderField({
   const [uploadError, setUploadError] = React.useState<string | null>(null);
   const [uploadSuccess, setUploadSuccess] = React.useState(false);
   const [showDirectUrl, setShowDirectUrl] = React.useState(false);
+  const [failedSrc, setFailedSrc] = React.useState<string | null>(null);
+
+  const previewError = Boolean(value) && failedSrc === value;
+
+  const handleDirectUrlPaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
+    const pasted = e.clipboardData.getData("text");
+    if (!pasted) return;
+    const normalized = normalizeCmsImageUrl(pasted);
+    if (normalized !== pasted.trim() || pasted !== pasted.trim()) {
+      e.preventDefault();
+      setFailedSrc(null);
+      onChange(normalized);
+    }
+  };
+
+  const handleDirectUrlBlur = () => {
+    const normalized = normalizeCmsImageUrl(value ?? "");
+    if (normalized !== (value ?? "")) {
+      setFailedSrc(null);
+      onChange(normalized);
+    }
+  };
 
   const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -141,13 +169,24 @@ export function ImageUploaderField({
     }
   };
 
-  const isSupabaseStorage = value.includes("supabase.co") || value.includes("storage");
+  const isGoogleDriveUrl = isGoogleDriveImageUrl(value);
+  const isFolderUrl = isGoogleDriveFolderUrl(value);
+  const isSupabaseStorage =
+    !isGoogleDriveUrl && (value.includes("supabase.co") || value.includes("storage"));
+  const canRenderPreview = !previewError && !isFolderUrl && isValidImagePreviewSrc(value);
 
   return (
     <div className="space-y-2 rounded-lg border border-border p-3 bg-muted/20">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-2">
         <Label className="text-xs font-medium text-foreground">{label}</Label>
-        {isSupabaseStorage ? (
+        {isGoogleDriveUrl ? (
+          <Badge
+            variant="outline"
+            className="text-[10px] py-0 px-1.5 text-emerald-600 border-emerald-500/30"
+          >
+            {tCms("hintGoogleDriveUrl")}
+          </Badge>
+        ) : isSupabaseStorage ? (
           <Badge
             variant="outline"
             className="text-[10px] py-0 px-1.5 text-primary border-primary/30"
@@ -170,8 +209,15 @@ export function ImageUploaderField({
                 : "size-16 rounded-md shadow-2xs"
           }`}
         >
-          {value ? (
-            <Image src={value} alt={label} fill unoptimized className="object-cover" />
+          {canRenderPreview ? (
+            <Image
+              src={value}
+              alt={label}
+              fill
+              unoptimized
+              className="object-cover"
+              onError={() => setFailedSrc(value)}
+            />
           ) : (
             <ImageIcon className="size-6 text-muted-foreground" />
           )}
@@ -239,12 +285,26 @@ export function ImageUploaderField({
       </div>
 
       {showDirectUrl ? (
-        <div className="pt-2 border-t border-border/50">
+        <div className="pt-2 border-t border-border/50 space-y-1.5">
           <Input
             className="h-8 text-xs font-mono"
+            placeholder={tCms("placeholderDirectImageUrl")}
             value={value ?? ""}
             onChange={(e) => onChange(e.target.value)}
+            onPaste={handleDirectUrlPaste}
+            onBlur={handleDirectUrlBlur}
           />
+          {isFolderUrl ? (
+            <p className="text-[11px] text-destructive font-medium">
+              {tCms("msgGoogleDriveFolderNotSupported")}
+            </p>
+          ) : previewError ? (
+            <p className="text-[11px] text-destructive font-medium">
+              {tCms("msgImagePreviewError")}
+            </p>
+          ) : (
+            <p className="text-[11px] text-muted-foreground">{tCms("hintDirectImageUrl")}</p>
+          )}
         </div>
       ) : null}
     </div>

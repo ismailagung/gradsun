@@ -122,6 +122,7 @@ export default async function HomePage() {
                     src={homeContent.hero.heroImageUrl || "/logo-bg.jpg"}
                     alt={tHero("imageAlt")}
                     fill
+                    unoptimized
                     className="object-cover"
                     priority
                   />
@@ -135,6 +136,7 @@ export default async function HomePage() {
                       src={homeContent.hero.polaroidImageUrl || "/logo-bg.jpg"}
                       alt={tHero("imageAlt")}
                       fill
+                      unoptimized
                       className="object-cover"
                     />
                   </div>
