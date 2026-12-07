@@ -1,4 +1,4 @@
-/* cspell:ignore endobj endstream startxref xref */
+/* cspell:ignore endobj endstream startxref xref iljt WMQGDOBCU */
 export interface InvoicePdfLineItem {
   name: string;
   quantity: number;
@@ -146,6 +146,7 @@ export function triggerPdfDownload(bytes: Uint8Array<ArrayBuffer>, filename: str
 function normalizePdfText(input: string): string {
   return input
     .replace(/[\u2013\u2014]/g, "-")
+    .replace(/\u2022/g, "-")
     .replace(/[\u2018\u2019]/g, "'")
     .replace(/[\u201C\u201D]/g, '"')
     .replace(/\u00A0/g, " ")
@@ -157,8 +158,22 @@ function escapePdfLiteral(input: string): string {
 }
 
 function estimateTextWidth(text: string, fontSize: number, bold = false): number {
-  const factor = bold ? 0.54 : 0.5;
-  return normalizePdfText(text).length * fontSize * factor;
+  const normalized = normalizePdfText(text);
+  let units = 0;
+  for (const ch of normalized) {
+    if ("iljtIfr.,:; '|!".includes(ch)) {
+      units += 0.3;
+    } else if ("WMQGDOBCU".includes(ch)) {
+      units += 0.74;
+    } else if (ch >= "A" && ch <= "Z") {
+      units += 0.65;
+    } else if (ch === " ") {
+      units += 0.28;
+    } else {
+      units += 0.54;
+    }
+  }
+  return units * fontSize * (bold ? 1.06 : 1.0);
 }
 
 function wrapText(text: string, maxChars: number): string[] {
@@ -231,6 +246,12 @@ export function buildInvoicePdfBytes(payload: InvoicePdfPayload): Uint8Array<Arr
   const fillBox = (x: number, y: number, w: number, h: number, gray = 0.96) => {
     ops.push(
       `q ${gray.toFixed(2)} g ${x.toFixed(1)} ${y.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)} re f Q`,
+    );
+  };
+
+  const strokeBox = (x: number, y: number, w: number, h: number, gray = 0.8, weight = 0.75) => {
+    ops.push(
+      `q ${gray.toFixed(2)} G ${weight} w ${x.toFixed(1)} ${y.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)} re S Q`,
     );
   };
 
@@ -307,97 +328,119 @@ export function buildInvoicePdfBytes(payload: InvoicePdfPayload): Uint8Array<Arr
   rightY -= 13;
   text(colRightX, rightY, payload.studioRoomText, { size: 9.5, gray: 0.25 });
 
-  cursorY = Math.min(leftY, rightY) - 22;
+  cursorY = Math.min(leftY, rightY) - 24;
 
-  // Table Header
-  fillBox(margin, cursorY - 6, contentWidth, 22, 0.95);
-  line(margin, cursorY + 16, rightEdge, cursorY + 16, 0.84, 0.75);
-  line(margin, cursorY - 6, rightEdge, cursorY - 6, 0.84, 0.75);
+  // Boxed Order Breakdown Table
+  const tableTopY = cursorY;
+  const headerHeight = 24;
+  const headerBottomY = tableTopY - headerHeight;
 
-  const qtyRightX = margin + contentWidth * 0.56;
-  const unitRightX = margin + contentWidth * 0.78;
+  fillBox(margin, headerBottomY, contentWidth, headerHeight, 0.94);
+  line(margin, headerBottomY, rightEdge, headerBottomY, 0.8, 0.75);
 
-  text(margin + 8, cursorY + 2, (payload.itemColLabel ?? "ITEM").toUpperCase(), {
+  const qtyRightX = margin + contentWidth * 0.54;
+  const unitRightX = margin + contentWidth * 0.76;
+  const headerTextY = headerBottomY + 8.5;
+
+  text(margin + 10, headerTextY, (payload.itemColLabel ?? "ITEM").toUpperCase(), {
     size: 8.5,
     bold: true,
     gray: 0.25,
   });
-  rightText(qtyRightX, cursorY + 2, (payload.qtyColLabel ?? "QTY").toUpperCase(), {
+  rightText(qtyRightX, headerTextY, (payload.qtyColLabel ?? "QTY").toUpperCase(), {
     size: 8.5,
     bold: true,
     gray: 0.25,
   });
-  rightText(unitRightX, cursorY + 2, (payload.unitPriceColLabel ?? "UNIT PRICE").toUpperCase(), {
+  rightText(unitRightX, headerTextY, (payload.unitPriceColLabel ?? "UNIT PRICE").toUpperCase(), {
     size: 8.5,
     bold: true,
     gray: 0.25,
   });
-  rightText(rightEdge - 8, cursorY + 2, (payload.subtotalColLabel ?? "SUBTOTAL").toUpperCase(), {
+  rightText(rightEdge - 10, headerTextY, (payload.subtotalColLabel ?? "SUBTOTAL").toUpperCase(), {
     size: 8.5,
     bold: true,
     gray: 0.25,
   });
-  cursorY -= 22;
 
+  let rowTopY = headerBottomY;
   for (const item of payload.items) {
     const wrappedName = wrapText(item.name, 42);
-    text(margin + 8, cursorY, wrappedName[0] ?? item.name, { size: 9.5 });
-    rightText(qtyRightX, cursorY, String(item.quantity), { size: 9.5, gray: 0.25 });
-    rightText(unitRightX, cursorY, item.unitPriceFormatted, { size: 9.5, gray: 0.25 });
-    rightText(rightEdge - 8, cursorY, item.subtotalFormatted, { size: 9.5, bold: true });
+    const extraLines = Math.max(0, wrappedName.length - 1);
+    const rowHeight = 26 + extraLines * 12;
+    const rowBottomY = rowTopY - rowHeight;
+    const rowTextY = rowTopY - 16.5;
+
+    text(margin + 10, rowTextY, wrappedName[0] ?? item.name, { size: 9.5 });
+    rightText(qtyRightX, rowTextY, String(item.quantity), { size: 9.5, gray: 0.25 });
+    rightText(unitRightX, rowTextY, item.unitPriceFormatted, { size: 9.5, gray: 0.25 });
+    rightText(rightEdge - 10, rowTextY, item.subtotalFormatted, { size: 9.5, bold: true });
 
     for (let i = 1; i < wrappedName.length; i += 1) {
-      cursorY -= 12;
-      text(margin + 8, cursorY, wrappedName[i] ?? "", { size: 9, gray: 0.35 });
+      text(margin + 10, rowTextY - i * 12, wrappedName[i] ?? "", { size: 9, gray: 0.35 });
     }
 
-    cursorY -= 9;
-    line(margin, cursorY, rightEdge, cursorY, 0.91, 0.5);
-    cursorY -= 13;
+    line(margin, rowBottomY, rightEdge, rowBottomY, 0.88, 0.5);
+    rowTopY = rowBottomY;
   }
 
-  // Totals
-  fillBox(margin, cursorY - 6, contentWidth, 24, 0.96);
-  text(margin + 8, cursorY + 2, payload.grandTotalLabel, { size: 10.5, bold: true });
-  rightText(rightEdge - 8, cursorY + 2, payload.grandTotalFormatted, { size: 11, bold: true });
-  cursorY -= 20;
+  // Grand Total row inside the table frame
+  const totalHeight = 26;
+  const totalBottomY = rowTopY - totalHeight;
+  fillBox(margin, totalBottomY, contentWidth, totalHeight, 0.96);
+  text(margin + 10, totalBottomY + 9, payload.grandTotalLabel, { size: 10.5, bold: true });
+  rightText(rightEdge - 10, totalBottomY + 9, payload.grandTotalFormatted, {
+    size: 11,
+    bold: true,
+  });
+
+  strokeBox(margin, totalBottomY, contentWidth, tableTopY - totalBottomY, 0.78, 0.85);
+  cursorY = totalBottomY - 22;
 
   if (payload.summaryRows && payload.summaryRows.length > 0) {
     for (const row of payload.summaryRows) {
       const isStrong = row.emphasis === "strong";
       if (isStrong) {
-        fillBox(margin, cursorY - 5, contentWidth, 20, 0.95);
+        cursorY -= 4;
+        const highlightHeight = 30;
+        const highlightBottomY = cursorY - 18;
+        fillBox(margin, highlightBottomY, contentWidth, highlightHeight, 0.1);
+        text(margin + 12, highlightBottomY + 10.5, row.label, {
+          size: 10.5,
+          bold: true,
+          gray: 1.0,
+        });
+        rightText(rightEdge - 12, highlightBottomY + 10.5, row.value, {
+          size: 11.5,
+          bold: true,
+          gray: 1.0,
+        });
+        cursorY = highlightBottomY - 18;
+      } else {
+        text(margin + 10, cursorY, row.label, { size: 9.5, gray: 0.3 });
+        rightText(rightEdge - 10, cursorY, row.value, { size: 9.5, bold: true, gray: 0.25 });
+        line(margin, cursorY - 9, rightEdge, cursorY - 9, 0.9, 0.5);
+        cursorY -= 22;
       }
-      text(margin + 8, cursorY, row.label, {
-        size: isStrong ? 9.5 : 9,
-        bold: isStrong,
-        gray: isStrong ? 0.1 : 0.3,
-      });
-      rightText(rightEdge - 8, cursorY, row.value, {
-        size: isStrong ? 10 : 9,
-        bold: isStrong,
-        gray: isStrong ? 0.08 : 0.25,
-      });
-      cursorY -= isStrong ? 20 : 15;
     }
   } else {
     if (payload.downPaymentLabel && payload.downPaymentFormatted) {
-      text(margin + 8, cursorY, payload.downPaymentLabel, { size: 9.5, bold: true, gray: 0.15 });
-      rightText(rightEdge - 8, cursorY, payload.downPaymentFormatted, {
+      text(margin + 10, cursorY, payload.downPaymentLabel, { size: 9.5, bold: true, gray: 0.15 });
+      rightText(rightEdge - 10, cursorY, payload.downPaymentFormatted, {
         size: 10,
         bold: true,
         gray: 0.1,
       });
-      cursorY -= 15;
+      cursorY -= 18;
     }
 
     if (payload.remainingBalanceLabel && payload.remainingBalanceFormatted) {
-      text(margin + 8, cursorY, payload.remainingBalanceLabel, { size: 9, gray: 0.4 });
-      rightText(rightEdge - 8, cursorY, payload.remainingBalanceFormatted, {
+      text(margin + 10, cursorY, payload.remainingBalanceLabel, { size: 9, gray: 0.4 });
+      rightText(rightEdge - 10, cursorY, payload.remainingBalanceFormatted, {
         size: 9,
         gray: 0.4,
       });
-      cursorY -= 18;
+      cursorY -= 20;
     }
   }
 

@@ -55,6 +55,9 @@ describe("Invoice PDF Download Generator (TDD)", () => {
     expect(pdfText).toContain("1. Down Payment");
     expect(pdfText).toContain("2. Final Settlement");
     expect(pdfText).toContain("Paid in full. Thank you!");
+    expect(pdfText).toContain("0.10 g");
+    expect(pdfText).toContain("1.00 g");
+    expect(pdfText).toContain("re S");
   });
 
   it("embeds JPEG logo XObject when provided", () => {
