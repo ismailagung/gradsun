@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { formatBookingWhatsAppUrl } from "@/modules/reservations/services/booking-notification.service";
 import { RejectReservationUseCase } from "@/modules/reservations/use-cases/reject-reservation.use-case";
@@ -81,6 +83,27 @@ describe("Admin Booking Actions & Details (TDD)", () => {
 
       expect(url).toContain("https://wa.me/6281234567890");
       expect(url).toContain("GS-2025-0843");
+    });
+  });
+
+  describe("AdminBookingsManager table ID copy behavior", () => {
+    it("copies booking IDs to clipboard on click instead of linking table cells to invoice pages", () => {
+      const source = readFileSync(
+        resolve(process.cwd(), "src/modules/reservations/components/admin-bookings-manager.tsx"),
+        "utf-8",
+      );
+
+      expect(source).toContain("navigator.clipboard.writeText(code)");
+      expect(source).toContain("renderCopyableBookingId(item.id)");
+      expect(source).not.toContain(
+        `href={\`/invoice/$\{"item.id"}\`}`.replace('"item.id"', "item.id"),
+      );
+      expect(source).toContain(
+        `href={\`/invoice/$\{"selectedBooking.id"}\`}`.replace(
+          '"selectedBooking.id"',
+          "selectedBooking.id",
+        ),
+      );
     });
   });
 });

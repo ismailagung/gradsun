@@ -938,6 +938,8 @@
     "btnConfirmDelete": "Delete Permanently",
     "btnCancelDelete": "Cancel",
     "moreCountBadge": "+{count} more",
+    "copyBookingIdLabel": "Copy booking ID {code}",
+    "bookingIdCopied": "Booking ID {code} copied to clipboard",
     "btnDownloadBalanceInvoice": "Download Balance Invoice",
     "btnDownloadSettlementReceipt": "Download Settlement Receipt",
     "pdfBalanceInvoiceTitle": "Remaining Balance Invoice",

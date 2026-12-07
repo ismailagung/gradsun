@@ -8,6 +8,7 @@ import {
   Check,
   CheckCircle2,
   Clock,
+  Copy,
   CreditCard,
   Download,
   ExternalLink,
@@ -151,7 +152,41 @@ export function AdminBookingsManager({
   const [gdriveUrlInput, setGdriveUrlInput] = useState<string>("");
   const [gdriveError, setGdriveError] = useState<string | null>(null);
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
+  const [copiedCode, setCopiedCode] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+
+  const handleCopyBookingCode = async (code: string) => {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopiedCode(code);
+      setActionSuccess(tBookings("bookingIdCopied", { code }));
+      setTimeout(() => {
+        setCopiedCode((prev) => (prev === code ? null : prev));
+        setActionSuccess((prev) => (prev === tBookings("bookingIdCopied", { code }) ? null : prev));
+      }, 2000);
+    } catch {
+      // Ignore clipboard permission errors in unsupported browser contexts
+    }
+  };
+
+  const renderCopyableBookingId = (code: string) => (
+    <Button
+      type="button"
+      variant="ghost"
+      size="sm"
+      onClick={() => void handleCopyBookingCode(code)}
+      aria-label={tBookings("copyBookingIdLabel", { code })}
+      title={tBookings("copyBookingIdLabel", { code })}
+      className="h-8 px-1.5 -ml-1.5 font-mono text-xs font-semibold text-primary hover:bg-primary/10 hover:text-primary gap-1.5"
+    >
+      <span>{code}</span>
+      {copiedCode === code ? (
+        <Check className="size-3 text-emerald-600 shrink-0" />
+      ) : (
+        <Copy className="size-3 opacity-60 shrink-0" />
+      )}
+    </Button>
+  );
 
   const toDeletionCandidate = (item: BookingRecord) => ({
     status: item.sessionStatusKey === "filterCancelled" ? "CANCELLED" : "CONFIRMED",
@@ -712,13 +747,7 @@ export function AdminBookingsManager({
                   {pendingBookings.map((item) => (
                     <TableRow key={item.id} className="hover:bg-muted/20">
                       <TableCell className="font-mono text-xs font-semibold text-primary">
-                        <Link
-                          href={`/invoice/${item.id}`}
-                          className="hover:underline flex items-center gap-1"
-                        >
-                          <span>{item.id}</span>
-                          <ExternalLink className="size-2.5 opacity-60" />
-                        </Link>
+                        {renderCopyableBookingId(item.id)}
                         <span className="text-[10px] text-muted-foreground block font-sans">
                           {item.createdAt}
                         </span>
@@ -941,13 +970,7 @@ export function AdminBookingsManager({
                         />
                       </TableCell>
                       <TableCell className="font-mono text-xs font-semibold text-primary">
-                        <Link
-                          href={`/invoice/${item.id}`}
-                          className="hover:underline flex items-center gap-1"
-                        >
-                          <span>{item.id}</span>
-                          <ExternalLink className="size-2.5 opacity-60" />
-                        </Link>
+                        {renderCopyableBookingId(item.id)}
                       </TableCell>
                       <TableCell className="font-medium text-foreground">{item.client}</TableCell>
                       <TableCell className="font-mono text-xs text-muted-foreground">

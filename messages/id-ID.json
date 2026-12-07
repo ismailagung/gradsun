@@ -938,6 +938,8 @@
     "btnConfirmDelete": "Hapus Permanen",
     "btnCancelDelete": "Batal",
     "moreCountBadge": "+{count} lainnya",
+    "copyBookingIdLabel": "Salin ID booking {code}",
+    "bookingIdCopied": "ID Booking {code} berhasil disalin",
     "btnDownloadBalanceInvoice": "Unduh Invoice Sisa Tagihan",
     "btnDownloadSettlementReceipt": "Unduh Struk Pelunasan",
     "pdfBalanceInvoiceTitle": "Invoice Sisa Tagihan",
