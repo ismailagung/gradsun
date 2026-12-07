@@ -48,6 +48,7 @@ describe("CreateManualReservationUseCase (TDD)", () => {
       addons: [],
       package: {
         ...mockPackage,
+        codePrefix: null,
         description: null,
         editQuota: 25,
         downPaymentPercent: 50,

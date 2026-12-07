@@ -13,6 +13,7 @@ describe("Database Seeders (Idempotent & Realistic Synthetic Data)", () => {
 
       const pkg1 = COMMENCEMENT_PACKAGES.find((p) => p.slug === "single-package-1");
       expect(pkg1).toBeDefined();
+      expect(pkg1?.codePrefix).toBe("SP1");
       expect(pkg1?.basePrice).toBe(450000);
       expect(pkg1?.editQuota).toBe(25);
       expect(pkg1?.durationMinutes).toBe(60);
@@ -21,6 +22,7 @@ describe("Database Seeders (Idempotent & Realistic Synthetic Data)", () => {
 
       const pkg2 = COMMENCEMENT_PACKAGES.find((p) => p.slug === "single-package-2");
       expect(pkg2).toBeDefined();
+      expect(pkg2?.codePrefix).toBe("SP2");
       expect(pkg2?.basePrice).toBe(550000);
       expect(pkg2?.editQuota).toBe(35);
       expect(pkg2?.durationMinutes).toBe(90);
@@ -28,6 +30,7 @@ describe("Database Seeders (Idempotent & Realistic Synthetic Data)", () => {
 
       const pkg3 = COMMENCEMENT_PACKAGES.find((p) => p.slug === "group-package-1");
       expect(pkg3).toBeDefined();
+      expect(pkg3?.codePrefix).toBe("GP1");
       expect(pkg3?.basePrice).toBe(750000);
       expect(pkg3?.editQuota).toBe(40);
       expect(pkg3?.durationMinutes).toBe(60);
@@ -35,6 +38,7 @@ describe("Database Seeders (Idempotent & Realistic Synthetic Data)", () => {
 
       const pkg4 = COMMENCEMENT_PACKAGES.find((p) => p.slug === "group-package-2");
       expect(pkg4).toBeDefined();
+      expect(pkg4?.codePrefix).toBe("GP2");
       expect(pkg4?.basePrice).toBe(950000);
       expect(pkg4?.editQuota).toBe(60);
       expect(pkg4?.durationMinutes).toBe(120);

@@ -10,6 +10,7 @@ export interface SeedAddonData {
 export interface SeedPackageData {
   title: string;
   slug: string;
+  codePrefix: string;
   description: string;
   durationMinutes: number;
   basePrice: number;
@@ -23,6 +24,7 @@ export const COMMENCEMENT_PACKAGES: SeedPackageData[] = [
   {
     title: "Single Package 1",
     slug: "single-package-1",
+    codePrefix: "SP1",
     description: "1 Graduate (family & friends included)",
     durationMinutes: 60,
     basePrice: 450000,
@@ -34,6 +36,7 @@ export const COMMENCEMENT_PACKAGES: SeedPackageData[] = [
   {
     title: "Single Package 2",
     slug: "single-package-2",
+    codePrefix: "SP2",
     description: "1 Graduate (friends & family included)",
     durationMinutes: 90,
     basePrice: 550000,
@@ -45,6 +48,7 @@ export const COMMENCEMENT_PACKAGES: SeedPackageData[] = [
   {
     title: "Group Package 1",
     slug: "group-package-1",
+    codePrefix: "GP1",
     description: "Up to 5 Graduates",
     durationMinutes: 60,
     basePrice: 750000,
@@ -56,6 +60,7 @@ export const COMMENCEMENT_PACKAGES: SeedPackageData[] = [
   {
     title: "Group Package 2",
     slug: "group-package-2",
+    codePrefix: "GP2",
     description: "Up to 10 Graduates",
     durationMinutes: 120,
     basePrice: 950000,
@@ -74,6 +79,7 @@ export async function seedPackages(prisma: PrismaClient) {
       where: { slug: pkgData.slug },
       update: {
         title: pkgData.title,
+        codePrefix: pkgData.codePrefix,
         description: pkgData.description,
         durationMinutes: pkgData.durationMinutes,
         basePrice: pkgData.basePrice,
@@ -84,6 +90,7 @@ export async function seedPackages(prisma: PrismaClient) {
       create: {
         title: pkgData.title,
         slug: pkgData.slug,
+        codePrefix: pkgData.codePrefix,
         description: pkgData.description,
         durationMinutes: pkgData.durationMinutes,
         basePrice: pkgData.basePrice,

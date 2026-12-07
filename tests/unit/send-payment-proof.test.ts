@@ -36,6 +36,7 @@ describe("SendPaymentProofUseCase (TDD)", () => {
       id: "pkg-1",
       title: "Solo Commencement",
       slug: "solo-commencement",
+      codePrefix: null,
       basePrice: 1200000,
       downPaymentPercent: 50,
       durationMinutes: 45,
