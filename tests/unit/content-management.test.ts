@@ -33,8 +33,7 @@ describe("Content Management System (TDD)", () => {
     const settings = await getUseCase.execute();
 
     // Home Page CMS
-    expect(settings.home.hero.titleHighlight).toBe("Milestone");
-    expect(settings.home.hero.titlePart1).toBe("Every");
+    expect(settings.home.hero.headline).toBe("Every *Milestone* Deserves to Be Remembered.");
     expect(settings.home.hero.badgeTitle).toBe("Besties & Milestones");
     expect(settings.home.hero.heroImageUrl).toBe("/logo-bg.jpg");
     expect(settings.home.hero.polaroidImageUrl).toBe("/logo-bg.jpg");
@@ -67,7 +66,7 @@ describe("Content Management System (TDD)", () => {
         ...initial.home,
         hero: {
           ...initial.home.hero,
-          titleHighlight: "Timeless Sunlight",
+          headline: "Every *Timeless Sunlight* Deserves to Be Remembered.",
           badgeTitle: "Class of 2026",
           heroImageUrl: "/images/hero-custom.jpg",
           polaroidImageUrl: "/images/polaroid-custom.jpg",
@@ -75,13 +74,15 @@ describe("Content Management System (TDD)", () => {
       },
     });
 
-    expect(updated.home.hero.titleHighlight).toBe("Timeless Sunlight");
+    expect(updated.home.hero.headline).toBe("Every *Timeless Sunlight* Deserves to Be Remembered.");
     expect(updated.home.hero.badgeTitle).toBe("Class of 2026");
     expect(updated.home.hero.heroImageUrl).toBe("/images/hero-custom.jpg");
     expect(updated.home.hero.polaroidImageUrl).toBe("/images/polaroid-custom.jpg");
 
     const reFetched = await getUseCase.execute();
-    expect(reFetched.home.hero.titleHighlight).toBe("Timeless Sunlight");
+    expect(reFetched.home.hero.headline).toBe(
+      "Every *Timeless Sunlight* Deserves to Be Remembered.",
+    );
     expect(reFetched.home.hero.badgeTitle).toBe("Class of 2026");
     expect(reFetched.home.hero.heroImageUrl).toBe("/images/hero-custom.jpg");
   });
@@ -157,9 +158,7 @@ describe("Content Management System (TDD)", () => {
     const beforeUpdate = await getUseCase.execute();
     const updated = await useCase.execute({
       hero: {
-        titlePart1: "Unforgettable",
-        titleHighlight: "Memories",
-        titlePart2: "Forever.",
+        headline: "Unforgettable *Memories* Forever.",
         subtitle: "A wonderful celebration.",
         primaryCta: "Book Now",
         secondaryCta: "View Works",

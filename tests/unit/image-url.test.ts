@@ -147,9 +147,7 @@ describe("image-url.service (Google Drive & direct image URL support)", () => {
       );
 
       const hero = homeHeroSchema.parse({
-        titlePart1: "Every",
-        titleHighlight: "Milestone",
-        titlePart2: "Preserved",
+        headline: "Every *Milestone* Preserved",
         subtitle: "Fine-art graduation photography.",
         primaryCta: "Book",
         secondaryCta: "Gallery",

@@ -7,6 +7,7 @@ import { Card, CardContent } from "@/common/components/ui/card";
 import { ImageLightboxTrigger } from "@/modules/content/components/image-lightbox-trigger";
 import { PackageShowcaseCard } from "@/modules/content/components/package-showcase-card";
 import { ContentRepository } from "@/modules/content/repositories/content.repository";
+import { parseHeroHeadlineSegments } from "@/modules/content/services/hero-headline.service";
 import { resolvePackageShowcaseCards } from "@/modules/content/services/package-showcase.service";
 import { GetContentSettingsUseCase } from "@/modules/content/use-cases/get-content-settings.use-case";
 import { PackageRepository } from "@/modules/packages/repositories/package.repository";
@@ -82,11 +83,16 @@ export default async function HomePage() {
             {/* Left Column (7 cols) */}
             <div className="lg:col-span-7 flex flex-col items-start gap-6">
               <h1 className="font-serif text-4xl sm:text-5xl lg:text-6xl tracking-tight leading-[1.1] text-foreground">
-                <span>{homeContent.hero.titlePart1 || tHero("titlePart1")}</span>{" "}
-                <span className="italic text-primary">
-                  {homeContent.hero.titleHighlight || tHero("titleHighlight")}
-                </span>{" "}
-                <span>{homeContent.hero.titlePart2 || tHero("titlePart2")}</span>
+                {parseHeroHeadlineSegments(homeContent.hero.headline || tHero("headline")).map(
+                  (segment) => (
+                    <span
+                      key={segment.key}
+                      className={segment.highlighted ? "italic text-primary" : undefined}
+                    >
+                      {segment.text}
+                    </span>
+                  ),
+                )}
               </h1>
 
               <p className="text-base sm:text-lg text-muted-foreground max-w-xl leading-relaxed">

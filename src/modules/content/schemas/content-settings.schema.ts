@@ -1,12 +1,11 @@
 import { z } from "zod";
+import { mergeLegacyHeroTitle } from "../services/hero-headline.service";
 import { normalizeCmsImageUrl } from "../services/image-url.service";
 
 const cmsImageUrlField = z.string().trim().min(1).transform(normalizeCmsImageUrl);
 
-export const homeHeroSchema = z.object({
-  titlePart1: z.string().min(1),
-  titleHighlight: z.string().min(1),
-  titlePart2: z.string().min(1),
+const rawHomeHeroSchema = z.object({
+  headline: z.string().trim().min(1),
   subtitle: z.string().min(1),
   primaryCta: z.string().min(1),
   secondaryCta: z.string().min(1),
@@ -14,6 +13,17 @@ export const homeHeroSchema = z.object({
   heroImageUrl: cmsImageUrlField,
   polaroidImageUrl: cmsImageUrlField,
 });
+
+export const homeHeroSchema = z.preprocess((raw) => {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return raw;
+  const record = raw as Record<string, unknown>;
+  if (record.headline !== undefined && record.headline !== null) {
+    return record;
+  }
+  const merged = mergeLegacyHeroTitle(record.titlePart1, record.titleHighlight, record.titlePart2);
+  if (!merged) return record;
+  return { ...record, headline: merged };
+}, rawHomeHeroSchema);
 
 export const homeSectionIntroSchema = z.object({
   tag: z.string().min(1),
@@ -231,9 +241,7 @@ export const DEFAULT_PACKAGES_CONTENT: PackagesCms = {
 
 export const DEFAULT_HOME_CONTENT: HomeCms = {
   hero: {
-    titlePart1: "Every",
-    titleHighlight: "Milestone",
-    titlePart2: "Deserves to Be Remembered.",
+    headline: "Every *Milestone* Deserves to Be Remembered.",
     subtitle:
       "Congratulations to all graduates! Hard work, determination, and perseverance have brought you to this point. An extraordinary achievement that marks the beginning of a new journey. Let us celebrate, remember, and immortalize every precious moment with Gradsun Studio.",
     primaryCta: "Book Your Session",
