@@ -136,6 +136,7 @@ model Package {
   id                 String         @id @default(uuid())
   title              String
   slug               String         @unique
+  codePrefix         String?
   description        String?
   durationMinutes    Int
   basePrice          Int

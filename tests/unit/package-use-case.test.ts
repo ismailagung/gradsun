@@ -12,6 +12,7 @@ describe("Packages Domain Use Cases", () => {
     id: "pkg-1",
     title: "Solo Commencement",
     slug: "solo-commencement",
+    codePrefix: null,
     description: "Individual studio photography session for graduates.",
     durationMinutes: 45,
     basePrice: 1500000,
