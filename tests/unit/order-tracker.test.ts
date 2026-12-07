@@ -32,6 +32,8 @@ describe("Order Tracker Secure Email Verification (Unit Tests)", () => {
       id: "user-1",
       email: "adinda.prameswari@example.com",
       name: "Adinda Prameswari",
+      emailVerified: true,
+      image: null,
       createdAt: new Date("2026-11-20"),
       updatedAt: new Date("2026-11-20"),
     },
