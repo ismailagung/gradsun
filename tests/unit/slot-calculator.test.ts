@@ -3,6 +3,7 @@ import {
   type BlackoutWindow,
   type ConfirmedSession,
   calculateAvailableHours,
+  findNextAvailableDateStr,
   generateAvailableSlots,
   isDateBlackedOut,
   isMinuteWithinOperatingHours,
@@ -212,6 +213,35 @@ describe("SlotCalculatorService", () => {
     it("returns false when blackout list is empty or undefined", () => {
       expect(isDateBlackedOut("2025-12-25", [])).toBe(false);
       expect(isDateBlackedOut("2025-12-25")).toBe(false);
+    });
+  });
+
+  describe("findNextAvailableDateStr", () => {
+    const blackouts: BlackoutWindow[] = [
+      {
+        startDate: "2025-12-24",
+        endDate: "2025-12-26",
+        reason: "Holiday Break",
+      },
+    ];
+
+    it("returns startDateStr immediately when not blacked out", () => {
+      expect(findNextAvailableDateStr("2025-12-23", blackouts)).toBe("2025-12-23");
+    });
+
+    it("advances past a blackout range to the next open date", () => {
+      expect(findNextAvailableDateStr("2025-12-24", blackouts)).toBe("2025-12-27");
+      expect(findNextAvailableDateStr("2025-12-25", blackouts)).toBe("2025-12-27");
+    });
+
+    it("falls back to startDateStr when entire lookahead window is blacked out", () => {
+      expect(
+        findNextAvailableDateStr(
+          "2025-12-24",
+          [{ startDate: "2025-12-24", endDate: "2025-12-31", reason: "Closed" }],
+          3,
+        ),
+      ).toBe("2025-12-24");
     });
   });
 

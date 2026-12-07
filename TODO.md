@@ -22,7 +22,7 @@ Dokumen ini merangkum roadmap teknis dan operasional untuk platform reservasi fo
 | **v0.6.0** | **Core Booking, Slot Availability, CMS & Editorial** | Dynamic slot locks, Terms consent dialog, `/contact`, `/terms`, CMS toggles, real Prisma data                                                             | ✅ Selesai       |
 | **v0.7.0** | **Payment Verification & Telegram Proof Relay**      | Upload bukti transfer di web di-relay langsung ke Telegram admin (Zero Storage & Zero CPU bloat), tombol `[Confirm Payment]` di Admin, polish invoice PDF | 🚧 Local Testing |
 | **v0.8.0** | **Google Drive Integration & Penyerahan Foto**       | Input link GDrive di admin pesanan, tombol GDrive di `/track-order`, 1-klik share link ke WA klien                                                        | 🚧 Local Testing |
-| **v0.9.0** | **Telegram Bot Alert, CMS Packages Fix & Blackout**  | Bot Telegram notif booking baru, perbaikan sinkronisasi `/admin/content/packages`, Kalender hari libur di CMS                                             | ⏳ Next          |
+| **v0.9.0** | **Telegram Bot Alert, CMS Packages Fix & Blackout**  | Bot Telegram notif booking baru, perbaikan sinkronisasi `/admin/content/packages`, Kalender hari libur di CMS                                             | 🚧 Local Testing |
 | **v1.0.0** | **Official Production Launch**                       | Custom domain, zero mock, verifikasi alur operasional live                                                                                                | 🎯 Target        |
 
 ---
@@ -71,7 +71,7 @@ Dokumen ini merangkum roadmap teknis dan operasional untuk platform reservasi fo
   - [x] Buat utilitas servis `sendTelegramBookingAlert` menggunakan bot Telegram Gradsun.
   - [x] Trigger notifikasi otomatis saat klien berhasil membuat pesanan di web (`CreateReservationUseCase`):
     - Isi pesan Telegram: Kode Booking, Nama Klien, Paket Foto, Kampus/Lokasi, Tanggal & Jam, Nilai DP, link ke Admin Dashboard, dan himbauan cek WhatsApp terbaru.
-  - [ ] UI Manajemen Jadwal & Hari Libur (Blackout Dates) di CMS Settings:
+  - [x] UI Manajemen Jadwal & Hari Libur (Blackout Dates) di CMS Settings:
     - Kalender admin untuk menandai tanggal libur/cuti fotografer sehingga slot otomatis terkunci di web.
   - [x] Perbaikan `/admin/content/packages` & Sinkronisasi Storefront:
     - [x] Hubungkan 4 kartu _arched_ di Home (`src/app/page.tsx`) dengan `content.packages.cards` + Master `Package` (foto `thumbnailUrl`, `badge`, harga, durasi, kuota, fitur dinamis — hilangkan data _hardcoded_).
@@ -114,4 +114,4 @@ Dokumen ini merangkum roadmap teknis dan operasional untuk platform reservasi fo
 
 ---
 
-_Terakhir diperbarui: 1 Desember 2026_
+_Terakhir diperbarui: 7 Desember 2026_

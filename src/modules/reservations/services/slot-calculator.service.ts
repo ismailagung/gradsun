@@ -53,6 +53,32 @@ export function isDateBlackedOut(dateStr: string, blackoutDates?: BlackoutWindow
   return blackoutDates.some((b) => b.startDate <= dateStr && dateStr <= b.endDate);
 }
 
+/** Finds the earliest YYYY-MM-DD at or after startDateStr that is not covered by a blackout window. */
+export function findNextAvailableDateStr(
+  startDateStr: string,
+  blackoutDates?: BlackoutWindow[],
+  maxLookaheadDays = 90,
+): string {
+  if (!blackoutDates || blackoutDates.length === 0) {
+    return startDateStr;
+  }
+
+  const [year = 1970, month = 1, day = 1] = startDateStr
+    .split("-")
+    .map((part) => Number.parseInt(part, 10));
+  const cursor = new Date(Date.UTC(year, month - 1, day));
+
+  for (let offset = 0; offset <= maxLookaheadDays; offset++) {
+    const candidateStr = cursor.toISOString().slice(0, 10);
+    if (!isDateBlackedOut(candidateStr, blackoutDates)) {
+      return candidateStr;
+    }
+    cursor.setUTCDate(cursor.getUTCDate() + 1);
+  }
+
+  return startDateStr;
+}
+
 export function generateAvailableSlots(options: GenerateSlotsOptions): TimeSlot[] {
   const {
     date,

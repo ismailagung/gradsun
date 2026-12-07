@@ -4,6 +4,8 @@ import type { IBlackoutDateRepository } from "@/modules/schedules/repositories/b
 import type { IStudioRoomRepository } from "@/modules/schedules/repositories/studio-room.repository";
 import type { CreateBlackoutDateInput } from "@/modules/schedules/schemas/blackout-date.schema";
 import { CreateBlackoutDateUseCase } from "@/modules/schedules/use-cases/create-blackout-date.use-case";
+import { DeleteBlackoutDateUseCase } from "@/modules/schedules/use-cases/delete-blackout-date.use-case";
+import { GetBlackoutDatesUseCase } from "@/modules/schedules/use-cases/get-blackout-dates.use-case";
 import { GetStudioRoomsUseCase } from "@/modules/schedules/use-cases/get-studio-rooms.use-case";
 
 describe("Schedules & Studios Domain Use Cases", () => {
@@ -41,6 +43,9 @@ describe("Schedules & Studios Domain Use Cases", () => {
     overrides: Partial<IBlackoutDateRepository> = {},
   ): IBlackoutDateRepository => ({
     create: vi.fn().mockResolvedValue(mockBlackoutDate),
+    findAll: vi.fn().mockResolvedValue([mockBlackoutDate]),
+    findById: vi.fn().mockResolvedValue(mockBlackoutDate),
+    delete: vi.fn().mockResolvedValue(undefined),
     findOverlapping: vi.fn().mockResolvedValue([]),
     findByRoomId: vi.fn().mockResolvedValue([mockBlackoutDate]),
     ...overrides,
@@ -154,6 +159,84 @@ describe("Schedules & Studios Domain Use Cases", () => {
         "Reason is required for blackout dates",
       );
       expect(repository.create).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("GetBlackoutDatesUseCase", () => {
+    it("returns serialized blackout date records sorted by startDate", async () => {
+      const repository = createMockBlackoutDateRepository();
+      const useCase = new GetBlackoutDatesUseCase(repository);
+
+      const result = await useCase.execute();
+
+      expect(repository.findAll).toHaveBeenCalledTimes(1);
+      expect(result).toEqual([
+        {
+          id: "blackout-uuid-1",
+          startDate: "2025-06-01",
+          endDate: "2025-06-02",
+          reason: "Scheduled studio renovation and lighting maintenance.",
+        },
+      ]);
+    });
+  });
+
+  describe("DeleteBlackoutDateUseCase", () => {
+    it("deletes an existing blackout date by id", async () => {
+      const repository = createMockBlackoutDateRepository();
+      const useCase = new DeleteBlackoutDateUseCase(repository);
+
+      await useCase.execute({ id: "blackout-uuid-1" });
+
+      expect(repository.findById).toHaveBeenCalledWith("blackout-uuid-1");
+      expect(repository.delete).toHaveBeenCalledWith("blackout-uuid-1");
+    });
+
+    it("throws an error when deleting a non-existent blackout date", async () => {
+      const repository = createMockBlackoutDateRepository({
+        findById: vi.fn().mockResolvedValue(null),
+      });
+      const useCase = new DeleteBlackoutDateUseCase(repository);
+
+      await expect(useCase.execute({ id: "missing-id" })).rejects.toThrow(
+        "Blackout date not found",
+      );
+      expect(repository.delete).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("Blackout Dates Storefront & Admin Settings Wiring", () => {
+    it("locks blackout dates in storefront booking flow and manages them in admin settings", async () => {
+      const fs = await import("node:fs");
+      const path = await import("node:path");
+      const packagesPageSource = fs.readFileSync(
+        path.join(process.cwd(), "src/app/packages/page.tsx"),
+        "utf-8",
+      );
+      const bookingFlowSource = fs.readFileSync(
+        path.join(process.cwd(), "src/modules/reservations/components/packages-booking-flow.tsx"),
+        "utf-8",
+      );
+      const settingsPageSource = fs.readFileSync(
+        path.join(process.cwd(), "src/app/admin/settings/page.tsx"),
+        "utf-8",
+      );
+      const settingsManagerSource = fs.readFileSync(
+        path.join(process.cwd(), "src/modules/settings/components/general-settings-manager.tsx"),
+        "utf-8",
+      );
+      const blackoutPanelSource = fs.readFileSync(
+        path.join(process.cwd(), "src/modules/settings/components/blackout-dates-panel.tsx"),
+        "utf-8",
+      );
+
+      expect(packagesPageSource).toContain("GetBlackoutDatesUseCase");
+      expect(packagesPageSource).toContain("blackoutDates");
+      expect(bookingFlowSource).toContain("isDateBlackedOut");
+      expect(settingsPageSource).toContain("GetBlackoutDatesUseCase");
+      expect(settingsManagerSource).toContain("BlackoutDatesPanel");
+      expect(blackoutPanelSource).toContain("createBlackoutDateAction");
+      expect(blackoutPanelSource).toContain("deleteBlackoutDateAction");
     });
   });
 });

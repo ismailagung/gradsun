@@ -32,7 +32,12 @@ import {
   TimePickerControl,
   type TimePickerControlLabels,
 } from "@/modules/reservations/components/time-picker-control";
-import { isMinuteWithinOperatingHours } from "@/modules/reservations/services/slot-calculator.service";
+import {
+  type BlackoutWindow,
+  findNextAvailableDateStr,
+  isDateBlackedOut,
+  isMinuteWithinOperatingHours,
+} from "@/modules/reservations/services/slot-calculator.service";
 import type { GeneralSettings } from "@/modules/settings/schemas/general-settings.schema";
 
 export interface PackageTierItem {
@@ -127,6 +132,8 @@ interface PackagesBookingFlowProps {
   generalSettings?: GeneralSettings;
   initialOccupiedSlots?: { startTime: string; endTime: string; status?: string }[];
   initialPackageId?: string;
+  blackoutDates?: BlackoutWindow[];
+  initialDateStr?: string;
 }
 
 function parseTimeToMinutes(timeStr: string): number {
@@ -156,6 +163,8 @@ export function PackagesBookingFlow({
   generalSettings,
   initialOccupiedSlots = [],
   initialPackageId,
+  blackoutDates = [],
+  initialDateStr,
 }: PackagesBookingFlowProps) {
   const tPage = useTranslations("packagesPage");
   const matchedInitialPkg = initialPackageId
@@ -166,9 +175,18 @@ export function PackagesBookingFlow({
   );
   const [selectedTime, setSelectedTime] = useState<string>("16:30");
   const [selectedDate, setSelectedDate] = useState<Date>(() => {
+    if (initialDateStr) {
+      const [y = 2026, m = 1, d = 1] = initialDateStr.split("-").map((v) => Number.parseInt(v, 10));
+      return new Date(y, m - 1, d);
+    }
     const d = new Date();
     d.setDate(d.getDate() + 1);
-    return d;
+    const tomorrowStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    const openDateStr = findNextAvailableDateStr(tomorrowStr, blackoutDates);
+    const [y = d.getFullYear(), m = d.getMonth() + 1, day = d.getDate()] = openDateStr
+      .split("-")
+      .map((v) => Number.parseInt(v, 10));
+    return new Date(y, m - 1, day);
   });
   const [occupiedSlots, setOccupiedSlots] =
     useState<
@@ -207,14 +225,19 @@ export function PackagesBookingFlow({
   const [confirmedBookingCode, setConfirmedBookingCode] = useState<string>("");
 
   const selectedPackage = packages.find((p) => p.id === selectedPkgId) || packages[0];
+  const activeBlackout = blackoutDates.find(
+    (b) => b.startDate <= selectedDateStr && selectedDateStr <= b.endDate,
+  );
   const [selectedHourPart = "08", selectedMinutePart = "00"] = selectedTime.split(":");
   const isTimeConflicted =
+    Boolean(activeBlackout) ||
     !isMinuteWithinOperatingHours(
       selectedHourPart,
       selectedMinutePart,
       generalSettings?.orders.operatingHoursStart,
       generalSettings?.orders.operatingHoursEnd,
-    ) || checkTimeConflict(selectedTime, selectedPackage?.durationMinutes || 60, occupiedSlots);
+    ) ||
+    checkTimeConflict(selectedTime, selectedPackage?.durationMinutes || 60, occupiedSlots);
 
   const hasAnyClientInfo = Boolean(fullName || phone || instagram || email || location || notes);
 
@@ -234,6 +257,10 @@ export function PackagesBookingFlow({
   const handleOpenTermsModal = () => {
     if (!fullName.trim() || !phone.trim() || !email.trim()) {
       setSubmitError(tPage("errClientRequired"));
+      return;
+    }
+    if (activeBlackout) {
+      setSubmitError(tPage("blackoutDateNotice", { reason: activeBlackout.reason || "-" }));
       return;
     }
     if (isTimeConflicted) {
@@ -438,11 +465,26 @@ export function PackagesBookingFlow({
                   disabled={(d) => {
                     const today = new Date();
                     today.setHours(0, 0, 0, 0);
-                    return d < today;
+                    return d < today || isDateBlackedOut(formatLocalDate(d), blackoutDates);
+                  }}
+                  modifiers={{
+                    blackout: (d) => {
+                      const today = new Date();
+                      today.setHours(0, 0, 0, 0);
+                      return d >= today && isDateBlackedOut(formatLocalDate(d), blackoutDates);
+                    },
+                  }}
+                  modifiersClassNames={{
+                    blackout: "line-through text-destructive/70",
                   }}
                   className="w-full flex justify-center"
                 />
               </div>
+              {blackoutDates.length > 0 ? (
+                <p className="text-[11px] text-muted-foreground leading-relaxed">
+                  {tPage("blackoutDateLegend")}
+                </p>
+              ) : null}
             </div>
 
             {/* Right (7 cols): Selected Date Schedule Details & Slots */}
@@ -467,28 +509,42 @@ export function PackagesBookingFlow({
               </div>
 
               {/* Section A: Time Picker (Free-to-choose Start Time as requested) */}
-              <div className="flex flex-col gap-3">
-                <div className="flex flex-col">
-                  <span className="text-xs font-semibold uppercase tracking-wider font-serif text-foreground">
-                    {labels.timePickerTitle}
-                  </span>
-                  <span className="text-[11px] text-muted-foreground">
-                    {labels.timePickerSubtitle}
-                  </span>
+              {activeBlackout ? (
+                <div className="rounded-xl border border-destructive/30 bg-destructive/10 p-4 flex items-start gap-3">
+                  <AlertCircle className="size-4 text-destructive shrink-0 mt-0.5" />
+                  <div className="space-y-1">
+                    <p className="text-xs font-semibold text-destructive">
+                      {tPage("blackoutDateTitle")}
+                    </p>
+                    <p className="text-xs text-muted-foreground leading-relaxed">
+                      {tPage("blackoutDateNotice", { reason: activeBlackout.reason || "-" })}
+                    </p>
+                  </div>
                 </div>
+              ) : (
+                <div className="flex flex-col gap-3">
+                  <div className="flex flex-col">
+                    <span className="text-xs font-semibold uppercase tracking-wider font-serif text-foreground">
+                      {labels.timePickerTitle}
+                    </span>
+                    <span className="text-[11px] text-muted-foreground">
+                      {labels.timePickerSubtitle}
+                    </span>
+                  </div>
 
-                <TimePickerControl
-                  initialHour="16"
-                  initialMinute="30"
-                  initialHasSelected={false}
-                  labels={labels.timePickerLabels}
-                  onChange={(time) => setSelectedTime(time)}
-                  operatingHoursStart={generalSettings?.orders.operatingHoursStart}
-                  operatingHoursEnd={generalSettings?.orders.operatingHoursEnd}
-                  occupiedSlots={occupiedSlots}
-                  durationMinutes={selectedPackage?.durationMinutes || 60}
-                />
-              </div>
+                  <TimePickerControl
+                    initialHour="16"
+                    initialMinute="30"
+                    initialHasSelected={false}
+                    labels={labels.timePickerLabels}
+                    onChange={(time) => setSelectedTime(time)}
+                    operatingHoursStart={generalSettings?.orders.operatingHoursStart}
+                    operatingHoursEnd={generalSettings?.orders.operatingHoursEnd}
+                    occupiedSlots={occupiedSlots}
+                    durationMinutes={selectedPackage?.durationMinutes || 60}
+                  />
+                </div>
+              )}
             </div>
           </div>
         </section>
