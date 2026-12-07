@@ -1279,7 +1279,7 @@ export function AdminBookingsManager({
 
       {/* Detailed Booking Information Dialog */}
       <Dialog open={!!selectedBooking} onOpenChange={(open) => !open && setSelectedBooking(null)}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="sm:max-w-2xl md:max-w-3xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <div className="flex items-center justify-between gap-3 pr-6">
               <DialogTitle className="font-serif text-lg font-semibold flex items-center gap-2">
@@ -1448,35 +1448,33 @@ export function AdminBookingsManager({
                   <CreditCard className="size-3.5 text-primary" />
                   <span>{tBookings("sectionFinancialInfo")}</span>
                 </div>
-                <div className="grid grid-cols-3 gap-2 pt-1 font-mono text-center">
-                  <div className="p-2 rounded bg-background border">
-                    <span className="text-[10px] text-muted-foreground font-sans block">
-                      {tBookings("labelTotal")}
-                    </span>
-                    <span className="font-semibold text-foreground">{selectedBooking.total}</span>
-                  </div>
-                  <div className="p-2 rounded bg-background border">
-                    <span className="text-[10px] text-muted-foreground font-sans block">
-                      {tBookings("labelDp")}
-                    </span>
-                    <span className="font-semibold text-foreground">
-                      {selectedBooking.dpAmount}
-                    </span>
-                  </div>
-                  <div className="p-2 rounded bg-background border">
-                    <span className="text-[10px] text-muted-foreground font-sans block">
-                      {tBookings("labelRemaining")}
-                    </span>
-                    <span className="font-semibold text-foreground">
-                      {selectedBooking.remainingBalance}
-                    </span>
-                  </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1 font-mono text-center">
+                  {[
+                    { label: tBookings("labelTotal"), value: selectedBooking.total },
+                    { label: tBookings("labelDp"), value: selectedBooking.dpAmount },
+                    {
+                      label: tBookings("labelRemaining"),
+                      value: selectedBooking.remainingBalance,
+                    },
+                  ].map((summaryItem) => (
+                    <div
+                      key={summaryItem.label}
+                      className="flex flex-col items-center justify-between gap-1.5 p-2.5 rounded-md bg-background border"
+                    >
+                      <span className="text-[11px] text-muted-foreground font-sans leading-tight">
+                        {summaryItem.label}
+                      </span>
+                      <span className="text-sm font-semibold text-foreground tabular-nums">
+                        {summaryItem.value}
+                      </span>
+                    </div>
+                  ))}
                 </div>
               </div>
             </div>
           )}
 
-          <DialogFooter className="flex-col sm:flex-row gap-2 sm:justify-between pt-2 border-t">
+          <DialogFooter className="flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
             {selectedBooking && (
               <div className="flex items-center gap-2 flex-wrap">
                 <Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs" asChild>

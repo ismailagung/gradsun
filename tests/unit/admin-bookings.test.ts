@@ -104,6 +104,7 @@ describe("Admin Booking Actions & Details (TDD)", () => {
           "selectedBooking.id",
         ),
       );
+      expect(source).toContain("sm:max-w-2xl md:max-w-3xl");
     });
   });
 });
