@@ -23,7 +23,6 @@ describe("Admin App Sidebar Navigation Structure (TDD)", () => {
       "/admin/packages",
       "/admin/customers",
       "/admin/settings",
-      "/admin/password",
     ]);
   });
 

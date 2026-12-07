@@ -5,7 +5,6 @@ import {
   CalendarDays,
   FileText,
   Images,
-  KeyRound,
   Layers,
   LayoutDashboard,
   MessageSquareQuote,
@@ -40,7 +39,6 @@ export function getAdminNavGroups(tNav: (key: string) => string): AdminNavGroup[
         { title: tNav("packages"), url: "/admin/packages", icon: Layers },
         { title: tNav("customers"), url: "/admin/customers", icon: Users },
         { title: tNav("generalSettings"), url: "/admin/settings", icon: Settings },
-        { title: tNav("changePassword"), url: "/admin/password", icon: KeyRound },
       ],
     },
     {
