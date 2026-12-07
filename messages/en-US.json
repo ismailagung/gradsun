@@ -1451,6 +1451,22 @@
     "dialogConfirmDelete": "Delete Permanently",
     "dialogRejectTitle": "Reject & Delete Testimonial",
     "dialogRejectDesc": "Rejecting this submission will permanently delete it from the database without displaying it publicly.",
-    "dialogConfirmReject": "Reject & Delete"
+    "dialogConfirmReject": "Reject & Delete",
+    "btnAddTestimonial": "Add Testimonial",
+    "dialogAddTitle": "Write Client Testimonial",
+    "dialogAddDesc": "Record a client review received off-platform (for example via WhatsApp or Instagram) directly into the studio showcase.",
+    "labelAuthorName": "Client Name",
+    "placeholderAuthorName": "e.g. Adinda Parker",
+    "labelUniversity": "University / Campus",
+    "placeholderUniversity": "e.g. Stanford University",
+    "labelComment": "Client Comment",
+    "placeholderComment": "Enter the client's testimonial quote here...",
+    "commentCharCounter": "{count}/{max}",
+    "labelPublishImmediately": "Publish immediately to homepage",
+    "btnSaveTestimonial": "Save Testimonial",
+    "btnSavingTestimonial": "Saving...",
+    "formValidationError": "Please enter at least 2 characters for name and university, and 10 characters for comment.",
+    "toastCreatedApproved": "Client testimonial added and published to homepage.",
+    "toastCreatedPending": "Client testimonial saved to Pending Review queue."
   }
 }

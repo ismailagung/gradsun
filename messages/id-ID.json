@@ -1451,6 +1451,22 @@
     "dialogConfirmDelete": "Hapus Permanen",
     "dialogRejectTitle": "Tolak & Hapus Testimoni",
     "dialogRejectDesc": "Menolak testimoni ini akan langsung menghapus datanya secara permanen dari database.",
-    "dialogConfirmReject": "Tolak & Hapus"
+    "dialogConfirmReject": "Tolak & Hapus",
+    "btnAddTestimonial": "Tambah Testimoni",
+    "dialogAddTitle": "Tulis Testimoni Klien",
+    "dialogAddDesc": "Catat ulasan klien yang masuk dari luar website (misalnya WhatsApp atau DM Instagram) ke daftar testimoni studio.",
+    "labelAuthorName": "Nama Klien",
+    "placeholderAuthorName": "misal: Adinda Prameswari",
+    "labelUniversity": "Universitas / Kampus",
+    "placeholderUniversity": "misal: Universitas Indonesia",
+    "labelComment": "Komentar Klien",
+    "placeholderComment": "Tulis kutipan testimoni dari klien di sini...",
+    "commentCharCounter": "{count}/{max}",
+    "labelPublishImmediately": "Langsung tayangkan di halaman utama",
+    "btnSaveTestimonial": "Simpan Testimoni",
+    "btnSavingTestimonial": "Menyimpan...",
+    "formValidationError": "Mohon isi nama dan universitas minimal 2 karakter, serta komentar minimal 10 karakter.",
+    "toastCreatedApproved": "Testimoni klien ditambahkan dan langsung tampil di halaman utama.",
+    "toastCreatedPending": "Testimoni klien disimpan ke antrean Menunggu Review."
   }
 }

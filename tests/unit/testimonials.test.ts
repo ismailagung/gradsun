@@ -9,6 +9,7 @@ import {
   requiresTestimonialDeleteKeyword,
 } from "@/modules/testimonials/services/testimonial-moderation.service";
 import { ApproveTestimonialsUseCase } from "@/modules/testimonials/use-cases/approve-testimonials.use-case";
+import { CreateAdminTestimonialUseCase } from "@/modules/testimonials/use-cases/create-admin-testimonial.use-case";
 import { DeleteTestimonialsUseCase } from "@/modules/testimonials/use-cases/delete-testimonials.use-case";
 import { GetAllTestimonialsUseCase } from "@/modules/testimonials/use-cases/get-all-testimonials.use-case";
 import { GetApprovedTestimonialsUseCase } from "@/modules/testimonials/use-cases/get-approved-testimonials.use-case";
@@ -41,6 +42,18 @@ function createMockRepository(initial: TestimonialRecord[] = []): ITestimonialRe
         comment: input.comment,
         status: "PENDING",
         approvedAt: null,
+      });
+      store.unshift(created);
+      return created;
+    }),
+    createByAdmin: vi.fn(async (input) => {
+      const created = buildMockRecord({
+        id: `t-${store.length + 1}`,
+        authorName: input.authorName,
+        university: input.university,
+        comment: input.comment,
+        status: input.publishImmediately ? "APPROVED" : "PENDING",
+        approvedAt: input.publishImmediately ? new Date("2026-12-08T01:00:00.000Z") : null,
       });
       store.unshift(created);
       return created;
@@ -180,6 +193,40 @@ describe("Testimonial Moderation Service & Use Cases (TDD)", () => {
     });
   });
 
+  describe("CreateAdminTestimonialUseCase", () => {
+    it("creates an APPROVED testimonial immediately when publishImmediately is true", async () => {
+      const repo = createMockRepository();
+      const useCase = new CreateAdminTestimonialUseCase(repo);
+
+      const created = await useCase.execute({
+        authorName: "  Clara Aurelia  ",
+        university: "  Bandung Institute of Technology  ",
+        comment: "  Super smooth portrait session and attentive photographer guidance!  ",
+        publishImmediately: true,
+      });
+
+      expect(created.status).toBe("APPROVED");
+      expect(created.approvedAt).not.toBeNull();
+      expect(created.authorName).toBe("Clara Aurelia");
+      expect(repo.createByAdmin).toHaveBeenCalledTimes(1);
+    });
+
+    it("queues as PENDING when publishImmediately is false", async () => {
+      const repo = createMockRepository();
+      const useCase = new CreateAdminTestimonialUseCase(repo);
+
+      const created = await useCase.execute({
+        authorName: "Daniel Mercer",
+        university: "Stanford University",
+        comment: "Wonderful candid shots right after the commencement ceremony.",
+        publishImmediately: false,
+      });
+
+      expect(created.status).toBe("PENDING");
+      expect(created.approvedAt).toBeNull();
+    });
+  });
+
   describe("Route & Action Wiring Integrity", () => {
     it("wires public homepage to approved testimonials only and admin route to moderation page", async () => {
       const fs = await import("node:fs");
@@ -213,6 +260,7 @@ describe("Testimonial Moderation Service & Use Cases (TDD)", () => {
 
       const actionFiles = [
         "src/modules/testimonials/actions/submit-testimonial.action.ts",
+        "src/modules/testimonials/actions/create-admin-testimonial.action.ts",
         "src/modules/testimonials/actions/approve-testimonials.action.ts",
         "src/modules/testimonials/actions/delete-testimonials.action.ts",
       ];

@@ -19,8 +19,13 @@ export interface CreatePendingTestimonialData {
   comment: string;
 }
 
+export interface CreateAdminTestimonialData extends CreatePendingTestimonialData {
+  publishImmediately: boolean;
+}
+
 export interface ITestimonialRepository {
   createPending(data: CreatePendingTestimonialData): Promise<TestimonialRecord>;
+  createByAdmin(data: CreateAdminTestimonialData): Promise<TestimonialRecord>;
   findApproved(): Promise<TestimonialRecord[]>;
   findAll(): Promise<TestimonialRecord[]>;
   findByIds(ids: string[]): Promise<TestimonialRecord[]>;
@@ -39,6 +44,20 @@ export class TestimonialRepository implements ITestimonialRepository {
         university: data.university,
         comment: data.comment,
         status: TESTIMONIAL_STATUSES.PENDING,
+      },
+    });
+  }
+
+  async createByAdmin(data: CreateAdminTestimonialData): Promise<TestimonialRecord> {
+    return prisma.testimonial.create({
+      data: {
+        authorName: data.authorName,
+        university: data.university,
+        comment: data.comment,
+        status: data.publishImmediately
+          ? TESTIMONIAL_STATUSES.APPROVED
+          : TESTIMONIAL_STATUSES.PENDING,
+        approvedAt: data.publishImmediately ? new Date() : null,
       },
     });
   }

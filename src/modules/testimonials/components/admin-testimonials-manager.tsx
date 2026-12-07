@@ -7,12 +7,13 @@ import {
   GraduationCap,
   Loader2,
   MessageSquareQuote,
+  Plus,
   Search,
   Trash2,
   X,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useMemo, useState } from "react";
+import { type FormEvent, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { ConfirmDeleteDialog } from "@/common/components/shared/confirm-delete-dialog";
 import { Badge } from "@/common/components/ui/badge";
@@ -25,7 +26,16 @@ import {
   CardTitle,
 } from "@/common/components/ui/card";
 import { Checkbox } from "@/common/components/ui/checkbox";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/common/components/ui/dialog";
 import { Input } from "@/common/components/ui/input";
+import { Label } from "@/common/components/ui/label";
 import {
   Table,
   TableBody,
@@ -35,9 +45,12 @@ import {
   TableRow,
 } from "@/common/components/ui/table";
 import { Tabs, TabsList, TabsTrigger } from "@/common/components/ui/tabs";
+import { Textarea } from "@/common/components/ui/textarea";
 import { approveTestimonialsAction } from "../actions/approve-testimonials.action";
+import { createAdminTestimonialAction } from "../actions/create-admin-testimonial.action";
 import { deleteTestimonialsAction } from "../actions/delete-testimonials.action";
 import type { TestimonialRecord } from "../repositories/testimonial.repository";
+import { createAdminTestimonialSchema } from "../schemas/create-admin-testimonial.schema";
 import {
   partitionTestimonialsByStatus,
   requiresTestimonialDeleteKeyword,
@@ -62,6 +75,7 @@ function formatSubmittedDate(value: Date | string): string {
 
 export function AdminTestimonialsManager({ initialTestimonials }: AdminTestimonialsManagerProps) {
   const t = useTranslations("adminTestimonials");
+  const tCommon = useTranslations("common");
 
   const [testimonials, setTestimonials] = useState<TestimonialRecord[]>(initialTestimonials);
   const [activeTab, setActiveTab] = useState<ModerationFilter>("PENDING");
@@ -69,6 +83,14 @@ export function AdminTestimonialsManager({ initialTestimonials }: AdminTestimoni
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [pendingActionId, setPendingActionId] = useState<string | null>(null);
   const [isBulkApproving, setIsBulkApproving] = useState(false);
+
+  const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
+  const [authorNameInput, setAuthorNameInput] = useState("");
+  const [universityInput, setUniversityInput] = useState("");
+  const [commentInput, setCommentInput] = useState("");
+  const [publishImmediately, setPublishImmediately] = useState(true);
+  const [createError, setCreateError] = useState<string | null>(null);
+  const [isCreating, setIsCreating] = useState(false);
 
   const [targetsToDelete, setTargetsToDelete] = useState<TestimonialRecord[] | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
@@ -205,6 +227,61 @@ export function AdminTestimonialsManager({ initialTestimonials }: AdminTestimoni
     }
   };
 
+  const resetCreateForm = () => {
+    setAuthorNameInput("");
+    setUniversityInput("");
+    setCommentInput("");
+    setPublishImmediately(true);
+    setCreateError(null);
+  };
+
+  const handleOpenAddDialog = () => {
+    resetCreateForm();
+    setIsAddDialogOpen(true);
+  };
+
+  const handleCreateSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setCreateError(null);
+
+    const parsed = createAdminTestimonialSchema.safeParse({
+      authorName: authorNameInput,
+      university: universityInput,
+      comment: commentInput,
+      publishImmediately,
+    });
+
+    if (!parsed.success) {
+      setCreateError(t("formValidationError"));
+      return;
+    }
+
+    setIsCreating(true);
+    try {
+      const result = await createAdminTestimonialAction(parsed.data);
+      if (result?.serverError || !result?.data) {
+        setCreateError(result?.serverError ?? t("toastError"));
+        return;
+      }
+
+      const created = result.data;
+      setTestimonials((prev) => [created, ...prev]);
+      setActiveTab(created.status === TESTIMONIAL_STATUSES.APPROVED ? "APPROVED" : "PENDING");
+      setSelectedIds([]);
+      setIsAddDialogOpen(false);
+      resetCreateForm();
+      toast.success(
+        created.status === TESTIMONIAL_STATUSES.APPROVED
+          ? t("toastCreatedApproved")
+          : t("toastCreatedPending"),
+      );
+    } catch {
+      setCreateError(t("toastError"));
+    } finally {
+      setIsCreating(false);
+    }
+  };
+
   const deleteIncludesApproved = targetsToDelete
     ? requiresTestimonialDeleteKeyword(targetsToDelete)
     : false;
@@ -219,6 +296,15 @@ export function AdminTestimonialsManager({ initialTestimonials }: AdminTestimoni
           </h1>
           <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
         </div>
+        <Button
+          type="button"
+          size="sm"
+          className="h-8 gap-1.5 text-xs shrink-0 self-start sm:self-auto"
+          onClick={handleOpenAddDialog}
+        >
+          <Plus className="size-3.5" />
+          <span>{t("btnAddTestimonial")}</span>
+        </Button>
       </div>
 
       {/* KPI Strip */}
@@ -472,6 +558,115 @@ export function AdminTestimonialsManager({ initialTestimonials }: AdminTestimoni
         confirmLabel={deleteIncludesApproved ? t("dialogConfirmDelete") : t("dialogConfirmReject")}
         onConfirm={handleConfirmDelete}
       />
+
+      {/* Admin Add Testimonial Dialog */}
+      <Dialog
+        open={isAddDialogOpen}
+        onOpenChange={(open) => {
+          setIsAddDialogOpen(open);
+          if (!open) resetCreateForm();
+        }}
+      >
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="font-serif text-lg">{t("dialogAddTitle")}</DialogTitle>
+            <DialogDescription className="text-xs leading-relaxed">
+              {t("dialogAddDesc")}
+            </DialogDescription>
+          </DialogHeader>
+
+          <form onSubmit={handleCreateSubmit} className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div className="space-y-1.5">
+                <Label htmlFor="admin-testimonial-author" className="text-xs font-medium">
+                  {t("labelAuthorName")}
+                </Label>
+                <Input
+                  id="admin-testimonial-author"
+                  className="h-8 text-xs"
+                  maxLength={80}
+                  value={authorNameInput}
+                  onChange={(e) => setAuthorNameInput(e.target.value)}
+                  placeholder={t("placeholderAuthorName")}
+                  required
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="admin-testimonial-university" className="text-xs font-medium">
+                  {t("labelUniversity")}
+                </Label>
+                <Input
+                  id="admin-testimonial-university"
+                  className="h-8 text-xs"
+                  maxLength={120}
+                  value={universityInput}
+                  onChange={(e) => setUniversityInput(e.target.value)}
+                  placeholder={t("placeholderUniversity")}
+                  required
+                />
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <Label htmlFor="admin-testimonial-comment" className="text-xs font-medium">
+                  {t("labelComment")}
+                </Label>
+                <span className="text-[11px] text-muted-foreground tabular-nums">
+                  {t("commentCharCounter", { count: commentInput.length, max: 600 })}
+                </span>
+              </div>
+              <Textarea
+                id="admin-testimonial-comment"
+                className="min-h-[100px] text-xs leading-relaxed resize-y"
+                maxLength={600}
+                value={commentInput}
+                onChange={(e) => setCommentInput(e.target.value)}
+                placeholder={t("placeholderComment")}
+                required
+              />
+            </div>
+
+            <div className="flex items-center gap-2.5 rounded-lg border bg-muted/30 px-3 py-2.5">
+              <Checkbox
+                id="admin-testimonial-publish"
+                checked={publishImmediately}
+                onCheckedChange={(checked) => setPublishImmediately(Boolean(checked))}
+              />
+              <Label
+                htmlFor="admin-testimonial-publish"
+                className="text-xs font-medium cursor-pointer"
+              >
+                {t("labelPublishImmediately")}
+              </Label>
+            </div>
+
+            {createError && (
+              <div className="rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2 text-xs text-destructive">
+                {createError}
+              </div>
+            )}
+
+            <DialogFooter className="gap-2 sm:gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-8 text-xs"
+                disabled={isCreating}
+                onClick={() => setIsAddDialogOpen(false)}
+              >
+                {tCommon("cancel")}
+              </Button>
+              <Button type="submit" size="sm" className="h-8 text-xs gap-1.5" disabled={isCreating}>
+                {isCreating ? <Loader2 className="size-3.5 animate-spin" /> : null}
+                <span>{isCreating ? t("btnSavingTestimonial") : t("btnSaveTestimonial")}</span>
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
