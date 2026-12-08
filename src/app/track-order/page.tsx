@@ -18,7 +18,10 @@ export default async function TrackOrderPage(props: TrackOrderPageProps) {
   const rawQuery = searchParams?.ref ? searchParams.ref.trim() : "";
   const rawEmail = searchParams?.email ? searchParams.email.trim() : "";
 
-  const tTrack = await getTranslations("trackOrderPage");
+  const [tTrack, tCommon] = await Promise.all([
+    getTranslations("trackOrderPage"),
+    getTranslations("common"),
+  ]);
 
   const settingsRepo = new GeneralSettingsRepository();
   const generalSettings = await settingsRepo.getSettings();
@@ -60,7 +63,7 @@ export default async function TrackOrderPage(props: TrackOrderPageProps) {
         clientPhone: reservation.clientPhone,
         clientEmail: reservation.user?.email || "concierge@gradsun.studio",
         instagramHandle: reservation.instagramHandle || "@gradsun.studio",
-        packageName: reservation.package?.title || "Gradsun Package",
+        packageName: reservation.package?.title || tCommon("defaultPackageName"),
         packagePrice: reservation.packagePrice,
         grandTotal: reservation.grandTotal,
         dpPercent: globalDpPercent,

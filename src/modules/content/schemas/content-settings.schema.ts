@@ -1,6 +1,9 @@
 import { z } from "zod";
+import idMessages from "../../../../messages/id-ID.json";
 import { mergeLegacyHeroTitle } from "../services/hero-headline.service";
 import { normalizeCmsImageUrl } from "../services/image-url.service";
+
+const d = idMessages.defaults;
 
 const cmsImageUrlField = z.string().trim().min(1).transform(normalizeCmsImageUrl);
 
@@ -105,8 +108,8 @@ export const DEFAULT_GALLERY_ITEMS: GalleryPortfolioItem[] = [
   {
     id: "gallery-item-1",
     title: "Adinda Prameswari",
-    category: "Solo Graduation",
-    description: "Faculty of Medicine, Universitas Indonesia • Solo Commencement Editorial",
+    category: d.galleryCatSolo,
+    description: d.galleryItem1Desc,
     imageUrl: "/logo-bg.jpg",
     aspectRatio: "portrait",
     order: 1,
@@ -114,8 +117,8 @@ export const DEFAULT_GALLERY_ITEMS: GalleryPortfolioItem[] = [
   {
     id: "gallery-item-2",
     title: "Rayhan Dimas",
-    category: "Golden Hour Outdoor",
-    description: "Faculty of Engineering, Institut Teknologi Bandung • Outdoor Golden Hour Session",
+    category: d.galleryCatOutdoor,
+    description: d.galleryItem2Desc,
     imageUrl: "/logo-bg.jpg",
     aspectRatio: "portrait",
     order: 2,
@@ -123,8 +126,8 @@ export const DEFAULT_GALLERY_ITEMS: GalleryPortfolioItem[] = [
   {
     id: "gallery-item-3",
     title: "Farah Nabilah",
-    category: "Studio Monochrome",
-    description: "Faculty of Economics, Universitas Padjadjaran • Fine-Art Studio Portrait",
+    category: d.galleryCatStudio,
+    description: d.galleryItem3Desc,
     imageUrl: "/logo-bg.jpg",
     aspectRatio: "portrait",
     order: 3,
@@ -132,8 +135,8 @@ export const DEFAULT_GALLERY_ITEMS: GalleryPortfolioItem[] = [
   {
     id: "gallery-item-4",
     title: "Arka Wicaksono",
-    category: "Besties & Cohort",
-    description: "Faculty of Law, Universitas Indonesia • Cohort & Peer Celebration",
+    category: d.galleryCatGroup,
+    description: d.galleryItem4Desc,
     imageUrl: "/logo-bg.jpg",
     aspectRatio: "portrait",
     order: 4,
@@ -141,8 +144,8 @@ export const DEFAULT_GALLERY_ITEMS: GalleryPortfolioItem[] = [
   {
     id: "gallery-item-5",
     title: "Farhan Pratama",
-    category: "Golden Hour Outdoor",
-    description: "Faculty of Computer Science, Universitas Indonesia • Sunset Campus Vistas",
+    category: d.galleryCatOutdoor,
+    description: d.galleryItem5Desc,
     imageUrl: "/logo-bg.jpg",
     aspectRatio: "portrait",
     order: 5,
@@ -150,8 +153,8 @@ export const DEFAULT_GALLERY_ITEMS: GalleryPortfolioItem[] = [
   {
     id: "gallery-item-6",
     title: "Dimas Anggara",
-    category: "Studio Monochrome",
-    description: "Faculty of Engineering, Universitas Indonesia • Studio Monochrome",
+    category: d.galleryCatStudio,
+    description: d.galleryItem6Desc,
     imageUrl: "/logo-bg.jpg",
     aspectRatio: "portrait",
     order: 6,
@@ -159,8 +162,8 @@ export const DEFAULT_GALLERY_ITEMS: GalleryPortfolioItem[] = [
   {
     id: "gallery-item-7",
     title: "Nabilah Prameswari",
-    category: "Solo Graduation",
-    description: "Faculty of Dentistry, Universitas Indonesia • Graduation Stories",
+    category: d.galleryCatSolo,
+    description: d.galleryItem7Desc,
     imageUrl: "/logo-bg.jpg",
     aspectRatio: "portrait",
     order: 7,
@@ -168,8 +171,8 @@ export const DEFAULT_GALLERY_ITEMS: GalleryPortfolioItem[] = [
   {
     id: "gallery-item-8",
     title: "Rafi Pratama",
-    category: "Solo Graduation",
-    description: "School of Business and Management, ITB • Fine-Art Graduation Studio",
+    category: d.galleryCatSolo,
+    description: d.galleryItem8Desc,
     imageUrl: "/logo-bg.jpg",
     aspectRatio: "portrait",
     order: 8,
@@ -177,10 +180,9 @@ export const DEFAULT_GALLERY_ITEMS: GalleryPortfolioItem[] = [
 ];
 
 export const DEFAULT_GALLERY_CONTENT: GalleryCms = {
-  tag: "Fine-Art Archives",
-  title: "The Gradsun Gallery",
-  subtitle:
-    "A curated visual anthology of commencement portraiture, intimate academic celebrations, and timeless collegiate milestones.",
+  tag: d.galleryTag,
+  title: d.galleryTitle,
+  subtitle: d.gallerySubtitle,
   filterNote: "",
   items: DEFAULT_GALLERY_ITEMS,
 };
@@ -190,89 +192,75 @@ export const DEFAULT_PACKAGES_CARDS: PackageCardPresentation[] = [
     id: "pkg-card-1",
     packageId: "single-package-1",
     thumbnailUrl: "/logo-bg.jpg",
-    customFeatures: [
-      "All unedited high-resolution photos + 25 edited photos",
-      "Digital files delivered via Google Drive",
-      "1-hour photo session duration",
-    ],
+    customFeatures: [d.pkg1Feat1, d.pkg1Feat2, d.pkg1Feat3],
     order: 1,
   },
   {
     id: "pkg-card-2",
     packageId: "single-package-2",
     thumbnailUrl: "/logo-bg.jpg",
-    customFeatures: [
-      "All unedited high-resolution photos + 35 edited photos",
-      "Digital files delivered via Google Drive",
-      "1.5-hour photo session duration",
-    ],
+    customFeatures: [d.pkg2Feat1, d.pkg2Feat2, d.pkg2Feat3],
     order: 2,
   },
   {
     id: "pkg-card-3",
     packageId: "group-package-1",
     thumbnailUrl: "/logo-bg.jpg",
-    customFeatures: [
-      "All unedited high-resolution photos",
-      "40 professionally edited photos, all files via Google Drive",
-      "1-hour photo session duration",
-    ],
+    customFeatures: [d.pkg3Feat1, d.pkg3Feat2, d.pkg3Feat3],
     order: 3,
   },
   {
     id: "pkg-card-4",
     packageId: "group-package-2",
     thumbnailUrl: "/logo-bg.jpg",
-    customFeatures: [
-      "All unedited high-resolution photos",
-      "60 professionally edited photos, all files via Google Drive",
-      "2-hour photo session duration",
-    ],
+    customFeatures: [d.pkg4Feat1, d.pkg4Feat2, d.pkg4Feat3],
     order: 4,
   },
 ];
 
 export const DEFAULT_PACKAGES_CONTENT: PackagesCms = {
-  title: "Reserve Your Golden Hour Chapter",
-  subtitle:
-    "Secure your commencement date with our stress-free reservation flow. Tailored lighting, tactile memory folios, and seamless coordination.",
+  title: d.packagesTitle,
+  subtitle: d.packagesSubtitle,
   cards: DEFAULT_PACKAGES_CARDS,
 };
 
 export const DEFAULT_HOME_CONTENT: HomeCms = {
   hero: {
-    headline: "Every *Milestone* Deserves to Be Remembered.",
-    subtitle:
-      "Congratulations to all graduates! Hard work, determination, and perseverance have brought you to this point. An extraordinary achievement that marks the beginning of a new journey. Let us celebrate, remember, and immortalize every precious moment with Gradsun Studio.",
-    primaryCta: "Book Your Session",
-    secondaryCta: "Explore Gallery",
-    badgeTitle: "Besties & Milestones",
+    headline: d.homeHeroHeadline,
+    subtitle: d.homeHeroSubtitle,
+    primaryCta: d.homeHeroPrimaryCta,
+    secondaryCta: d.homeHeroSecondaryCta,
+    badgeTitle: d.homeHeroBadgeTitle,
     heroImageUrl: "/logo-bg.jpg",
     polaroidImageUrl: "/logo-bg.jpg",
   },
   gallerySection: {
-    tag: "Selected Gallery",
-    title: "Recent Graduation Highlights",
-    subtitle:
-      "A curated gallery of authentic milestones captured by Gradsun Studio, framed for a lifetime.",
+    tag: d.homeGalleryTag,
+    title: d.homeGalleryTitle,
+    subtitle: d.homeGallerySubtitle,
   },
   packagesSection: {
-    tag: "Curated Package Tiers",
-    title: "Graduation Photo Packages",
-    subtitle:
-      "Choose the perfect package for your commencement milestone, from solo portrait sessions to group celebrations.",
+    tag: d.homePackagesTag,
+    title: d.homePackagesTitle,
+    subtitle: d.homePackagesSubtitle,
   },
   testimonialsSection: {
-    tag: "Client Reviews",
-    title: "What Our Clients Say",
-    subtitle:
-      "Genuine reviews from graduates and families who trusted their milestone celebrations to Gradsun Studio.",
+    tag: d.homeTestimonialsTag,
+    title: d.homeTestimonialsTitle,
+    subtitle: d.homeTestimonialsSubtitle,
   },
   manifesto: {
-    title: "Ready to Capture Your Graduation Milestone?",
-    subtitle:
-      "Reserve your photo session early to commemorate this special milestone together with family and close friends.",
-    primaryCta: "Check Open Dates",
-    secondaryCta: "Packages & Booking",
+    title: d.homeManifestoTitle,
+    subtitle: d.homeManifestoSubtitle,
+    primaryCta: d.homeManifestoPrimaryCta,
+    secondaryCta: d.homeManifestoSecondaryCta,
   },
+};
+
+export const DEFAULT_TRACK_ORDER_CONTENT: TrackOrderCms = {
+  tag: d.trackOrderTag,
+  title: d.trackOrderTitle,
+  subtitle: d.trackOrderSubtitle,
+  searchPlaceholder: d.trackOrderPlaceholder,
+  supportNote: d.trackOrderSupportNote,
 };
