@@ -364,7 +364,7 @@
     "bookNowCta": "Pesan Sekarang",
     "orderSentTitle": "Pesanan Terkirim ke Admin!",
     "orderSentSubtitle": "Menunggu Persetujuan Studio",
-    "orderSentDesc": "Data pesanan Anda telah berhasil terkirim ke admin Gradsun dan sedang menunggu persetujuan. Kami akan mengirimkan notifikasi via WhatsApp dan Email begitu jadwal disetujui.",
+    "orderSentDesc": "Data pesanan Anda telah berhasil terkirim ke admin Gradsun dan sedang menunggu persetujuan. Kami akan mengirimkan notifikasi via WhatsApp begitu jadwal disetujui.",
     "orderRecapPackage": "Paket Pilihan",
     "orderRecapSchedule": "Jadwal Pemotretan",
     "orderRecapClient": "Data Pemesan",
@@ -386,7 +386,11 @@
     "bookingSuccess": "Reservasi berhasil dikirim! Silakan cek rincian invoice sementara Anda.",
     "blackoutDateTitle": "Studio Libur / Tanggal Terkunci",
     "blackoutDateNotice": "Pemesanan pada tanggal ini ditutup ({reason}). Silakan pilih tanggal lain yang tersedia.",
-    "blackoutDateLegend": "Tanggal yang dicoret merah menandakan studio tutup — klik tanggal untuk melihat keterangan dari admin."
+    "blackoutDateLegend": "Tanggal yang dicoret merah menandakan studio tutup — klik tanggal untuk melihat keterangan dari admin.",
+    "bankAccountNumberLabel": "Nomor Rekening",
+    "copyAccountNumber": "Salin Rekening",
+    "accountNumberCopied": "Tersalin!",
+    "toastAccountCopied": "Nomor rekening berhasil disalin."
   },
   "portfolioPage": {
     "headerBadge": "Indeks Visual Pilihan",
@@ -549,7 +553,11 @@
     "pdfHistoryDpRow": "1. Uang Muka (DP {percent}%) - Terbayar",
     "pdfHistorySettlementRow": "2. Pelunasan Sisa Tagihan - Terbayar",
     "pdfHistoryTotalPaidRow": "Total Terbayar / Sisa Tagihan",
-    "pdfSettlementFooterNote": "Seluruh pembayaran dari Uang Muka (DP) hingga pelunasan akhir telah diterima penuh. Terima kasih telah mempercayakan Gradsun Studio."
+    "pdfSettlementFooterNote": "Seluruh pembayaran dari Uang Muka (DP) hingga pelunasan akhir telah diterima penuh. Terima kasih telah mempercayakan Gradsun Studio.",
+    "bankAccountNumberLabel": "Nomor Rekening",
+    "copyAccountNumber": "Salin Rekening",
+    "accountNumberCopied": "Tersalin!",
+    "toastAccountCopied": "Nomor rekening berhasil disalin."
   },
   "adminNav": {
     "title": "Pusat Studio",

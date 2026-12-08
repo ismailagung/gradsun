@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.1.1](https://github.com/ismailagung/gradsun/compare/gradsun-v1.1.0...gradsun-v1.1.1) (2026-12-08)
+
+### Added
+
+* Highlight bank account numbers with 1-click digits-only copy (`parseBankTransferDisplay`) on the Booking Confirmation dialog and Track Order payment modal ([#185](https://github.com/ismailagung/gradsun/issues/185))
+* Add pending payment proof upload fallback (`PaymentProofUpload`) on `/track-order` for unpaid reservations ([#185](https://github.com/ismailagung/gradsun/issues/185))
+
+### Changed & Fixed
+
+* Localize remaining storefront navigation, admin sidebar labels, booking confirmation copy buttons, password security labels, testimonial moderation, and CMS/General Settings defaults to Bahasa Indonesia ([#182](https://github.com/ismailagung/gradsun/issues/182), [#183](https://github.com/ismailagung/gradsun/pull/183))
+* Refactor `/invoice/[code]` (`InvoiceCard`) into a clean 1:1 printable/PDF document preview synced with live General Settings bank instructions (`bankTransferInstructions`) ([#185](https://github.com/ismailagung/gradsun/issues/185))
+* Refine booking confirmation approval notification copy to reference WhatsApp only ([#185](https://github.com/ismailagung/gradsun/issues/185))
+
+### Removed
+
+* Remove redundant interactive QRIS, proof upload, and WhatsApp widgets from the `/invoice/[code]` document preview ([#185](https://github.com/ismailagung/gradsun/issues/185))
+* Remove automated `release-please` workflow and manifest files in favor of controlled manual releases ([#185](https://github.com/ismailagung/gradsun/issues/185))
+
 ## [1.1.0](https://github.com/ismailagung/gradsun/compare/gradsun-v1.0.0...gradsun-v1.1.0) (2026-12-07)
 
 

@@ -30,6 +30,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
+import { toast } from "sonner";
 import { Badge } from "@/common/components/ui/badge";
 import { Button } from "@/common/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/common/components/ui/card";
@@ -46,10 +47,12 @@ import { ProofingGrid, type ProofingPhoto } from "@/modules/galleries/components
 import type { GeneralSettings } from "@/modules/settings/schemas/general-settings.schema";
 import {
   parseBankInstructionLines,
+  parseBankTransferDisplay,
   resolveTrackOrderDocumentMode,
   type TrackOrderDocumentMode,
 } from "../services/invoice-document-meta";
 import type { OrderLifecycleStatus } from "../services/order-lifecycle.service";
+import { PaymentProofUpload } from "./payment-proof-upload";
 import { QrisDownloadButton } from "./qris-download-button";
 
 export interface TrackedOrderAddon {
@@ -113,9 +116,23 @@ export function OrderTrackerView({
   const [searchCode, setSearchCode] = useState<string>(initialCode);
   const [searchEmail, setSearchEmail] = useState<string>(initialEmail);
   const [isCopied, setIsCopied] = useState<boolean>(false);
+  const [isAccountCopied, setIsAccountCopied] = useState<boolean>(false);
   const [isInvoiceOpen, setIsInvoiceOpen] = useState<boolean>(false);
 
   const activeOrder = serverOrder ?? undefined;
+  const parsedBank = parseBankTransferDisplay(generalSettings?.orders.bankTransferInstructions);
+
+  const handleCopyAccount = async () => {
+    if (!parsedBank.copyableAccountNumber) return;
+    try {
+      await navigator.clipboard.writeText(parsedBank.copyableAccountNumber);
+      setIsAccountCopied(true);
+      toast.success(t("toastAccountCopied"));
+      setTimeout(() => setIsAccountCopied(false), 2500);
+    } catch {
+      // ignore
+    }
+  };
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -777,6 +794,20 @@ export function OrderTrackerView({
                 </CardContent>
               </div>
 
+              {/* Pending Payment Proof Upload Fallback */}
+              {activeOrder.paymentStatus !== "DP_PAID" &&
+                activeOrder.paymentStatus !== "FULLY_PAID" &&
+                activeOrder.status !== "CANCELLED" && (
+                  <div className="pt-4 border-t border-border/60">
+                    <PaymentProofUpload
+                      bookingCode={activeOrder.bookingCode}
+                      paymentStatus={activeOrder.paymentStatus}
+                      status={activeOrder.status}
+                      compact
+                    />
+                  </div>
+                )}
+
               {/* Action Buttons */}
               <div className="flex flex-col gap-2.5 pt-4 border-t border-border/60">
                 {documentMode && (
@@ -976,8 +1007,47 @@ export function OrderTrackerView({
                 </div>
               </div>
 
-              <div className="rounded-2xl p-3.5 bg-primary/5 border border-primary/20 flex flex-col gap-2 text-xs">
-                {generalSettings?.orders.bankTransferInstructions ? (
+              <div className="rounded-2xl p-3.5 bg-primary/5 border border-primary/20 flex flex-col gap-2.5 text-xs">
+                {parsedBank.accountNumber ? (
+                  <>
+                    {parsedBank.bankName && (
+                      <span className="font-serif font-bold text-foreground">
+                        {parsedBank.bankName}
+                      </span>
+                    )}
+                    <div className="p-2.5 rounded-lg border border-primary/35 bg-primary/10 flex items-center justify-between gap-2">
+                      <div className="flex flex-col min-w-0">
+                        <span className="text-[10px] uppercase font-semibold tracking-wider text-muted-foreground">
+                          {t("bankAccountNumberLabel")}
+                        </span>
+                        <span className="font-mono text-sm font-bold text-primary tracking-wider break-all">
+                          {parsedBank.accountNumber}
+                        </span>
+                      </div>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={handleCopyAccount}
+                        className="h-8 gap-1.5 text-xs rounded-lg shrink-0 bg-background"
+                      >
+                        {isAccountCopied ? (
+                          <Check className="size-3.5 text-emerald-500" />
+                        ) : (
+                          <Copy className="size-3.5" />
+                        )}
+                        <span>
+                          {isAccountCopied ? t("accountNumberCopied") : t("copyAccountNumber")}
+                        </span>
+                      </Button>
+                    </div>
+                    {parsedBank.otherLines.length > 0 && (
+                      <div className="whitespace-pre-line font-mono text-muted-foreground text-[11px] leading-relaxed">
+                        {parsedBank.otherLines.join("\n")}
+                      </div>
+                    )}
+                  </>
+                ) : generalSettings?.orders.bankTransferInstructions ? (
                   <div className="whitespace-pre-line font-mono text-muted-foreground text-xs leading-relaxed">
                     {generalSettings.orders.bankTransferInstructions}
                   </div>

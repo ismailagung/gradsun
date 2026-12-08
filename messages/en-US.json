@@ -364,7 +364,7 @@
     "bookNowCta": "Book Session Now",
     "orderSentTitle": "Reservation Sent to Admin!",
     "orderSentSubtitle": "Awaiting Studio Approval",
-    "orderSentDesc": "Your booking request has been sent to Gradsun studio admin. We are currently verifying schedule availability. An approval notification will be sent via WhatsApp and Email.",
+    "orderSentDesc": "Your booking request has been sent to Gradsun studio admin. We are currently verifying schedule availability. An approval notification will be sent via WhatsApp.",
     "orderRecapPackage": "Selected Package",
     "orderRecapSchedule": "Schedule",
     "orderRecapClient": "Client Details",
@@ -386,7 +386,11 @@
     "bookingSuccess": "Reservation submitted! Please check your preliminary invoice.",
     "blackoutDateTitle": "Studio Closed / Holiday Date",
     "blackoutDateNotice": "Reservations are locked on this date ({reason}). Please choose another available date.",
-    "blackoutDateLegend": "Dates marked in red strikethrough are closed — click a date to view the studio's notice."
+    "blackoutDateLegend": "Dates marked in red strikethrough are closed — click a date to view the studio's notice.",
+    "bankAccountNumberLabel": "Account Number",
+    "copyAccountNumber": "Copy Account",
+    "accountNumberCopied": "Account Copied!",
+    "toastAccountCopied": "Bank account number copied to clipboard."
   },
   "portfolioPage": {
     "headerBadge": "Curated Visual Index",
@@ -549,7 +553,11 @@
     "pdfHistoryDpRow": "1. Down Payment ({percent}%) - Paid",
     "pdfHistorySettlementRow": "2. Final Balance Settlement - Paid",
     "pdfHistoryTotalPaidRow": "Total Settled / Remaining Balance",
-    "pdfSettlementFooterNote": "All payments from Down Payment through final settlement have been received in full. Thank you for trusting Gradsun Studio."
+    "pdfSettlementFooterNote": "All payments from Down Payment through final settlement have been received in full. Thank you for trusting Gradsun Studio.",
+    "bankAccountNumberLabel": "Account Number",
+    "copyAccountNumber": "Copy Account",
+    "accountNumberCopied": "Account Copied!",
+    "toastAccountCopied": "Bank account number copied to clipboard."
   },
   "adminNav": {
     "title": "Studio Hub",

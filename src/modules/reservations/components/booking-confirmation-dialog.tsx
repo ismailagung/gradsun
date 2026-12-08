@@ -15,6 +15,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
+import { toast } from "sonner";
 import { Badge } from "@/common/components/ui/badge";
 import { Button } from "@/common/components/ui/button";
 import {
@@ -25,6 +26,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/common/components/ui/dialog";
+import { parseBankTransferDisplay } from "../services/invoice-document-meta";
 import { PaymentProofUpload } from "./payment-proof-upload";
 import { QrisDownloadButton } from "./qris-download-button";
 
@@ -79,6 +81,9 @@ export function BookingConfirmationDialog({
 }: BookingConfirmationDialogProps) {
   const tPage = useTranslations("packagesPage");
   const [copied, setCopied] = useState(false);
+  const [accountCopied, setAccountCopied] = useState(false);
+
+  const parsedBank = parseBankTransferDisplay(bankInstructions);
 
   const rawAdminPhone = whatsappNumber || "6281234567890";
   let cleanPhone = rawAdminPhone.replace(/\D/g, "");
@@ -106,6 +111,18 @@ export function BookingConfirmationDialog({
       await navigator.clipboard.writeText(bookingCode);
       setCopied(true);
       setTimeout(() => setCopied(false), 2500);
+    } catch {
+      // fallback
+    }
+  };
+
+  const handleCopyAccount = async () => {
+    if (!parsedBank.copyableAccountNumber) return;
+    try {
+      await navigator.clipboard.writeText(parsedBank.copyableAccountNumber);
+      setAccountCopied(true);
+      toast.success(tPage("toastAccountCopied"));
+      setTimeout(() => setAccountCopied(false), 2500);
     } catch {
       // fallback
     }
@@ -181,16 +198,61 @@ export function BookingConfirmationDialog({
           </div>
         </div>
 
-        {/* Bank Transfer Instructions (CMS) */}
+        {/* Bank Transfer Instructions (CMS) with Highlighted Account Number */}
         {bankInstructions && (
-          <div className="p-3.5 rounded-xl border border-border bg-muted/30 flex flex-col gap-2 text-xs">
-            <span className="font-serif font-bold text-foreground flex items-center gap-1.5">
-              <Sparkles className="size-3.5 text-primary" />
-              <span>{labels.preliminaryInvoiceTitle}</span>
-            </span>
-            <p className="font-mono text-[11px] text-muted-foreground whitespace-pre-line leading-relaxed">
-              {bankInstructions}
-            </p>
+          <div className="p-4 rounded-xl border border-border bg-muted/30 flex flex-col gap-3 text-xs">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-serif font-bold text-foreground flex items-center gap-1.5">
+                <Sparkles className="size-3.5 text-primary" />
+                <span>{labels.preliminaryInvoiceTitle}</span>
+              </span>
+              {parsedBank.bankName && parsedBank.accountNumber && (
+                <Badge variant="outline" className="text-[10px] font-medium">
+                  {parsedBank.bankName}
+                </Badge>
+              )}
+            </div>
+
+            {parsedBank.accountNumber ? (
+              <>
+                <div className="p-3 rounded-lg border border-primary/35 bg-primary/10 flex items-center justify-between gap-3">
+                  <div className="flex flex-col min-w-0">
+                    <span className="text-[10px] uppercase font-semibold tracking-wider text-muted-foreground">
+                      {tPage("bankAccountNumberLabel")}
+                    </span>
+                    <span className="font-mono text-base font-bold text-primary tracking-wider break-all">
+                      {parsedBank.accountNumber}
+                    </span>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={handleCopyAccount}
+                    className="h-8 gap-1.5 text-xs rounded-lg shrink-0 bg-background"
+                  >
+                    {accountCopied ? (
+                      <Check className="size-3.5 text-emerald-500" />
+                    ) : (
+                      <Copy className="size-3.5" />
+                    )}
+                    <span>
+                      {accountCopied ? tPage("accountNumberCopied") : tPage("copyAccountNumber")}
+                    </span>
+                  </Button>
+                </div>
+
+                {parsedBank.otherLines.length > 0 && (
+                  <p className="font-mono text-[11px] text-muted-foreground whitespace-pre-line leading-relaxed">
+                    {parsedBank.otherLines.join("\n")}
+                  </p>
+                )}
+              </>
+            ) : (
+              <p className="font-mono text-[11px] text-muted-foreground whitespace-pre-line leading-relaxed">
+                {bankInstructions}
+              </p>
+            )}
           </div>
         )}
 
