@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.0](https://github.com/ismailagung/gradsun/compare/gradsun-v1.1.0...gradsun-v1.2.0) (2026-12-08)
+
+
+### Features
+
+* **i18n:** localize remaining storefront, admin navigation, and default CMS copy to Indonesian ([#182](https://github.com/ismailagung/gradsun/issues/182)) ([#183](https://github.com/ismailagung/gradsun/issues/183)) ([94fc95e](https://github.com/ismailagung/gradsun/commit/94fc95e19f2f47ebadf8fafd4bb804dfb16adde4))
+
 ## [1.1.0](https://github.com/ismailagung/gradsun/compare/gradsun-v1.0.0...gradsun-v1.1.0) (2026-12-07)
 
 
