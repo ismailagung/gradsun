@@ -6,6 +6,7 @@ import {
   DEFAULT_GALLERY_CONTENT,
   DEFAULT_HOME_CONTENT,
   DEFAULT_PACKAGES_CONTENT,
+  DEFAULT_TRACK_ORDER_CONTENT,
 } from "../schemas/content-settings.schema";
 
 export interface IContentRepository {
@@ -19,15 +20,7 @@ export const DEFAULT_CONTENT_SETTINGS: ContentSettings = {
   home: DEFAULT_HOME_CONTENT,
   gallery: DEFAULT_GALLERY_CONTENT,
   packages: DEFAULT_PACKAGES_CONTENT,
-  trackOrder: {
-    tag: "Client Services",
-    title: "Track Your Milestone Folio",
-    subtitle:
-      "Enter your booking reference code to check proofing status, digital delivery, and physical album shipment in real time.",
-    searchPlaceholder: "e.g. GS-2025-0842",
-    supportNote:
-      "Need immediate assistance with your booking? Chat directly with our concierge team via WhatsApp.",
-  },
+  trackOrder: DEFAULT_TRACK_ORDER_CONTENT,
 };
 
 export class ContentRepository implements IContentRepository {

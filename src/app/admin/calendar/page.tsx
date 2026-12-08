@@ -1,3 +1,4 @@
+import { getTranslations } from "next-intl/server";
 import { PackageRepository } from "@/modules/packages/repositories/package.repository";
 import { ReservationRepository } from "@/modules/reservations/repositories/reservation.repository";
 import { AdminCalendarManager } from "@/modules/schedules/components/admin-calendar-manager";
@@ -16,10 +17,11 @@ export default async function AdminCalendarPage() {
   const getBlackoutDatesUseCase = new GetBlackoutDatesUseCase(blackoutRepo);
   const packageRepo = new PackageRepository();
 
-  const [dbReservations, blackoutDates, activePackages] = await Promise.all([
+  const [dbReservations, blackoutDates, activePackages, tCommon] = await Promise.all([
     reservationRepo.findAll().catch(() => []),
     getBlackoutDatesUseCase.execute().catch(() => []),
     packageRepo.findActivePackages().catch(() => []),
+    getTranslations("common"),
   ]);
 
   const mappedBookings: CalendarBookingItem[] = dbReservations.map((r) => ({
@@ -34,7 +36,7 @@ export default async function AdminCalendarPage() {
     instagramHandle: r.instagramHandle ?? null,
     campusName: r.campusName ?? null,
     packageId: r.packageId,
-    packageTitle: r.package?.title || "Gradsun Package",
+    packageTitle: r.package?.title || tCommon("defaultPackageName"),
     status: r.status,
     paymentStatus: r.paymentStatus,
     grandTotal: r.grandTotal,

@@ -48,7 +48,7 @@ describe("Admin App Sidebar Navigation Structure (TDD)", () => {
     expect(isAdminNavItemActive("/admin/content/packages", "/admin/content/packages")).toBe(true);
   });
 
-  it("defaults app locale to id-ID while keeping admin sidebar page terms in English", async () => {
+  it("defaults app locale to id-ID and localizes all admin sidebar navigation terms away from English", async () => {
     const fs = await import("node:fs");
     const path = await import("node:path");
 
@@ -58,18 +58,40 @@ describe("Admin App Sidebar Navigation Structure (TDD)", () => {
     const idJson = JSON.parse(
       fs.readFileSync(path.join(process.cwd(), "messages/id-ID.json"), "utf-8"),
     ) as { adminNav: Record<string, string> };
+    const enJson = JSON.parse(
+      fs.readFileSync(path.join(process.cwd(), "messages/en-US.json"), "utf-8"),
+    ) as { adminNav: Record<string, string> };
 
-    expect(idJson.adminNav.dashboard).toBe("Dashboard");
-    expect(idJson.adminNav.bookings).toBe("Bookings");
-    expect(idJson.adminNav.calendar).toBe("Calendar");
-    expect(idJson.adminNav.packages).toBe("Master Packages");
-    expect(idJson.adminNav.customers).toBe("Customers");
-    expect(idJson.adminNav.generalSettings).toBe("General Settings");
-    expect(idJson.adminNav.changePassword).toBe("Change Password");
-    expect(idJson.adminNav.contentHome).toBe("Home Page");
-    expect(idJson.adminNav.contentGallery).toBe("Gallery Page");
-    expect(idJson.adminNav.contentPackages).toBe("Packages Page");
-    expect(idJson.adminNav.contentTestimonials).toBe("Testimonials");
+    const localizedAdminNavKeys = [
+      "title",
+      "sectionOperations",
+      "sectionContent",
+      "dashboard",
+      "bookings",
+      "calendar",
+      "packages",
+      "customers",
+      "generalSettings",
+      "changePassword",
+      "contentHome",
+      "contentGallery",
+      "contentPackages",
+      "contentTestimonials",
+      "contentTrackOrder",
+      "mobileHome",
+      "mobileBookings",
+      "mobileCalendar",
+      "mobilePackages",
+      "mobileCustomers",
+      "mobileSettings",
+      "mobileStorefront",
+      "mobileSignOut",
+    ];
+
+    for (const key of localizedAdminNavKeys) {
+      expect(idJson.adminNav[key]).toBeTruthy();
+      expect(idJson.adminNav[key]).not.toBe(enJson.adminNav[key]);
+    }
   });
 
   it("omits the static studioStatus indicator from AppSidebar and message dictionaries", async () => {

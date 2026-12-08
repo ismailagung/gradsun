@@ -222,6 +222,8 @@ export default async function PackagesBookingPage({ searchParams }: PackagesBook
       trackOrderCta: tPkg("trackOrderCta"),
       confirmWhatsappCta: tPkg("confirmWhatsappCta"),
       confirmWhatsappTemplate: tPkg.raw("confirmWhatsappTemplate") as string,
+      copyCode: tPkg("copyCode"),
+      copiedCode: tPkg("copiedCode"),
       dpPercent: globalDpPercent,
     },
     termsDialogLabels: {

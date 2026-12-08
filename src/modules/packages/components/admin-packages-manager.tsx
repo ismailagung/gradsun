@@ -262,10 +262,7 @@ export function AdminPackagesManager({ initialPackages }: AdminPackagesManagerPr
             </CardTitle>
           </div>
           <CardDescription className="text-xs">
-            {packages.length}{" "}
-            {packages.length === 1
-              ? "package tier configured."
-              : "package tiers configured in PostgreSQL database."}
+            {tPackages("tiersConfigured", { count: packages.length })}
           </CardDescription>
 
           {selectedTargets.length > 0 ? (

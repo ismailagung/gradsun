@@ -123,6 +123,8 @@ export interface PackagesBookingFlowLabels {
     trackOrderCta?: string;
     confirmWhatsappCta?: string;
     confirmWhatsappTemplate?: string;
+    copyCode?: string;
+    copiedCode?: string;
     dpPercent?: number;
   };
   termsDialogLabels?: BookingTermsDialogLabels;
@@ -361,6 +363,8 @@ export function PackagesBookingFlow({
     trackOrderCta: labels.dialogLabels.trackOrderCta,
     confirmWhatsappCta: labels.dialogLabels.confirmWhatsappCta,
     confirmWhatsappTemplate: labels.dialogLabels.confirmWhatsappTemplate,
+    copyCode: labels.dialogLabels.copyCode,
+    copiedCode: labels.dialogLabels.copiedCode,
     dpPercent: labels.dialogLabels.dpPercent ?? generalSettings?.orders.downPaymentPercent ?? 50,
     packageName: selectedPackage?.title || "",
     packagePrice: selectedPackage?.price || "",

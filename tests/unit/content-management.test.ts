@@ -20,8 +20,14 @@ vi.mock("@/infrastructure/storage/s3-client", () => ({
 
 import {
   ContentRepository,
+  DEFAULT_CONTENT_SETTINGS,
   type IContentRepository,
 } from "@/modules/content/repositories/content.repository";
+import {
+  DEFAULT_GALLERY_CONTENT,
+  DEFAULT_HOME_CONTENT,
+  DEFAULT_PACKAGES_CONTENT,
+} from "@/modules/content/schemas/content-settings.schema";
 import { GetContentSettingsUseCase } from "@/modules/content/use-cases/get-content-settings.use-case";
 import { UpdateContentSettingsUseCase } from "@/modules/content/use-cases/update-content-settings.use-case";
 import { UpdateHomeContentUseCase } from "@/modules/content/use-cases/update-home-content.use-case";
@@ -33,24 +39,26 @@ describe("Content Management System (TDD)", () => {
     const settings = await getUseCase.execute();
 
     // Home Page CMS
-    expect(settings.home.hero.headline).toBe("Every *Milestone* Deserves to Be Remembered.");
-    expect(settings.home.hero.badgeTitle).toBe("Besties & Milestones");
+    expect(settings.home.hero.headline).toBe(DEFAULT_HOME_CONTENT.hero.headline);
+    expect(settings.home.hero.badgeTitle).toBe(DEFAULT_HOME_CONTENT.hero.badgeTitle);
     expect(settings.home.hero.heroImageUrl).toBe("/logo-bg.jpg");
     expect(settings.home.hero.polaroidImageUrl).toBe("/logo-bg.jpg");
-    expect(settings.home.gallerySection.title).toBe("Recent Graduation Highlights");
-    expect(settings.home.packagesSection.title).toBe("Graduation Photo Packages");
-    expect(settings.home.testimonialsSection.title).toBe("What Our Clients Say");
-    expect(settings.home.manifesto.primaryCta).toBe("Check Open Dates");
+    expect(settings.home.gallerySection.title).toBe(DEFAULT_HOME_CONTENT.gallerySection.title);
+    expect(settings.home.packagesSection.title).toBe(DEFAULT_HOME_CONTENT.packagesSection.title);
+    expect(settings.home.testimonialsSection.title).toBe(
+      DEFAULT_HOME_CONTENT.testimonialsSection.title,
+    );
+    expect(settings.home.manifesto.primaryCta).toBe(DEFAULT_HOME_CONTENT.manifesto.primaryCta);
 
     // Gallery Page CMS
-    expect(settings.gallery.title).toBe("The Gradsun Gallery");
+    expect(settings.gallery.title).toBe(DEFAULT_GALLERY_CONTENT.title);
     expect(settings.gallery.subtitle).toBeDefined();
 
     // Packages Page CMS
-    expect(settings.packages.title).toBe("Reserve Your Golden Hour Chapter");
+    expect(settings.packages.title).toBe(DEFAULT_PACKAGES_CONTENT.title);
 
     // Track Order Page CMS
-    expect(settings.trackOrder.title).toBe("Track Your Milestone Folio");
+    expect(settings.trackOrder.title).toBe(DEFAULT_CONTENT_SETTINGS.trackOrder.title);
     expect(settings.trackOrder.searchPlaceholder).toBeDefined();
   });
 

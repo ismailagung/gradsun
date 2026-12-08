@@ -1,18 +1,17 @@
 import { z } from "zod";
+import idMessages from "../../../../messages/id-ID.json";
+
+const d = idMessages.defaults;
 
 export const brandingSettingsSchema = z.object({
   brandName: z.string().min(1, "Brand name is required"),
-  brandTagline: z.string().default("Graduation & Portraiture"),
+  brandTagline: z.string().default(d.brandingTagline),
   logoUrl: z.string().default("/gradsun-no-bg.png"),
   showBrandText: z.boolean().default(true),
 });
 
 export const footerSettingsSchema = z.object({
-  description: z
-    .string()
-    .default(
-      "Timeless editorial graduation portraiture celebrating personal achievement and academic milestones.",
-    ),
+  description: z.string().default(d.footerDescription),
   ownerName: z.string().default("Ismail Agung"),
   whatsappUrl: z.string().default("https://wa.me/6281234567890"),
   whatsappNumber: z.string().default("6281234567890"),
@@ -30,12 +29,8 @@ export const footerSettingsSchema = z.object({
   showEmail: z.boolean().default(true),
   basecampAddress: z.string().default("Depok, Jawa Barat"),
   showBasecamp: z.boolean().default(true),
-  copyrightText: z.string().default("All rights reserved."),
-  termsOfService: z
-    .string()
-    .default(
-      "Gradsun Studio provides professional graduation photography and portraiture services. All editorial works, photographs, and digital assets published on this platform remain the intellectual property of Gradsun Studio and the client as agreed upon. Unauthorized reproduction or commercial redistribution without prior written consent is strictly prohibited.",
-    ),
+  copyrightText: z.string().default(d.footerCopyrightText),
+  termsOfService: z.string().default(d.footerTermsOfService),
 });
 
 export const orderSettingsSchema = z.object({
@@ -50,18 +45,10 @@ export const orderSettingsSchema = z.object({
     .string()
     .regex(/^\d{2}:\d{2}$/, "Format must be HH:MM")
     .default("18:00"),
-  bankTransferInstructions: z
-    .string()
-    .default(
-      "Bank Central Asia (BCA)\nAccount: 012-3456-789\na.n Gradsun Studio\n\nPlease include your Booking Code in transfer remark.",
-    ),
+  bankTransferInstructions: z.string().default(d.ordersBankInstructions),
   qrisImageUrl: z.string().default(""),
   showQris: z.boolean().default(false),
-  termsAndConditions: z
-    .string()
-    .default(
-      "1. Down Payment (DP) is non-refundable in the event of unilateral client cancellation.\n2. Photo session schedules may be rescheduled a maximum of 1 time with notification at least D-3 before the session date.\n3. Late arrival at the session location may deduct from the shooting duration without extension compensation.\n4. Remaining balance settlement is made after the photo session concludes prior to proof curation & editing.",
-    ),
+  termsAndConditions: z.string().default(d.ordersTermsAndConditions),
 });
 
 export const generalSettingsSchema = z.object({
@@ -78,13 +65,12 @@ export type OrderSettings = z.infer<typeof orderSettingsSchema>;
 export const DEFAULT_GENERAL_SETTINGS: GeneralSettings = {
   branding: {
     brandName: "Gradsun Studio",
-    brandTagline: "Graduation & Portraiture",
+    brandTagline: d.brandingTagline,
     logoUrl: "/gradsun-no-bg.png",
     showBrandText: true,
   },
   footer: {
-    description:
-      "Timeless editorial graduation portraiture celebrating personal achievement and academic milestones.",
+    description: d.footerDescription,
     ownerName: "Ismail Agung",
     whatsappUrl: "https://wa.me/6281234567890",
     whatsappNumber: "6281234567890",
@@ -102,9 +88,8 @@ export const DEFAULT_GENERAL_SETTINGS: GeneralSettings = {
     showEmail: true,
     basecampAddress: "Depok, Jawa Barat",
     showBasecamp: true,
-    copyrightText: "All rights reserved.",
-    termsOfService:
-      "Gradsun Studio provides professional graduation photography and portraiture services. All editorial works, photographs, and digital assets published on this platform remain the intellectual property of Gradsun Studio and the client as agreed upon. Unauthorized reproduction or commercial redistribution without prior written consent is strictly prohibited.",
+    copyrightText: d.footerCopyrightText,
+    termsOfService: d.footerTermsOfService,
   },
   orders: {
     downPaymentPercent: 50,
@@ -112,11 +97,9 @@ export const DEFAULT_GENERAL_SETTINGS: GeneralSettings = {
     paymentDueHours: 24,
     operatingHoursStart: "08:00",
     operatingHoursEnd: "18:00",
-    bankTransferInstructions:
-      "Bank Central Asia (BCA)\nAccount: 012-3456-789\na.n Gradsun Studio\n\nPlease include your Booking Code in transfer remark.",
+    bankTransferInstructions: d.ordersBankInstructions,
     qrisImageUrl: "",
     showQris: false,
-    termsAndConditions:
-      "1. Down Payment (DP) is non-refundable in the event of unilateral client cancellation.\n2. Photo session schedules may be rescheduled a maximum of 1 time with notification at least D-3 before the session date.\n3. Late arrival at the session location may deduct from the shooting duration without extension compensation.\n4. Remaining balance settlement is made after the photo session concludes prior to proof curation & editing.",
+    termsAndConditions: d.ordersTermsAndConditions,
   },
 };

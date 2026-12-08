@@ -1,3 +1,4 @@
+import { getTranslations } from "next-intl/server";
 import {
   AdminBookingsManager,
   type BookingRecord,
@@ -12,9 +13,10 @@ export default async function AdminBookingsPage() {
   const reservationRepo = new ReservationRepository();
   const settingsRepo = new GeneralSettingsRepository();
 
-  const [dbReservations, generalSettings] = await Promise.all([
+  const [dbReservations, generalSettings, tCommon] = await Promise.all([
     reservationRepo.findAll().catch(() => []),
     settingsRepo.getSettings().catch(() => null),
+    getTranslations("common"),
   ]);
 
   const globalDpPercent = generalSettings?.orders.downPaymentPercent ?? 50;
@@ -98,7 +100,7 @@ export default async function AdminBookingsPage() {
       phone: r.clientPhone,
       location: r.campusName || r.studioRoom?.name || "-",
       date: `${sessionDateFormatted} • ${r.startTime || "08:00"} WIB`,
-      pkg: r.package?.title || "Gradsun Package",
+      pkg: r.package?.title || tCommon("defaultPackageName"),
       studioRoom: r.studioRoom?.name || "Outdoor / On-Call",
       total: formatPrice(r.grandTotal),
       dpAmount: formatPrice(dpAmount),
