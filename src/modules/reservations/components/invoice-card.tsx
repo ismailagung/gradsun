@@ -1,9 +1,8 @@
 "use client";
 
-import { Check, Copy, Download, Info, Printer, QrCode } from "lucide-react";
+import { Download, Printer } from "lucide-react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
 import { Badge } from "@/common/components/ui/badge";
 import { Button } from "@/common/components/ui/button";
 import {
@@ -22,9 +21,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/common/components/ui/table";
-import { PaymentProofUpload } from "./payment-proof-upload";
-import { QrisDownloadButton } from "./qris-download-button";
-import { WhatsAppDispatchButton } from "./whatsapp-dispatch-button";
+import { parseBankInstructionLines } from "../services/invoice-document-meta";
 
 export interface InvoiceAddon {
   id: string;
@@ -56,27 +53,27 @@ export interface InvoiceData {
 interface InvoiceCardProps {
   invoice: InvoiceData;
   dpPercent?: number;
-  whatsappNumber?: string;
   logoUrl?: string;
   brandName?: string;
-  showQris?: boolean;
-  qrisImageUrl?: string;
+  bankTransferInstructions?: string;
 }
 
 export function InvoiceCard({
   invoice,
   dpPercent,
-  whatsappNumber,
   logoUrl,
   brandName,
-  showQris,
-  qrisImageUrl,
+  bankTransferInstructions,
 }: InvoiceCardProps) {
   const t = useTranslations("invoice");
-  const [copied, setCopied] = useState(false);
 
   const resolvedLogoUrl = logoUrl || "/gradsun-no-bg.png";
   const resolvedBrandName = brandName || t("brand");
+  const bankLines = parseBankInstructionLines(bankTransferInstructions, [
+    t("bankName"),
+    t("accountNumber"),
+    t("accountHolder"),
+  ]);
 
   const effectiveDpPercent = dpPercent ?? 30;
   const dpAmount = Math.round((invoice.packagePrice * effectiveDpPercent) / 100);
@@ -84,16 +81,6 @@ export function InvoiceCard({
     invoice.paymentStatus === "DP_PAID" || invoice.paymentStatus === "PAID_FULL"
       ? 0
       : invoice.grandTotal - dpAmount;
-
-  const handleCopyAccount = async () => {
-    try {
-      await navigator.clipboard.writeText(t("accountNumber"));
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2500);
-    } catch {
-      // ignore
-    }
-  };
 
   const handlePrint = () => {
     window.print();
@@ -161,7 +148,7 @@ export function InvoiceCard({
       remainingBalanceFormatted:
         invoice.paymentStatus !== "PAID_FULL" ? formatCurrency(remainingBalance) : undefined,
       paymentInstructionsTitle: t("paymentInstructions"),
-      bankLines: [t("bankName"), t("accountNumber"), t("accountHolder")],
+      bankLines,
       logoJpeg,
     });
 
@@ -360,137 +347,42 @@ export function InvoiceCard({
           </Table>
         </div>
 
-        {/* Down Payment Instruction Notice */}
+        {/* Passive Bank Transfer Summary matching PDF export 1:1 */}
         {invoice.paymentStatus !== "PAID_FULL" && (
-          <div className="rounded-lg border border-primary/30 bg-primary/5 p-3 text-xs text-foreground">
-            <p className="leading-relaxed">{t("dpInstructionNotice")}</p>
-          </div>
-        )}
-
-        {/* Bank Transfer Instructions */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
-          <div className="p-4 rounded-lg border border-border/60 bg-muted/15 space-y-2.5 text-xs">
-            <span className="font-semibold text-foreground tracking-wide text-xs block">
+          <div className="p-4 rounded-lg border border-border/60 bg-muted/15 space-y-1.5 text-xs">
+            <span className="font-semibold text-foreground uppercase tracking-wider text-[10px] block">
               {t("paymentInstructions")}
             </span>
-            <div className="space-y-1 text-muted-foreground">
-              <div className="font-medium text-foreground">{t("bankName")}</div>
-              <div className="font-mono text-sm tracking-wider font-semibold text-foreground">
-                {t("accountNumber")}
-              </div>
-              <div>{t("accountHolder")}</div>
-            </div>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={handleCopyAccount}
-              className="h-8 gap-1.5 text-xs font-normal print:hidden"
-            >
-              {copied ? (
-                <>
-                  <Check className="size-3 text-emerald-600" />
-                  <span>{t("copied")}</span>
-                </>
-              ) : (
-                <>
-                  <Copy className="size-3 text-muted-foreground" />
-                  <span>{t("copyAccount")}</span>
-                </>
-              )}
-            </Button>
-          </div>
-
-          <div className="p-4 rounded-lg border border-border/60 bg-muted/15 space-y-2.5 text-xs flex flex-col justify-between">
-            <div className="space-y-2.5">
-              <div>
-                <div className="flex items-center gap-1.5 font-semibold text-foreground text-xs mb-1">
-                  <QrCode className="size-3.5 text-muted-foreground" />
-                  <span>{t("qrisTitle")}</span>
-                </div>
-                <p className="text-muted-foreground text-[11px] leading-relaxed">
-                  {t("qrisSubtitle")}
-                </p>
-              </div>
-              {showQris && qrisImageUrl && (
-                <div className="flex flex-col items-start gap-2 pt-1">
-                  <div className="relative size-36 rounded-lg overflow-hidden border border-border bg-white p-1.5 shadow-2xs">
-                    <Image
-                      src={qrisImageUrl}
-                      alt={t("qrisAlt")}
-                      fill
-                      className="object-contain p-1"
-                      unoptimized
-                    />
-                  </div>
-                  <QrisDownloadButton
-                    qrisImageUrl={qrisImageUrl}
-                    bookingCode={invoice.code}
-                    label={t("downloadQris")}
-                  />
-                </div>
-              )}
-            </div>
-            <div className="flex items-center gap-2 pt-2">
-              <Badge variant="outline" className="text-[10px] uppercase font-mono">
-                {t("bankBca")}
-              </Badge>
-              <Badge variant="outline" className="text-[10px] uppercase font-mono">
-                {t("qrisTag")}
-              </Badge>
+            <div className="space-y-0.5 text-muted-foreground font-mono text-xs leading-relaxed">
+              {bankLines.map((line) => (
+                <div key={line}>{line}</div>
+              ))}
             </div>
           </div>
-        </div>
-        {/* Notice above Payment Proof Upload */}
-        {invoice.paymentStatus !== "DP_PAID" &&
-          invoice.paymentStatus !== "PAID_FULL" &&
-          invoice.status !== "CANCELLED" && (
-            <div className="flex items-start gap-2 rounded-lg border border-border/70 bg-muted/25 px-3.5 py-2.5 text-xs text-muted-foreground print:hidden">
-              <Info className="size-4 text-foreground/70 shrink-0 mt-0.5" />
-              <p className="leading-relaxed">{t("proofAlreadyUploadedNote")}</p>
-            </div>
-          )}
-
-        {/* Zero-Storage Payment Proof Upload Relay */}
-        <PaymentProofUpload
-          bookingCode={invoice.code}
-          paymentStatus={invoice.paymentStatus}
-          status={invoice.status}
-        />
+        )}
       </CardContent>
 
-      {/* Action Footer */}
-      <CardFooter className="flex flex-col sm:flex-row justify-between items-center gap-3 border-t border-border/60 pt-4 print:hidden">
-        <div className="flex flex-col sm:flex-row items-center gap-2 w-full sm:w-auto">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={handlePrint}
-            className="w-full sm:w-auto h-8 gap-2 text-xs"
-          >
-            <Printer className="size-3.5" />
-            <span>{t("printInvoice")}</span>
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={handleDownloadPdf}
-            className="w-full sm:w-auto h-8 gap-2 text-xs"
-          >
-            <Download className="size-3.5" />
-            <span>{t("downloadInvoice")}</span>
-          </Button>
-        </div>
-        <WhatsAppDispatchButton
-          bookingCode={invoice.code}
-          clientName={invoice.clientName}
-          grandTotal={invoice.grandTotal}
-          dpAmount={dpAmount}
-          adminPhone={whatsappNumber}
-          paymentStatus={invoice.paymentStatus}
-        />
+      {/* Pure Document Preview Action Footer */}
+      <CardFooter className="flex flex-col sm:flex-row justify-end items-center gap-2.5 border-t border-border/60 pt-4 print:hidden">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={handlePrint}
+          className="w-full sm:w-auto h-8 gap-2 text-xs"
+        >
+          <Printer className="size-3.5" />
+          <span>{t("printInvoice")}</span>
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          onClick={handleDownloadPdf}
+          className="w-full sm:w-auto h-8 gap-2 text-xs"
+        >
+          <Download className="size-3.5" />
+          <span>{t("downloadInvoice")}</span>
+        </Button>
       </CardFooter>
     </Card>
   );

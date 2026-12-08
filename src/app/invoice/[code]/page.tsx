@@ -50,11 +50,9 @@ export default async function InvoicePage({ params }: InvoicePageProps) {
         <InvoiceCard
           invoice={reservation}
           dpPercent={settings.orders.downPaymentPercent}
-          whatsappNumber={settings.footer.whatsappNumber}
           logoUrl={settings.branding.logoUrl}
           brandName={settings.branding.brandName}
-          showQris={settings.orders.showQris}
-          qrisImageUrl={settings.orders.qrisImageUrl}
+          bankTransferInstructions={settings.orders.bankTransferInstructions}
         />
       </div>
     </div>

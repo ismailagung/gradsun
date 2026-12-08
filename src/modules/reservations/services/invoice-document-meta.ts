@@ -91,3 +91,57 @@ export function parseBankInstructionLines(
     .filter(Boolean);
   return parsed.length > 0 ? parsed : fallbackLines;
 }
+
+export interface ParsedBankTransferDisplay {
+  bankName: string | null;
+  accountNumber: string | null;
+  copyableAccountNumber: string | null;
+  otherLines: string[];
+}
+
+/**
+ * Extracts a highlighted bank account number (and digits-only copy target) alongside
+ * bank name and remaining notes from multi-line CMS transfer instructions.
+ */
+export function parseBankTransferDisplay(
+  instructions: string | undefined | null,
+): ParsedBankTransferDisplay {
+  const lines = parseBankInstructionLines(instructions, []);
+  if (lines.length === 0) {
+    return {
+      bankName: null,
+      accountNumber: null,
+      copyableAccountNumber: null,
+      otherLines: [],
+    };
+  }
+
+  let accountLineIdx = -1;
+  let accountNumber: string | null = null;
+  let copyableAccountNumber: string | null = null;
+
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i] ?? "";
+    const match = line.match(/(\d[\d\s-]{4,}\d)/);
+    if (match?.[1]) {
+      const digitsOnly = match[1].replace(/\D/g, "");
+      if (digitsOnly.length >= 6) {
+        accountLineIdx = i;
+        accountNumber = match[1].trim();
+        copyableAccountNumber = digitsOnly;
+        break;
+      }
+    }
+  }
+
+  const remaining = lines.filter((_, idx) => idx !== accountLineIdx);
+  const bankName = remaining[0] ?? null;
+  const otherLines = remaining.slice(1);
+
+  return {
+    bankName,
+    accountNumber,
+    copyableAccountNumber,
+    otherLines,
+  };
+}

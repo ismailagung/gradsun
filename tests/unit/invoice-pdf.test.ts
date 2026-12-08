@@ -159,7 +159,8 @@ describe("Invoice PDF Download Generator (TDD)", () => {
     expect(content).toContain("buildInvoicePdfBytes");
     expect(content).toContain("downloadInvoice");
     expect(content).toContain("resolvedLogoUrl");
-    expect(content).toContain("proofAlreadyUploadedNote");
+    expect(content).toContain("parseBankInstructionLines");
+    expect(content).not.toContain("proofAlreadyUploadedNote");
   });
 
   it("wires admin balance invoice and settlement receipt downloads inside AdminBookingsManager", () => {
