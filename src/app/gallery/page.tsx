@@ -1,8 +1,8 @@
-import { Filter, Sparkles } from "lucide-react";
+import { Sparkles } from "lucide-react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { Button } from "@/common/components/ui/button";
-import { GalleryJustifiedShowcase } from "@/modules/content/components/gallery-justified-showcase";
+import { GalleryFilterableShowcase } from "@/modules/content/components/gallery-filterable-showcase";
 import { DEFAULT_GALLERY_ITEMS } from "@/modules/content/schemas/content-settings.schema";
 import { getCachedContentSettings } from "@/modules/content/services/content-cache.service";
 
@@ -54,44 +54,8 @@ export default async function GalleryPage() {
           </div>
         </div>
 
-        {/* Filter Navigation Chips */}
-        <div className="py-5 sm:py-8 flex flex-wrap items-center gap-2">
-          <Button variant="default" size="default" className="rounded-full px-4 text-xs shadow-xs">
-            <Filter className="size-3" />
-            <span>{tPort("filterAll")}</span>
-          </Button>
-          <Button
-            variant="outline"
-            size="default"
-            className="rounded-full px-4 text-xs border-border"
-          >
-            <span>{tPort("filterSolo")}</span>
-          </Button>
-          <Button
-            variant="outline"
-            size="default"
-            className="rounded-full px-4 text-xs border-border"
-          >
-            <span>{tPort("filterCohort")}</span>
-          </Button>
-          <Button
-            variant="outline"
-            size="default"
-            className="rounded-full px-4 text-xs border-border"
-          >
-            <span>{tPort("filterGolden")}</span>
-          </Button>
-          <Button
-            variant="outline"
-            size="default"
-            className="rounded-full px-4 text-xs border-border"
-          >
-            <span>{tPort("filterStudio")}</span>
-          </Button>
-        </div>
-
-        {/* Gallery Justified Showcase (Equal-Height Rows, Natural Photo Aspect Ratio) */}
-        <GalleryJustifiedShowcase items={galleryItems} />
+        {/* Filter Navigation Chips & Gallery Justified Showcase */}
+        <GalleryFilterableShowcase items={galleryItems} allLabel={tPort("filterAll")} />
       </main>
     </div>
   );

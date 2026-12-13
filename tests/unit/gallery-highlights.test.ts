@@ -106,12 +106,17 @@ describe("Home gallery highlights storefront and CMS wiring", () => {
 
   it("renders dynamic justified gallery showcase on the dedicated gallery page", () => {
     const gallerySource = fs.readFileSync(path.join(ROOT, "src/app/gallery/page.tsx"), "utf8");
+    const filterableSource = fs.readFileSync(
+      path.join(ROOT, "src/modules/content/components/gallery-filterable-showcase.tsx"),
+      "utf8",
+    );
     const showcaseSource = fs.readFileSync(
       path.join(ROOT, "src/modules/content/components/gallery-justified-showcase.tsx"),
       "utf8",
     );
 
-    expect(gallerySource).toContain("GalleryJustifiedShowcase");
+    expect(gallerySource).toContain("GalleryFilterableShowcase");
+    expect(filterableSource).toContain("GalleryJustifiedShowcase");
     expect(gallerySource).not.toContain("aspect-[3/4]");
     expect(showcaseSource).toContain("computeJustifiedGalleryRows");
     expect(showcaseSource).toContain("rounded-2xl");

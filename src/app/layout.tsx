@@ -64,13 +64,13 @@ export default async function RootLayout({
 
   return (
     <html lang={locale.split("-")[0]} className={`${plusJakarta.variable} ${playfair.variable}`}>
-      <body className="font-sans antialiased bg-background text-foreground min-h-screen flex flex-col">
+      <body className="font-sans antialiased bg-background text-foreground min-h-screen flex flex-col overflow-x-hidden">
         <NextIntlClientProvider messages={messages}>
           <TooltipProvider>
             <NavigationProgress />
             <JsonLd />
             <SiteHeader branding={settings.branding} />
-            <div className="flex-1 flex flex-col">{children}</div>
+            <div className="flex-1 flex flex-col min-w-0">{children}</div>
             <SiteFooter footer={settings.footer} branding={settings.branding} />
             <Toaster />
           </TooltipProvider>

@@ -18,6 +18,7 @@ export interface ResettableAdminUser {
 export interface IAuthRepository {
   findUserWithCredentialsById(userId: string): Promise<AuthUserAccount | null>;
   updateCredentialPassword(userId: string, hashedPassword: string): Promise<void>;
+  updateUserName(userId: string, name: string): Promise<void>;
   revokeUserSessions(userId: string): Promise<void>;
   listResettableAdminUsers(): Promise<ResettableAdminUser[]>;
 }
@@ -101,6 +102,13 @@ export class AuthRepository implements IAuthRepository {
         providerId: "credential",
         password: hashedPassword,
       },
+    });
+  }
+
+  async updateUserName(userId: string, name: string): Promise<void> {
+    await prisma.user.update({
+      where: { id: userId },
+      data: { name },
     });
   }
 

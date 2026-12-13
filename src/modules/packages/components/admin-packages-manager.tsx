@@ -245,7 +245,11 @@ export function AdminPackagesManager({ initialPackages }: AdminPackagesManagerPr
         </div>
 
         <div className="flex items-center gap-2">
-          <Button size="sm" className="gap-1.5 h-8 text-xs" onClick={openCreateDialog}>
+          <Button
+            size="sm"
+            className="h-11 w-full sm:h-8 sm:w-auto gap-1.5 text-xs"
+            onClick={openCreateDialog}
+          >
             <Plus className="size-3.5" />
             <span>{tPackages("btnCreatePackage")}</span>
           </Button>
@@ -303,112 +307,222 @@ export function AdminPackagesManager({ initialPackages }: AdminPackagesManagerPr
               {tPackages("emptyPackages")}
             </div>
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-10">
-                    <Checkbox
-                      checked={
-                        allSelected ? true : selectedTargets.length > 0 ? "indeterminate" : false
-                      }
-                      disabled={packages.length === 0 || isDeleting}
-                      aria-label={tCommon("selectAllRows")}
-                      onCheckedChange={(checked) => {
-                        setSelectedIds(checked ? packages.map((p) => p.id) : []);
-                      }}
-                    />
-                  </TableHead>
-                  <TableHead>{tPackages("thName")}</TableHead>
-                  <TableHead>{tPackages("thDuration")}</TableHead>
-                  <TableHead>{tPackages("thPrice")}</TableHead>
-                  <TableHead>{tPackages("thQuota")}</TableHead>
-                  <TableHead>{tPackages("thIsActive")}</TableHead>
-                  <TableHead className="text-right">{tPackages("thActions")}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
+            <>
+              <div className="md:hidden space-y-3">
                 {packages.map((pkg) => {
                   const isChecked = selectedSet.has(pkg.id);
                   return (
-                    <TableRow key={pkg.id} className={isChecked ? "bg-muted/30" : undefined}>
-                      <TableCell>
-                        <Checkbox
-                          checked={isChecked}
-                          disabled={isDeleting}
-                          aria-label={tCommon("selectRowLabel", { name: pkg.title })}
-                          onCheckedChange={(checked) =>
-                            handleToggleSelect(pkg.id, Boolean(checked))
-                          }
-                        />
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex flex-col">
-                          <div className="flex items-center gap-1.5">
-                            <span className="font-medium text-foreground">{pkg.title}</span>
-                            {pkg.codePrefix ? (
-                              <Badge
-                                variant="outline"
-                                className="text-[10px] font-mono py-0 px-1.5"
-                              >
-                                {pkg.codePrefix}
-                              </Badge>
-                            ) : null}
+                    <div
+                      key={pkg.id}
+                      className={`rounded-lg border p-3.5 space-y-3 ${isChecked ? "bg-muted/30 border-primary/40" : "bg-background/60"}`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-start gap-2.5 min-w-0">
+                          <Checkbox
+                            checked={isChecked}
+                            disabled={isDeleting}
+                            aria-label={tCommon("selectRowLabel", { name: pkg.title })}
+                            onCheckedChange={(checked) =>
+                              handleToggleSelect(pkg.id, Boolean(checked))
+                            }
+                            className="mt-0.5"
+                          />
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="font-medium text-sm text-foreground">
+                                {pkg.title}
+                              </span>
+                              {pkg.codePrefix ? (
+                                <Badge
+                                  variant="outline"
+                                  className="text-[10px] font-mono py-0 px-1.5"
+                                >
+                                  {pkg.codePrefix}
+                                </Badge>
+                              ) : null}
+                            </div>
+                            <p className="font-mono text-[11px] text-muted-foreground truncate">
+                              {pkg.slug}
+                            </p>
                           </div>
-                          <span className="font-mono text-[11px] text-muted-foreground">
-                            {pkg.slug}
-                          </span>
                         </div>
-                      </TableCell>
-                      <TableCell className="text-xs">
-                        {pkg.durationMinutes} {tPackages("minutesSuffix")}
-                      </TableCell>
-                      <TableCell className="font-mono text-xs font-semibold">
-                        {formatPrice(pkg.basePrice)}
-                      </TableCell>
-                      <TableCell className="text-xs text-muted-foreground">
-                        {pkg.editQuota} {tPackages("photosSuffix")}
-                      </TableCell>
-                      <TableCell>
                         {pkg.isActive ? (
                           <Badge
                             variant="outline"
-                            className="border-emerald-500/50 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-xs"
+                            className="shrink-0 border-emerald-500/50 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-[11px]"
                           >
                             {tPackages("statusActive")}
                           </Badge>
                         ) : (
-                          <Badge variant="secondary" className="text-xs">
+                          <Badge variant="secondary" className="shrink-0 text-[11px]">
                             {tPackages("statusArchived")}
                           </Badge>
                         )}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex items-center justify-end gap-1">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="h-8 w-8 p-0"
-                            onClick={() => openEditDialog(pkg)}
-                            aria-label={tPackages("btnEdit")}
-                          >
-                            <Edit className="size-3.5" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="h-8 w-8 p-0 text-destructive hover:text-destructive"
-                            onClick={() => openDeleteDialog([pkg])}
-                            aria-label={tPackages("btnDelete")}
-                          >
-                            <Trash2 className="size-3.5" />
-                          </Button>
+                      </div>
+
+                      <div className="grid grid-cols-3 gap-2 rounded-md bg-muted/40 p-2 text-xs">
+                        <div>
+                          <p className="text-[10px] text-muted-foreground">
+                            {tPackages("thDuration")}
+                          </p>
+                          <p className="font-medium">
+                            {pkg.durationMinutes} {tPackages("minutesSuffix")}
+                          </p>
                         </div>
-                      </TableCell>
-                    </TableRow>
+                        <div>
+                          <p className="text-[10px] text-muted-foreground">
+                            {tPackages("thPrice")}
+                          </p>
+                          <p className="font-mono font-semibold">{formatPrice(pkg.basePrice)}</p>
+                        </div>
+                        <div>
+                          <p className="text-[10px] text-muted-foreground">
+                            {tPackages("thQuota")}
+                          </p>
+                          <p className="font-medium">
+                            {pkg.editQuota} {tPackages("photosSuffix")}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-end gap-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="h-9 flex-1 gap-1.5 text-xs"
+                          onClick={() => openEditDialog(pkg)}
+                        >
+                          <Edit className="size-3.5" />
+                          <span>{tPackages("btnEdit")}</span>
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="h-9 w-9 p-0 text-destructive hover:text-destructive"
+                          onClick={() => openDeleteDialog([pkg])}
+                          aria-label={tPackages("btnDelete")}
+                        >
+                          <Trash2 className="size-3.5" />
+                        </Button>
+                      </div>
+                    </div>
                   );
                 })}
-              </TableBody>
-            </Table>
+              </div>
+
+              <div className="hidden md:block">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="w-10">
+                        <Checkbox
+                          checked={
+                            allSelected
+                              ? true
+                              : selectedTargets.length > 0
+                                ? "indeterminate"
+                                : false
+                          }
+                          disabled={packages.length === 0 || isDeleting}
+                          aria-label={tCommon("selectAllRows")}
+                          onCheckedChange={(checked) => {
+                            setSelectedIds(checked ? packages.map((p) => p.id) : []);
+                          }}
+                        />
+                      </TableHead>
+                      <TableHead>{tPackages("thName")}</TableHead>
+                      <TableHead>{tPackages("thDuration")}</TableHead>
+                      <TableHead>{tPackages("thPrice")}</TableHead>
+                      <TableHead>{tPackages("thQuota")}</TableHead>
+                      <TableHead>{tPackages("thIsActive")}</TableHead>
+                      <TableHead className="text-right">{tPackages("thActions")}</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {packages.map((pkg) => {
+                      const isChecked = selectedSet.has(pkg.id);
+                      return (
+                        <TableRow key={pkg.id} className={isChecked ? "bg-muted/30" : undefined}>
+                          <TableCell>
+                            <Checkbox
+                              checked={isChecked}
+                              disabled={isDeleting}
+                              aria-label={tCommon("selectRowLabel", { name: pkg.title })}
+                              onCheckedChange={(checked) =>
+                                handleToggleSelect(pkg.id, Boolean(checked))
+                              }
+                            />
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex flex-col">
+                              <div className="flex items-center gap-1.5">
+                                <span className="font-medium text-foreground">{pkg.title}</span>
+                                {pkg.codePrefix ? (
+                                  <Badge
+                                    variant="outline"
+                                    className="text-[10px] font-mono py-0 px-1.5"
+                                  >
+                                    {pkg.codePrefix}
+                                  </Badge>
+                                ) : null}
+                              </div>
+                              <span className="font-mono text-[11px] text-muted-foreground">
+                                {pkg.slug}
+                              </span>
+                            </div>
+                          </TableCell>
+                          <TableCell className="text-xs">
+                            {pkg.durationMinutes} {tPackages("minutesSuffix")}
+                          </TableCell>
+                          <TableCell className="font-mono text-xs font-semibold">
+                            {formatPrice(pkg.basePrice)}
+                          </TableCell>
+                          <TableCell className="text-xs text-muted-foreground">
+                            {pkg.editQuota} {tPackages("photosSuffix")}
+                          </TableCell>
+                          <TableCell>
+                            {pkg.isActive ? (
+                              <Badge
+                                variant="outline"
+                                className="border-emerald-500/50 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-xs"
+                              >
+                                {tPackages("statusActive")}
+                              </Badge>
+                            ) : (
+                              <Badge variant="secondary" className="text-xs">
+                                {tPackages("statusArchived")}
+                              </Badge>
+                            )}
+                          </TableCell>
+                          <TableCell className="text-right">
+                            <div className="flex items-center justify-end gap-1">
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="h-8 w-8 p-0"
+                                onClick={() => openEditDialog(pkg)}
+                                aria-label={tPackages("btnEdit")}
+                              >
+                                <Edit className="size-3.5" />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="h-8 w-8 p-0 text-destructive hover:text-destructive"
+                                onClick={() => openDeleteDialog([pkg])}
+                                aria-label={tPackages("btnDelete")}
+                              >
+                                <Trash2 className="size-3.5" />
+                              </Button>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </div>
+            </>
           )}
         </CardContent>
       </Card>

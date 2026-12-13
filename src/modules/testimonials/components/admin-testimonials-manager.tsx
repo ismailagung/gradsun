@@ -309,7 +309,7 @@ export function AdminTestimonialsManager({ initialTestimonials }: AdminTestimoni
         <Button
           type="button"
           size="sm"
-          className="h-8 gap-1.5 text-xs shrink-0 self-start sm:self-auto"
+          className="h-11 w-full sm:h-8 sm:w-auto gap-1.5 text-xs shrink-0"
           onClick={handleOpenAddDialog}
         >
           <Plus className="size-3.5" />
@@ -443,68 +443,58 @@ export function AdminTestimonialsManager({ initialTestimonials }: AdminTestimoni
               <p className="text-xs text-muted-foreground max-w-sm">{t("emptyDesc")}</p>
             </div>
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-10 pl-4">
-                    <Checkbox
-                      aria-label={t("selectAllLabel")}
-                      checked={allFilteredSelected}
-                      onCheckedChange={(checked) => toggleSelectAll(Boolean(checked))}
-                    />
-                  </TableHead>
-                  <TableHead className="w-[220px]">{t("colClient")}</TableHead>
-                  <TableHead>{t("colComment")}</TableHead>
-                  <TableHead className="w-[120px]">{t("colStatus")}</TableHead>
-                  <TableHead className="w-[120px]">{t("colDate")}</TableHead>
-                  <TableHead className="w-[180px] text-right pr-4">{t("colActions")}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
+            <>
+              <div className="md:hidden space-y-3 p-4">
                 {filteredItems.map((item) => {
                   const isPending = item.status === TESTIMONIAL_STATUSES.PENDING;
                   const isBusy = pendingActionId === item.id;
                   return (
-                    <TableRow key={item.id}>
-                      <TableCell className="pl-4 align-top pt-3.5">
-                        <Checkbox
-                          aria-label={item.authorName}
-                          checked={selectedIds.includes(item.id)}
-                          onCheckedChange={(checked) => toggleSelectItem(item.id, Boolean(checked))}
-                        />
-                      </TableCell>
-                      <TableCell className="align-top pt-3">
-                        <div className="space-y-0.5">
-                          <div className="font-medium text-xs text-foreground">
-                            {item.authorName}
+                    <div
+                      key={item.id}
+                      className="rounded-lg border bg-background/60 p-3.5 space-y-3"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-start gap-2.5 min-w-0">
+                          <Checkbox
+                            aria-label={item.authorName}
+                            checked={selectedIds.includes(item.id)}
+                            onCheckedChange={(checked) =>
+                              toggleSelectItem(item.id, Boolean(checked))
+                            }
+                            className="mt-0.5"
+                          />
+                          <div className="min-w-0">
+                            <p className="font-medium text-sm text-foreground truncate">
+                              {item.authorName}
+                            </p>
+                            <p className="text-[11px] text-muted-foreground truncate">
+                              {item.university}
+                            </p>
                           </div>
-                          <div className="text-[11px] text-muted-foreground">{item.university}</div>
                         </div>
-                      </TableCell>
-                      <TableCell className="align-top pt-3 max-w-md">
-                        <p className="text-xs text-foreground/90 whitespace-pre-wrap break-words leading-relaxed">
-                          {item.comment}
-                        </p>
-                      </TableCell>
-                      <TableCell className="align-top pt-3">
                         <Badge
                           variant={isPending ? "outline" : "default"}
-                          className="text-[10px] font-medium"
+                          className="shrink-0 text-[10px] font-medium"
                         >
                           {isPending ? t("statusPending") : t("statusApproved")}
                         </Badge>
-                      </TableCell>
-                      <TableCell className="align-top pt-3 text-xs text-muted-foreground tabular-nums">
-                        {formatSubmittedDate(item.createdAt)}
-                      </TableCell>
-                      <TableCell className="align-top pt-2.5 pr-4 text-right">
-                        <div className="flex items-center justify-end gap-1.5">
+                      </div>
+
+                      <p className="text-xs text-foreground/90 whitespace-pre-wrap break-words leading-relaxed rounded-md bg-muted/40 p-2.5">
+                        {item.comment}
+                      </p>
+
+                      <div className="flex items-center justify-between gap-2 pt-0.5">
+                        <span className="text-[11px] text-muted-foreground tabular-nums">
+                          {formatSubmittedDate(item.createdAt)}
+                        </span>
+                        <div className="flex items-center gap-1.5">
                           {isPending ? (
                             <>
                               <Button
                                 type="button"
                                 size="sm"
-                                className="h-8 text-xs gap-1"
+                                className="h-9 text-xs gap-1"
                                 disabled={isBusy}
                                 onClick={() => handleApproveIds([item.id])}
                               >
@@ -519,7 +509,7 @@ export function AdminTestimonialsManager({ initialTestimonials }: AdminTestimoni
                                 type="button"
                                 variant="outline"
                                 size="sm"
-                                className="h-8 text-xs gap-1 text-destructive hover:text-destructive"
+                                className="h-9 text-xs gap-1 text-destructive hover:text-destructive"
                                 disabled={isBusy}
                                 onClick={() => openDeleteConfirmation([item])}
                               >
@@ -530,9 +520,9 @@ export function AdminTestimonialsManager({ initialTestimonials }: AdminTestimoni
                           ) : (
                             <Button
                               type="button"
-                              variant="ghost"
+                              variant="outline"
                               size="sm"
-                              className="h-8 text-xs gap-1 text-destructive hover:text-destructive"
+                              className="h-9 text-xs gap-1 text-destructive hover:text-destructive"
                               onClick={() => openDeleteConfirmation([item])}
                             >
                               <Trash2 className="size-3.5" />
@@ -540,12 +530,122 @@ export function AdminTestimonialsManager({ initialTestimonials }: AdminTestimoni
                             </Button>
                           )}
                         </div>
-                      </TableCell>
-                    </TableRow>
+                      </div>
+                    </div>
                   );
                 })}
-              </TableBody>
-            </Table>
+              </div>
+
+              <div className="hidden md:block">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="w-10 pl-4">
+                        <Checkbox
+                          aria-label={t("selectAllLabel")}
+                          checked={allFilteredSelected}
+                          onCheckedChange={(checked) => toggleSelectAll(Boolean(checked))}
+                        />
+                      </TableHead>
+                      <TableHead className="w-[220px]">{t("colClient")}</TableHead>
+                      <TableHead>{t("colComment")}</TableHead>
+                      <TableHead className="w-[120px]">{t("colStatus")}</TableHead>
+                      <TableHead className="w-[120px]">{t("colDate")}</TableHead>
+                      <TableHead className="w-[180px] text-right pr-4">{t("colActions")}</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {filteredItems.map((item) => {
+                      const isPending = item.status === TESTIMONIAL_STATUSES.PENDING;
+                      const isBusy = pendingActionId === item.id;
+                      return (
+                        <TableRow key={item.id}>
+                          <TableCell className="pl-4 align-top pt-3.5">
+                            <Checkbox
+                              aria-label={item.authorName}
+                              checked={selectedIds.includes(item.id)}
+                              onCheckedChange={(checked) =>
+                                toggleSelectItem(item.id, Boolean(checked))
+                              }
+                            />
+                          </TableCell>
+                          <TableCell className="align-top pt-3">
+                            <div className="space-y-0.5">
+                              <div className="font-medium text-xs text-foreground">
+                                {item.authorName}
+                              </div>
+                              <div className="text-[11px] text-muted-foreground">
+                                {item.university}
+                              </div>
+                            </div>
+                          </TableCell>
+                          <TableCell className="align-top pt-3 max-w-md">
+                            <p className="text-xs text-foreground/90 whitespace-pre-wrap break-words leading-relaxed">
+                              {item.comment}
+                            </p>
+                          </TableCell>
+                          <TableCell className="align-top pt-3">
+                            <Badge
+                              variant={isPending ? "outline" : "default"}
+                              className="text-[10px] font-medium"
+                            >
+                              {isPending ? t("statusPending") : t("statusApproved")}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="align-top pt-3 text-xs text-muted-foreground tabular-nums">
+                            {formatSubmittedDate(item.createdAt)}
+                          </TableCell>
+                          <TableCell className="align-top pt-2.5 pr-4 text-right">
+                            <div className="flex items-center justify-end gap-1.5">
+                              {isPending ? (
+                                <>
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    className="h-8 text-xs gap-1"
+                                    disabled={isBusy}
+                                    onClick={() => handleApproveIds([item.id])}
+                                  >
+                                    {isBusy ? (
+                                      <Loader2 className="size-3.5 animate-spin" />
+                                    ) : (
+                                      <Check className="size-3.5" />
+                                    )}
+                                    <span>{t("btnApprove")}</span>
+                                  </Button>
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    className="h-8 text-xs gap-1 text-destructive hover:text-destructive"
+                                    disabled={isBusy}
+                                    onClick={() => openDeleteConfirmation([item])}
+                                  >
+                                    <X className="size-3.5" />
+                                    <span>{t("btnReject")}</span>
+                                  </Button>
+                                </>
+                              ) : (
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="sm"
+                                  className="h-8 text-xs gap-1 text-destructive hover:text-destructive"
+                                  onClick={() => openDeleteConfirmation([item])}
+                                >
+                                  <Trash2 className="size-3.5" />
+                                  <span>{t("btnDelete")}</span>
+                                </Button>
+                              )}
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </div>
+            </>
           )}
         </CardContent>
       </Card>
@@ -669,7 +769,12 @@ export function AdminTestimonialsManager({ initialTestimonials }: AdminTestimoni
               >
                 {tCommon("cancel")}
               </Button>
-              <Button type="submit" size="sm" className="h-8 text-xs gap-1.5" disabled={isCreating}>
+              <Button
+                type="submit"
+                size="sm"
+                className="h-11 w-full sm:h-8 sm:w-auto text-xs gap-1.5"
+                disabled={isCreating}
+              >
                 {isCreating ? <Loader2 className="size-3.5 animate-spin" /> : null}
                 <span>{isCreating ? t("btnSavingTestimonial") : t("btnSaveTestimonial")}</span>
               </Button>

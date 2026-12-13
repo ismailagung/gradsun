@@ -1,11 +1,13 @@
 "use client";
 
 import { cn } from "cn";
-import { ZoomIn } from "lucide-react";
+import { X, ZoomIn } from "lucide-react";
+import { useTranslations } from "next-intl";
 import type * as React from "react";
 import { Button } from "@/common/components/ui/button";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogHeader,
@@ -37,6 +39,7 @@ export function ImageLightboxTrigger({
   stopPropagation = false,
   compact = false,
 }: ImageLightboxTriggerProps) {
+  const tCommon = useTranslations("common");
   return (
     <Dialog>
       <div className={cn("group/preview relative", className)}>
@@ -61,10 +64,24 @@ export function ImageLightboxTrigger({
         </DialogTrigger>
       </div>
       <DialogContent
+        showCloseButton={false}
         className="max-w-3xl bg-card border-border p-0 overflow-hidden"
         onClick={stopPropagation ? (e) => e.stopPropagation() : undefined}
       >
-        <ImageZoomStage src={src} alt={alt} />
+        <div className="relative">
+          <ImageZoomStage src={src} alt={alt} />
+          <DialogClose asChild>
+            <Button
+              type="button"
+              variant="secondary"
+              size="icon-sm"
+              aria-label={tCommon("close")}
+              className="absolute top-3 right-3 z-30 size-9 rounded-full border border-border/80 bg-background/90 text-foreground shadow-md backdrop-blur-md hover:bg-background"
+            >
+              <X className="size-4" />
+            </Button>
+          </DialogClose>
+        </div>
         <DialogHeader className="p-5 sm:p-6 text-left gap-1">
           <DialogTitle className="font-serif text-lg sm:text-xl font-bold">{title}</DialogTitle>
           {subtitle ? (

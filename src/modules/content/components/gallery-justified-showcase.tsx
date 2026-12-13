@@ -1,11 +1,15 @@
 "use client";
 
+import { X } from "lucide-react";
 import Image from "next/image";
+import { useTranslations } from "next-intl";
 import * as React from "react";
 import { Badge } from "@/common/components/ui/badge";
+import { Button } from "@/common/components/ui/button";
 import { Card } from "@/common/components/ui/card";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogTitle,
@@ -26,6 +30,7 @@ const DEFAULT_CONTAINER_WIDTH = 1200;
 const JUSTIFIED_GAP_PX = 20;
 
 export function GalleryJustifiedShowcase({ items }: GalleryJustifiedShowcaseProps) {
+  const tCommon = useTranslations("common");
   const containerRef = React.useRef<HTMLDivElement>(null);
   const measuredRatiosRef = React.useRef<Record<string, number>>({});
   const [containerWidth, setContainerWidth] = React.useState<number>(DEFAULT_CONTAINER_WIDTH);
@@ -127,8 +132,24 @@ export function GalleryJustifiedShowcase({ items }: GalleryJustifiedShowcaseProp
               </div>
             </Card>
           </DialogTrigger>
-          <DialogContent className="max-w-3xl bg-card border-border p-0 overflow-hidden">
-            <ImageZoomStage src={item.imageUrl || "/logo-bg.jpg"} alt={item.title} />
+          <DialogContent
+            showCloseButton={false}
+            className="max-w-3xl bg-card border-border p-0 overflow-hidden"
+          >
+            <div className="relative">
+              <ImageZoomStage src={item.imageUrl || "/logo-bg.jpg"} alt={item.title} />
+              <DialogClose asChild>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="icon-sm"
+                  aria-label={tCommon("close")}
+                  className="absolute top-3 right-3 z-30 size-9 rounded-full border border-border/80 bg-background/90 text-foreground shadow-md backdrop-blur-md hover:bg-background"
+                >
+                  <X className="size-4" />
+                </Button>
+              </DialogClose>
+            </div>
             <div className="p-6 space-y-2">
               <div className="flex items-center justify-between gap-3">
                 <DialogTitle className="font-serif text-xl font-bold">{item.title}</DialogTitle>

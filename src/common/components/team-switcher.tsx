@@ -30,15 +30,15 @@ export function TeamSwitcher() {
           <DropdownMenuTrigger asChild>
             <SidebarMenuButton
               size="lg"
-              className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
+              className="h-auto min-h-14 py-1.5 group-data-[collapsible=icon]:h-8! group-data-[collapsible=icon]:min-h-0! group-data-[collapsible=icon]:py-0! data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
             >
-              <div className="flex aspect-square size-8 items-center justify-center shrink-0">
+              <div className="flex aspect-square size-11 items-center justify-center shrink-0 group-data-[collapsible=icon]:size-8">
                 <Image
                   src="/gradsun-no-bg.png"
                   alt={tBrand("brand")}
-                  width={32}
-                  height={32}
-                  className="size-7 object-contain"
+                  width={48}
+                  height={48}
+                  className="size-11 object-contain group-data-[collapsible=icon]:size-8"
                   priority
                 />
               </div>

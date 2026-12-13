@@ -35,7 +35,7 @@ describe("Mobile Floating Pill Navigation Dock", () => {
   });
 
   describe("Admin horizontal scrollable bottom bar configuration", () => {
-    it("includes all Operations, CMS, Account, Storefront, and Sign Out items in one scrollable strip", () => {
+    it("includes Operations and CMS items in one scrollable strip", () => {
       const tNav = (key: string) => `adminNav.${key}`;
 
       const items = getAdminMobileDockItems("/admin/content/gallery", tNav);
@@ -45,19 +45,16 @@ describe("Mobile Floating Pill Navigation Dock", () => {
         "/admin/calendar",
         "/admin/packages",
         "/admin/customers",
+        "/admin/finance",
         "/admin/settings",
         "/admin/content",
         "/admin/content/gallery",
         "/admin/content/packages",
         "/admin/content/testimonials",
-        "/admin/password",
-        "/",
-        undefined,
       ]);
 
       expect(items.find((item) => item.href === "/admin/content/gallery")?.active).toBe(true);
       expect(items.find((item) => item.href === "/admin/content")?.active).toBe(false);
-      expect(items.at(-1)?.key).toBe("signout");
     });
 
     it("highlights active Operations routes accurately", () => {
@@ -66,6 +63,14 @@ describe("Mobile Floating Pill Navigation Dock", () => {
 
       expect(items.find((item) => item.href === "/admin/settings")?.active).toBe(true);
       expect(items.find((item) => item.href === "/admin")?.active).toBe(false);
+    });
+
+    it("places category divider between Operations and Content Management items", () => {
+      const tNav = (key: string) => `adminNav.${key}`;
+      const items = getAdminMobileDockItems("/admin", tNav);
+
+      expect(items.find((i) => i.key === "cms-home")?.dividerBefore).toBe(true);
+      expect(items.find((i) => i.key === "bookings")?.dividerBefore).toBeUndefined();
     });
   });
 
@@ -122,7 +127,7 @@ describe("Mobile Floating Pill Navigation Dock", () => {
       expect(dockSource).toContain("SCROLL_INDICATOR_DOTS");
       expect(dockSource).toContain("activeScrollDot");
       expect(adminDockSource).toContain("scrollable");
-      expect(adminDockSource).toContain("authClient.signOut");
+      expect(adminShellSource).toContain("authClient.signOut");
       expect(adminDockSource).not.toContain("<Sheet");
     });
   });

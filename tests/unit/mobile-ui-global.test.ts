@@ -79,6 +79,31 @@ describe("Global Mobile UI Safeguards (TDD)", () => {
 
     const adminShellSource = readSource("src/common/components/admin-shell.tsx");
     expect(adminShellSource).toContain("min-w-0");
+    expect(adminShellSource).toContain('href="/admin/password"');
+  });
+
+  it("provides mobile card views and 44px mobile CTA targets across admin managers and storefront header", () => {
+    const siteHeaderSource = readSource("src/common/components/shared/site-header.tsx");
+    const passwordFormSource = readSource(
+      "src/modules/auth/components/password-management-form.tsx",
+    );
+    const packagesSource = readSource("src/modules/packages/components/admin-packages-manager.tsx");
+    const galleriesSource = readSource(
+      "src/modules/galleries/components/admin-galleries-manager.tsx",
+    );
+    const testimonialsSource = readSource(
+      "src/modules/testimonials/components/admin-testimonials-manager.tsx",
+    );
+    const bookingsSource = readSource(
+      "src/modules/reservations/components/admin-bookings-manager.tsx",
+    );
+
+    expect(siteHeaderSource).toContain("h-9 px-3 text-xs sm:h-9 sm:px-4 sm:text-sm");
+    expect(passwordFormSource).toContain("h-11 w-full sm:h-8 sm:w-auto");
+    expect(packagesSource).toContain("md:hidden space-y-3");
+    expect(galleriesSource).toContain("md:hidden space-y-3");
+    expect(testimonialsSource).toContain("md:hidden space-y-3 p-4");
+    expect(bookingsSource).toContain("md:hidden space-y-3");
   });
 
   it("includes custom Gradsun favicon assets replacing the Next.js default icon", () => {
