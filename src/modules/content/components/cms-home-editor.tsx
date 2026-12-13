@@ -976,7 +976,7 @@ export function CmsHomeEditor({
         </div>
 
         {/* Right Column: Full 1-Page Live Preview */}
-        <div className="lg:col-span-7 sticky top-6">
+        <div className="min-w-0 lg:col-span-7 lg:sticky lg:top-20">
           <LivePreviewFrame
             url="gradsun.studio/"
             device={device}
