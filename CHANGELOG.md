@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.2.0](https://github.com/ismailagung/gradsun/compare/gradsun-v1.1.1...gradsun-v1.2.0) (2026-12-13)
+
+### Added
+
+* Add CMS-managed Frequently Asked Questions (FAQ) section (`HomeFaqSection`) on the public home page below Testimonials with 8 default Indonesian/English fallback items and reorderable CMS editor in `CmsHomeEditor` ([#187](https://github.com/ismailagung/gradsun/issues/187), [#188](https://github.com/ismailagung/gradsun/pull/188))
+* Add Admin Finance Recap dashboard (`/admin/finance`) with period summaries, booking revenue breakdown, and Excel/PDF export ([#189](https://github.com/ismailagung/gradsun/issues/189), [#190](https://github.com/ismailagung/gradsun/pull/190))
+* Add own profile name and email update flow (`UpdateOwnProfileUseCase`) integrated into `/admin/password` ([#189](https://github.com/ismailagung/gradsun/issues/189), [#190](https://github.com/ismailagung/gradsun/pull/190))
+* Add public gallery category filter bar (`GalleryFilterableShowcase`) on `/gallery` ([#189](https://github.com/ismailagung/gradsun/issues/189), [#190](https://github.com/ismailagung/gradsun/pull/190))
+
+### Changed & Fixed
+
+* Scale CMS `LivePreviewFrame` proportionally at native viewport widths (`1280px` desktop / `390px` mobile) and switch `SidebarInset` to `overflow-x-clip` so sticky preview and admin headers work reliably across all CMS editors ([#187](https://github.com/ismailagung/gradsun/issues/187), [#188](https://github.com/ismailagung/gradsun/pull/188))
+* Polish mobile navigation docks, admin profile menu, and responsive admin managers ([#189](https://github.com/ismailagung/gradsun/issues/189), [#190](https://github.com/ismailagung/gradsun/pull/190))
+
 ## [1.1.1](https://github.com/ismailagung/gradsun/compare/gradsun-v1.1.0...gradsun-v1.1.1) (2026-12-08)
 
 ### Added
