@@ -12,6 +12,7 @@ export interface MobileDockItem {
   label: string;
   icon: LucideIcon;
   active: boolean;
+  dividerBefore?: boolean;
   featured?: boolean;
   tone?: "default" | "destructive";
   disabled?: boolean;
@@ -133,41 +134,50 @@ export function MobileFloatingDock({
 
             if (item.href) {
               return (
-                <Button key={item.key} variant="ghost" asChild className={itemClasses}>
-                  <Link
-                    ref={(node) => {
-                      if (item.active) {
-                        activeItemRef.current = node;
-                      }
-                    }}
-                    href={item.href}
-                    aria-current={item.active ? "page" : undefined}
-                  >
-                    <Icon className="size-[18px]" strokeWidth={iconStrokeWidth} />
-                    <span className="max-w-full truncate">{item.label}</span>
-                  </Link>
-                </Button>
+                <React.Fragment key={item.key}>
+                  {item.dividerBefore ? (
+                    <div aria-hidden="true" className="mx-0.5 h-7 w-px shrink-0 bg-border/80" />
+                  ) : null}
+                  <Button variant="ghost" asChild className={itemClasses}>
+                    <Link
+                      ref={(node) => {
+                        if (item.active) {
+                          activeItemRef.current = node;
+                        }
+                      }}
+                      href={item.href}
+                      aria-current={item.active ? "page" : undefined}
+                    >
+                      <Icon className="size-[18px]" strokeWidth={iconStrokeWidth} />
+                      <span className="max-w-full truncate">{item.label}</span>
+                    </Link>
+                  </Button>
+                </React.Fragment>
               );
             }
 
             return (
-              <Button
-                key={item.key}
-                ref={(node) => {
-                  if (item.active) {
-                    activeItemRef.current = node;
-                  }
-                }}
-                type="button"
-                variant="ghost"
-                disabled={item.disabled}
-                onClick={item.onClick}
-                aria-pressed={item.active}
-                className={itemClasses}
-              >
-                <Icon className="size-[18px]" strokeWidth={iconStrokeWidth} />
-                <span className="max-w-full truncate">{item.label}</span>
-              </Button>
+              <React.Fragment key={item.key}>
+                {item.dividerBefore ? (
+                  <div aria-hidden="true" className="mx-0.5 h-7 w-px shrink-0 bg-border/80" />
+                ) : null}
+                <Button
+                  ref={(node) => {
+                    if (item.active) {
+                      activeItemRef.current = node;
+                    }
+                  }}
+                  type="button"
+                  variant="ghost"
+                  disabled={item.disabled}
+                  onClick={item.onClick}
+                  aria-pressed={item.active}
+                  className={itemClasses}
+                >
+                  <Icon className="size-[18px]" strokeWidth={iconStrokeWidth} />
+                  <span className="max-w-full truncate">{item.label}</span>
+                </Button>
+              </React.Fragment>
             );
           })}
         </div>

@@ -106,7 +106,7 @@ export default async function HomePage() {
         }));
 
   return (
-    <div className="flex flex-col flex-1 bg-background text-foreground">
+    <div className="flex flex-col flex-1 bg-background text-foreground overflow-x-hidden">
       {/* MAIN CONTENT BODY */}
       <main className="flex-1 flex flex-col">
         {/* HERO SECTION */}

@@ -741,109 +741,188 @@ export function AdminBookingsManager({
               </div>
             </div>
           ) : (
-            <div className="rounded-xl border border-border/80 overflow-hidden">
-              <Table>
-                <TableHeader className="bg-muted/40">
-                  <TableRow>
-                    <TableHead className="w-36">{tBookings("thBookingId")}</TableHead>
-                    <TableHead>{tBookings("thClientName")}</TableHead>
-                    <TableHead>{tBookings("thPackage")}</TableHead>
-                    <TableHead>{tBookings("thDate")}</TableHead>
-                    <TableHead>{tBookings("thDpAmount")}</TableHead>
-                    <TableHead className="text-right w-48">{tBookings("thAction")}</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {pendingBookings.map((item) => (
-                    <TableRow key={item.id} className="hover:bg-muted/20">
-                      <TableCell className="font-mono text-xs font-semibold text-primary">
-                        {renderCopyableBookingId(item.id)}
-                        <span className="text-[10px] text-muted-foreground block font-sans">
-                          {item.createdAt}
-                        </span>
-                      </TableCell>
-                      <TableCell>
-                        <span className="font-medium text-foreground block text-xs">
+            <>
+              <div className="md:hidden space-y-3">
+                {pendingBookings.map((item) => (
+                  <div
+                    key={item.id}
+                    className="rounded-xl border border-border/80 bg-background/80 p-3.5 space-y-3"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0 space-y-0.5">
+                        <div className="font-mono text-xs font-semibold text-primary">
+                          {renderCopyableBookingId(item.id)}
+                        </div>
+                        <p className="font-medium text-sm text-foreground truncate">
                           {item.client}
-                        </span>
-                        <div className="flex items-center gap-1.5 pt-0.5">
-                          <Link
-                            href={formatBookingWhatsAppUrl({
-                              phone: item.phone,
-                              code: item.id,
-                              clientName: item.client,
-                            })}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="text-[11px] font-mono text-muted-foreground hover:text-emerald-600 transition-colors flex items-center gap-1"
-                          >
-                            <Phone className="size-2.5 text-muted-foreground" />
-                            <span>{item.phone}</span>
-                          </Link>
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-xs font-medium text-foreground">
-                        {item.pkg}
-                      </TableCell>
-                      <TableCell className="text-xs text-muted-foreground">
-                        <div className="flex items-center gap-1">
-                          <Calendar className="size-3 text-muted-foreground shrink-0" />
-                          <span>{item.date}</span>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <span className="font-mono text-xs font-bold text-primary block">
-                          {item.dpAmount}
-                        </span>
-                        <span className="font-mono text-[10px] text-muted-foreground block">
-                          {`${tBookings("labelTotal")}: ${item.total}`}
-                        </span>
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex items-center justify-end gap-1.5">
-                          {/* Quick Accept Button */}
-                          <Button
-                            type="button"
-                            size="sm"
-                            disabled={isPending}
-                            onClick={() => handleVerifyDP(item.id)}
-                            className="h-8 px-2.5 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-2xs gap-1"
-                          >
-                            <Check className="size-3.5" />
-                            <span>{tBookings("btnApproveQuick")}</span>
-                          </Button>
+                        </p>
+                        <p className="text-[11px] text-muted-foreground">{item.createdAt}</p>
+                      </div>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => setSelectedBooking(item)}
+                        className="h-9 w-9 p-0 shrink-0 text-muted-foreground hover:text-foreground"
+                        aria-label={tBookings("btnDetailsQuick")}
+                      >
+                        <Eye className="size-4" />
+                      </Button>
+                    </div>
 
-                          {/* Quick Reject Button */}
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            disabled={isPending}
-                            onClick={() => setBookingToReject(item)}
-                            className="h-8 px-2.5 text-xs font-medium text-destructive border-destructive/40 hover:bg-destructive/10 gap-1"
-                          >
-                            <Ban className="size-3.5" />
-                            <span>{tBookings("btnRejectQuick")}</span>
-                          </Button>
+                    <div className="grid grid-cols-2 gap-2 rounded-md bg-muted/40 p-2.5 text-xs">
+                      <div className="min-w-0">
+                        <p className="text-[10px] text-muted-foreground">
+                          {tBookings("thPackage")}
+                        </p>
+                        <p className="font-medium truncate">{item.pkg}</p>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-[10px] text-muted-foreground">
+                          {tBookings("thDpAmount")}
+                        </p>
+                        <p className="font-mono font-bold text-primary">{item.dpAmount}</p>
+                      </div>
+                      <div className="flex items-center gap-1 text-muted-foreground min-w-0">
+                        <Calendar className="size-3 shrink-0" />
+                        <span className="truncate">{item.date}</span>
+                      </div>
+                      <div className="text-right font-mono text-[11px] text-muted-foreground truncate">
+                        {`${tBookings("labelTotal")}: ${item.total}`}
+                      </div>
+                    </div>
 
-                          {/* Quick Detail Modal Trigger */}
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => setSelectedBooking(item)}
-                            className="h-8 px-2 text-xs text-muted-foreground hover:text-foreground"
-                            aria-label={tBookings("btnDetailsQuick")}
-                          >
-                            <Eye className="size-3.5" />
-                          </Button>
-                        </div>
-                      </TableCell>
+                    <div className="flex items-center gap-2">
+                      <Button
+                        type="button"
+                        size="sm"
+                        disabled={isPending}
+                        onClick={() => handleVerifyDP(item.id)}
+                        className="h-9 flex-1 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-2xs gap-1"
+                      >
+                        <Check className="size-3.5" />
+                        <span>{tBookings("btnApproveQuick")}</span>
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        disabled={isPending}
+                        onClick={() => setBookingToReject(item)}
+                        className="h-9 flex-1 text-xs font-medium text-destructive border-destructive/40 hover:bg-destructive/10 gap-1"
+                      >
+                        <Ban className="size-3.5" />
+                        <span>{tBookings("btnRejectQuick")}</span>
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="hidden md:block rounded-xl border border-border/80 overflow-hidden">
+                <Table>
+                  <TableHeader className="bg-muted/40">
+                    <TableRow>
+                      <TableHead className="w-36">{tBookings("thBookingId")}</TableHead>
+                      <TableHead>{tBookings("thClientName")}</TableHead>
+                      <TableHead>{tBookings("thPackage")}</TableHead>
+                      <TableHead>{tBookings("thDate")}</TableHead>
+                      <TableHead>{tBookings("thDpAmount")}</TableHead>
+                      <TableHead className="text-right w-48">{tBookings("thAction")}</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
+                  </TableHeader>
+                  <TableBody>
+                    {pendingBookings.map((item) => (
+                      <TableRow key={item.id} className="hover:bg-muted/20">
+                        <TableCell className="font-mono text-xs font-semibold text-primary">
+                          {renderCopyableBookingId(item.id)}
+                          <span className="text-[10px] text-muted-foreground block font-sans">
+                            {item.createdAt}
+                          </span>
+                        </TableCell>
+                        <TableCell>
+                          <span className="font-medium text-foreground block text-xs">
+                            {item.client}
+                          </span>
+                          <div className="flex items-center gap-1.5 pt-0.5">
+                            <Link
+                              href={formatBookingWhatsAppUrl({
+                                phone: item.phone,
+                                code: item.id,
+                                clientName: item.client,
+                              })}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="text-[11px] font-mono text-muted-foreground hover:text-emerald-600 transition-colors flex items-center gap-1"
+                            >
+                              <Phone className="size-2.5 text-muted-foreground" />
+                              <span>{item.phone}</span>
+                            </Link>
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-xs font-medium text-foreground">
+                          {item.pkg}
+                        </TableCell>
+                        <TableCell className="text-xs text-muted-foreground">
+                          <div className="flex items-center gap-1">
+                            <Calendar className="size-3 text-muted-foreground shrink-0" />
+                            <span>{item.date}</span>
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <span className="font-mono text-xs font-bold text-primary block">
+                            {item.dpAmount}
+                          </span>
+                          <span className="font-mono text-[10px] text-muted-foreground block">
+                            {`${tBookings("labelTotal")}: ${item.total}`}
+                          </span>
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <div className="flex items-center justify-end gap-1.5">
+                            {/* Quick Accept Button */}
+                            <Button
+                              type="button"
+                              size="sm"
+                              disabled={isPending}
+                              onClick={() => handleVerifyDP(item.id)}
+                              className="h-8 px-2.5 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-2xs gap-1"
+                            >
+                              <Check className="size-3.5" />
+                              <span>{tBookings("btnApproveQuick")}</span>
+                            </Button>
+
+                            {/* Quick Reject Button */}
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              disabled={isPending}
+                              onClick={() => setBookingToReject(item)}
+                              className="h-8 px-2.5 text-xs font-medium text-destructive border-destructive/40 hover:bg-destructive/10 gap-1"
+                            >
+                              <Ban className="size-3.5" />
+                              <span>{tBookings("btnRejectQuick")}</span>
+                            </Button>
+
+                            {/* Quick Detail Modal Trigger */}
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => setSelectedBooking(item)}
+                              className="h-8 px-2 text-xs text-muted-foreground hover:text-foreground"
+                              aria-label={tBookings("btnDetailsQuick")}
+                            >
+                              <Eye className="size-3.5" />
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            </>
           )}
         </CardContent>
       </Card>
@@ -916,225 +995,338 @@ export function AdminBookingsManager({
           ) : null}
         </CardHeader>
         <CardContent className="pt-4">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-10">
-                  <Checkbox
-                    checked={
-                      allVisibleDeletableSelected
-                        ? true
-                        : selectedVisibleCount > 0
-                          ? "indeterminate"
-                          : false
-                    }
-                    disabled={visibleDeletableBookings.length === 0 || isPending}
-                    aria-label={tBookings("selectAllDeletable")}
-                    onCheckedChange={(checked) => {
-                      const visibleIds = visibleDeletableBookings.map((b) => b.id);
-                      if (checked) {
-                        setSelectedDeleteCodes((prev) => [...new Set([...prev, ...visibleIds])]);
-                      } else {
-                        const visibleSet = new Set(visibleIds);
-                        setSelectedDeleteCodes((prev) => prev.filter((id) => !visibleSet.has(id)));
-                      }
-                    }}
-                  />
-                </TableHead>
-                <TableHead>{tBookings("thBookingId")}</TableHead>
-                <TableHead>{tBookings("thClientName")}</TableHead>
-                <TableHead>{tBookings("thPhone")}</TableHead>
-                <TableHead>{tBookings("thDate")}</TableHead>
-                <TableHead>{tBookings("thPackage")}</TableHead>
-                <TableHead>{tBookings("thTotal")}</TableHead>
-                <TableHead>{tBookings("thPayment")}</TableHead>
-                <TableHead>{tBookings("thSession")}</TableHead>
-                <TableHead className="text-right">{tBookings("thAction")}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {regularBookings.length === 0 ? (
-                <TableRow>
-                  <TableCell
-                    colSpan={10}
-                    className="text-center py-8 text-xs text-muted-foreground"
+          {(() => {
+            const renderBookingActionsMenu = (
+              item: (typeof regularBookings)[number],
+              deletable: boolean,
+              triggerClassName = "h-8 w-8 p-0",
+            ) => (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className={triggerClassName}
+                    aria-label={tBookings("actionsMenu")}
                   >
-                    {tBookings("totalRecorded", { count: 0 })}
-                  </TableCell>
-                </TableRow>
-              ) : (
-                regularBookings.map((item) => {
-                  const deletable = isRecordDeletable(item);
-                  const isChecked = deletable && selectedDeleteSet.has(item.id);
+                    <MoreHorizontal className="size-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-52">
+                  <DropdownMenuItem
+                    onClick={() => setSelectedBooking(item)}
+                    className="cursor-pointer gap-2"
+                  >
+                    <Eye className="size-3.5 text-muted-foreground" />
+                    <span>{tBookings("btnShowDetails")}</span>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild className="cursor-pointer">
+                    <Link
+                      href={formatBookingWhatsAppUrl({
+                        phone: item.phone,
+                        code: item.id,
+                        clientName: item.client,
+                      })}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="flex items-center gap-2"
+                    >
+                      <MessageCircle className="size-3.5 text-emerald-600 dark:text-emerald-400" />
+                      <span>{tBookings("btnWhatsApp")}</span>
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  {item.paymentStatusKey === "dpPaid" &&
+                    item.sessionStatusKey !== "filterCancelled" && (
+                      <DropdownMenuItem
+                        onClick={() => handleDownloadAdminDocument(item, "balance")}
+                        className="cursor-pointer gap-2"
+                      >
+                        <Download className="size-3.5 text-muted-foreground" />
+                        <span>{tBookings("btnDownloadBalanceInvoice")}</span>
+                      </DropdownMenuItem>
+                    )}
+                  {item.paymentStatusKey === "paidFull" &&
+                    item.sessionStatusKey !== "filterCancelled" && (
+                      <DropdownMenuItem
+                        onClick={() => handleDownloadAdminDocument(item, "settlement")}
+                        className="cursor-pointer gap-2"
+                      >
+                        <Receipt className="size-3.5 text-muted-foreground" />
+                        <span>{tBookings("btnDownloadSettlementReceipt")}</span>
+                      </DropdownMenuItem>
+                    )}
+                  {item.paymentStatusKey !== "paidFull" &&
+                    item.sessionStatusKey !== "filterCancelled" && (
+                      <DropdownMenuItem
+                        onClick={() => handleMarkPaidFull(item.id)}
+                        disabled={isPending}
+                        className="cursor-pointer gap-2 text-emerald-600 dark:text-emerald-400"
+                      >
+                        <CheckCircle2 className="size-3.5" />
+                        <span>{tBookings("btnMarkPaidFull")}</span>
+                      </DropdownMenuItem>
+                    )}
+                  {item.sessionStatusKey !== "filterEditing" &&
+                    item.sessionStatusKey !== "filterCompleted" &&
+                    item.sessionStatusKey !== "filterCancelled" && (
+                      <DropdownMenuItem
+                        onClick={() => handleStartEditing(item.id)}
+                        disabled={isPending}
+                        className="cursor-pointer gap-2 text-primary"
+                      >
+                        <Sparkles className="size-3.5" />
+                        <span>{tBookings("btnStartEditing")}</span>
+                      </DropdownMenuItem>
+                    )}
+                  {item.sessionStatusKey === "filterEditing" && (
+                    <DropdownMenuItem
+                      onClick={() => openCompleteDialog(item)}
+                      disabled={isPending}
+                      className="cursor-pointer gap-2 text-emerald-600 dark:text-emerald-400"
+                    >
+                      <CheckCircle2 className="size-3.5" />
+                      <span>{tBookings("btnMarkCompleted")}</span>
+                    </DropdownMenuItem>
+                  )}
+                  {item.sessionStatusKey === "filterCompleted" && (
+                    <DropdownMenuItem
+                      onClick={() => openCompleteDialog(item)}
+                      disabled={isPending}
+                      className="cursor-pointer gap-2 text-primary"
+                    >
+                      <FolderOpen className="size-3.5" />
+                      <span>{tBookings("btnEditGdriveLink")}</span>
+                    </DropdownMenuItem>
+                  )}
+                  {item.sessionStatusKey !== "filterCancelled" && (
+                    <DropdownMenuItem
+                      onClick={() => setBookingToReject(item)}
+                      disabled={isPending}
+                      className="cursor-pointer gap-2 text-destructive focus:text-destructive"
+                    >
+                      <Ban className="size-3.5" />
+                      <span>{tBookings("btnReject")}</span>
+                    </DropdownMenuItem>
+                  )}
+                  {deletable && (
+                    <DropdownMenuItem
+                      onClick={() => openDeleteDialog([item])}
+                      disabled={isPending}
+                      className="cursor-pointer gap-2 text-destructive focus:text-destructive"
+                    >
+                      <Trash2 className="size-3.5" />
+                      <span>{tBookings("btnDeleteHistory")}</span>
+                    </DropdownMenuItem>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            );
 
-                  return (
-                    <TableRow key={item.id} className={isChecked ? "bg-muted/30" : undefined}>
-                      <TableCell>
-                        <Checkbox
-                          checked={isChecked}
-                          disabled={!deletable || isPending}
-                          aria-label={tBookings("selectBookingRow", { code: item.id })}
-                          onCheckedChange={(checked) =>
-                            handleToggleDeleteSelection(item.id, Boolean(checked))
-                          }
-                        />
-                      </TableCell>
-                      <TableCell className="font-mono text-xs font-semibold text-primary">
-                        {renderCopyableBookingId(item.id)}
-                      </TableCell>
-                      <TableCell className="font-medium text-foreground">{item.client}</TableCell>
-                      <TableCell className="font-mono text-xs text-muted-foreground">
-                        <div className="flex items-center gap-1">
-                          <Phone className="size-3 text-muted-foreground" />
-                          <span>{item.phone}</span>
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-xs text-muted-foreground">
-                        <div className="flex items-center gap-1">
-                          <Calendar className="size-3 text-muted-foreground" />
-                          <span>{item.date}</span>
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-xs font-medium">{item.pkg}</TableCell>
-                      <TableCell className="font-mono text-xs font-medium">{item.total}</TableCell>
-                      <TableCell>
-                        <Badge variant={item.paymentVariant} className="text-[11px]">
-                          {tBookings(item.paymentStatusKey)}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant={item.sessionVariant} className="text-[11px]">
-                          {tBookings(item.sessionStatusKey)}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
+            return (
+              <>
+                <div className="md:hidden space-y-3">
+                  {regularBookings.length === 0 ? (
+                    <div className="text-center py-8 text-xs text-muted-foreground">
+                      {tBookings("totalRecorded", { count: 0 })}
+                    </div>
+                  ) : (
+                    regularBookings.map((item) => {
+                      const deletable = isRecordDeletable(item);
+                      const isChecked = deletable && selectedDeleteSet.has(item.id);
+                      return (
+                        <div
+                          key={item.id}
+                          className={`rounded-lg border p-3.5 space-y-3 ${isChecked ? "bg-muted/30 border-primary/40" : "bg-background/60"}`}
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="flex items-start gap-2.5 min-w-0">
+                              <Checkbox
+                                checked={isChecked}
+                                disabled={!deletable || isPending}
+                                aria-label={tBookings("selectBookingRow", { code: item.id })}
+                                onCheckedChange={(checked) =>
+                                  handleToggleDeleteSelection(item.id, Boolean(checked))
+                                }
+                                className="mt-0.5"
+                              />
+                              <div className="min-w-0 space-y-0.5">
+                                <div className="font-mono text-xs font-semibold text-primary">
+                                  {renderCopyableBookingId(item.id)}
+                                </div>
+                                <p className="font-medium text-sm text-foreground truncate">
+                                  {item.client}
+                                </p>
+                              </div>
+                            </div>
+                            {renderBookingActionsMenu(item, deletable, "h-9 w-9 p-0 shrink-0")}
+                          </div>
+
+                          <div className="grid grid-cols-2 gap-2 rounded-md bg-muted/40 p-2.5 text-xs">
+                            <div className="min-w-0">
+                              <p className="text-[10px] text-muted-foreground">
+                                {tBookings("thPackage")}
+                              </p>
+                              <p className="font-medium truncate">{item.pkg}</p>
+                            </div>
+                            <div className="text-right">
+                              <p className="text-[10px] text-muted-foreground">
+                                {tBookings("thTotal")}
+                              </p>
+                              <p className="font-mono font-semibold">{item.total}</p>
+                            </div>
+                            <div className="flex items-center gap-1 text-muted-foreground min-w-0">
+                              <Calendar className="size-3 shrink-0" />
+                              <span className="truncate">{item.date}</span>
+                            </div>
+                            <div className="flex items-center justify-end gap-1 font-mono text-muted-foreground min-w-0">
+                              <Phone className="size-3 shrink-0" />
+                              <span className="truncate">{item.phone}</span>
+                            </div>
+                          </div>
+
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <Badge variant={item.paymentVariant} className="text-[11px]">
+                                {tBookings(item.paymentStatusKey)}
+                              </Badge>
+                              <Badge variant={item.sessionVariant} className="text-[11px]">
+                                {tBookings(item.sessionStatusKey)}
+                              </Badge>
+                            </div>
                             <Button
-                              variant="ghost"
+                              type="button"
+                              variant="outline"
                               size="sm"
-                              className="h-8 w-8 p-0"
-                              aria-label={tBookings("actionsMenu")}
-                            >
-                              <MoreHorizontal className="size-4" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end" className="w-52">
-                            <DropdownMenuItem
+                              className="h-9 text-xs gap-1"
                               onClick={() => setSelectedBooking(item)}
-                              className="cursor-pointer gap-2"
                             >
-                              <Eye className="size-3.5 text-muted-foreground" />
+                              <Eye className="size-3.5" />
                               <span>{tBookings("btnShowDetails")}</span>
-                            </DropdownMenuItem>
-                            <DropdownMenuItem asChild className="cursor-pointer">
-                              <Link
-                                href={formatBookingWhatsAppUrl({
-                                  phone: item.phone,
-                                  code: item.id,
-                                  clientName: item.client,
-                                })}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="flex items-center gap-2"
-                              >
-                                <MessageCircle className="size-3.5 text-emerald-600 dark:text-emerald-400" />
-                                <span>{tBookings("btnWhatsApp")}</span>
-                              </Link>
-                            </DropdownMenuItem>
-                            <DropdownMenuSeparator />
-                            {item.paymentStatusKey === "dpPaid" &&
-                              item.sessionStatusKey !== "filterCancelled" && (
-                                <DropdownMenuItem
-                                  onClick={() => handleDownloadAdminDocument(item, "balance")}
-                                  className="cursor-pointer gap-2"
-                                >
-                                  <Download className="size-3.5 text-muted-foreground" />
-                                  <span>{tBookings("btnDownloadBalanceInvoice")}</span>
-                                </DropdownMenuItem>
-                              )}
-                            {item.paymentStatusKey === "paidFull" &&
-                              item.sessionStatusKey !== "filterCancelled" && (
-                                <DropdownMenuItem
-                                  onClick={() => handleDownloadAdminDocument(item, "settlement")}
-                                  className="cursor-pointer gap-2"
-                                >
-                                  <Receipt className="size-3.5 text-muted-foreground" />
-                                  <span>{tBookings("btnDownloadSettlementReceipt")}</span>
-                                </DropdownMenuItem>
-                              )}
-                            {item.paymentStatusKey !== "paidFull" &&
-                              item.sessionStatusKey !== "filterCancelled" && (
-                                <DropdownMenuItem
-                                  onClick={() => handleMarkPaidFull(item.id)}
-                                  disabled={isPending}
-                                  className="cursor-pointer gap-2 text-emerald-600 dark:text-emerald-400"
-                                >
-                                  <CheckCircle2 className="size-3.5" />
-                                  <span>{tBookings("btnMarkPaidFull")}</span>
-                                </DropdownMenuItem>
-                              )}
-                            {item.sessionStatusKey !== "filterEditing" &&
-                              item.sessionStatusKey !== "filterCompleted" &&
-                              item.sessionStatusKey !== "filterCancelled" && (
-                                <DropdownMenuItem
-                                  onClick={() => handleStartEditing(item.id)}
-                                  disabled={isPending}
-                                  className="cursor-pointer gap-2 text-primary"
-                                >
-                                  <Sparkles className="size-3.5" />
-                                  <span>{tBookings("btnStartEditing")}</span>
-                                </DropdownMenuItem>
-                              )}
-                            {item.sessionStatusKey === "filterEditing" && (
-                              <DropdownMenuItem
-                                onClick={() => openCompleteDialog(item)}
-                                disabled={isPending}
-                                className="cursor-pointer gap-2 text-emerald-600 dark:text-emerald-400"
-                              >
-                                <CheckCircle2 className="size-3.5" />
-                                <span>{tBookings("btnMarkCompleted")}</span>
-                              </DropdownMenuItem>
-                            )}
-                            {item.sessionStatusKey === "filterCompleted" && (
-                              <DropdownMenuItem
-                                onClick={() => openCompleteDialog(item)}
-                                disabled={isPending}
-                                className="cursor-pointer gap-2 text-primary"
-                              >
-                                <FolderOpen className="size-3.5" />
-                                <span>{tBookings("btnEditGdriveLink")}</span>
-                              </DropdownMenuItem>
-                            )}
-                            {item.sessionStatusKey !== "filterCancelled" && (
-                              <DropdownMenuItem
-                                onClick={() => setBookingToReject(item)}
-                                disabled={isPending}
-                                className="cursor-pointer gap-2 text-destructive focus:text-destructive"
-                              >
-                                <Ban className="size-3.5" />
-                                <span>{tBookings("btnReject")}</span>
-                              </DropdownMenuItem>
-                            )}
-                            {deletable && (
-                              <DropdownMenuItem
-                                onClick={() => openDeleteDialog([item])}
-                                disabled={isPending}
-                                className="cursor-pointer gap-2 text-destructive focus:text-destructive"
-                              >
-                                <Trash2 className="size-3.5" />
-                                <span>{tBookings("btnDeleteHistory")}</span>
-                              </DropdownMenuItem>
-                            )}
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })
-              )}
-            </TableBody>
-          </Table>
+                            </Button>
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+
+                <div className="hidden md:block">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead className="w-10">
+                          <Checkbox
+                            checked={
+                              allVisibleDeletableSelected
+                                ? true
+                                : selectedVisibleCount > 0
+                                  ? "indeterminate"
+                                  : false
+                            }
+                            disabled={visibleDeletableBookings.length === 0 || isPending}
+                            aria-label={tBookings("selectAllDeletable")}
+                            onCheckedChange={(checked) => {
+                              const visibleIds = visibleDeletableBookings.map((b) => b.id);
+                              if (checked) {
+                                setSelectedDeleteCodes((prev) => [
+                                  ...new Set([...prev, ...visibleIds]),
+                                ]);
+                              } else {
+                                const visibleSet = new Set(visibleIds);
+                                setSelectedDeleteCodes((prev) =>
+                                  prev.filter((id) => !visibleSet.has(id)),
+                                );
+                              }
+                            }}
+                          />
+                        </TableHead>
+                        <TableHead>{tBookings("thBookingId")}</TableHead>
+                        <TableHead>{tBookings("thClientName")}</TableHead>
+                        <TableHead>{tBookings("thPhone")}</TableHead>
+                        <TableHead>{tBookings("thDate")}</TableHead>
+                        <TableHead>{tBookings("thPackage")}</TableHead>
+                        <TableHead>{tBookings("thTotal")}</TableHead>
+                        <TableHead>{tBookings("thPayment")}</TableHead>
+                        <TableHead>{tBookings("thSession")}</TableHead>
+                        <TableHead className="text-right">{tBookings("thAction")}</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {regularBookings.length === 0 ? (
+                        <TableRow>
+                          <TableCell
+                            colSpan={10}
+                            className="text-center py-8 text-xs text-muted-foreground"
+                          >
+                            {tBookings("totalRecorded", { count: 0 })}
+                          </TableCell>
+                        </TableRow>
+                      ) : (
+                        regularBookings.map((item) => {
+                          const deletable = isRecordDeletable(item);
+                          const isChecked = deletable && selectedDeleteSet.has(item.id);
+
+                          return (
+                            <TableRow
+                              key={item.id}
+                              className={isChecked ? "bg-muted/30" : undefined}
+                            >
+                              <TableCell>
+                                <Checkbox
+                                  checked={isChecked}
+                                  disabled={!deletable || isPending}
+                                  aria-label={tBookings("selectBookingRow", { code: item.id })}
+                                  onCheckedChange={(checked) =>
+                                    handleToggleDeleteSelection(item.id, Boolean(checked))
+                                  }
+                                />
+                              </TableCell>
+                              <TableCell className="font-mono text-xs font-semibold text-primary">
+                                {renderCopyableBookingId(item.id)}
+                              </TableCell>
+                              <TableCell className="font-medium text-foreground">
+                                {item.client}
+                              </TableCell>
+                              <TableCell className="font-mono text-xs text-muted-foreground">
+                                <div className="flex items-center gap-1">
+                                  <Phone className="size-3 text-muted-foreground" />
+                                  <span>{item.phone}</span>
+                                </div>
+                              </TableCell>
+                              <TableCell className="text-xs text-muted-foreground">
+                                <div className="flex items-center gap-1">
+                                  <Calendar className="size-3 text-muted-foreground" />
+                                  <span>{item.date}</span>
+                                </div>
+                              </TableCell>
+                              <TableCell className="text-xs font-medium">{item.pkg}</TableCell>
+                              <TableCell className="font-mono text-xs font-medium">
+                                {item.total}
+                              </TableCell>
+                              <TableCell>
+                                <Badge variant={item.paymentVariant} className="text-[11px]">
+                                  {tBookings(item.paymentStatusKey)}
+                                </Badge>
+                              </TableCell>
+                              <TableCell>
+                                <Badge variant={item.sessionVariant} className="text-[11px]">
+                                  {tBookings(item.sessionStatusKey)}
+                                </Badge>
+                              </TableCell>
+                              <TableCell className="text-right">
+                                {renderBookingActionsMenu(item, deletable)}
+                              </TableCell>
+                            </TableRow>
+                          );
+                        })
+                      )}
+                    </TableBody>
+                  </Table>
+                </div>
+              </>
+            );
+          })()}
         </CardContent>
       </Card>
 

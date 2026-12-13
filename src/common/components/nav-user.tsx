@@ -29,6 +29,13 @@ export function getUserInitials(name: string): string {
   return `${parts[0][0] ?? ""}${parts[1][0] ?? ""}`.toUpperCase();
 }
 
+export function getUserNameSizeClass(name: string): string {
+  const length = name.trim().length;
+  if (length > 26) return "text-xs leading-tight";
+  if (length > 18) return "text-xs leading-snug";
+  return "text-sm leading-tight";
+}
+
 export function NavUser({
   user,
 }: {
@@ -43,6 +50,7 @@ export function NavUser({
   const [isSigningOut, setIsSigningOut] = useState(false);
 
   const initials = getUserInitials(user.name);
+  const nameSizeClass = getUserNameSizeClass(user.name);
 
   const handleSignOut = async () => {
     setIsSigningOut(true);
@@ -61,18 +69,20 @@ export function NavUser({
           <DropdownMenuTrigger asChild>
             <SidebarMenuButton
               size="lg"
-              className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
+              className="h-auto min-h-12 py-1.5 group-data-[collapsible=icon]:h-8! group-data-[collapsible=icon]:min-h-0! group-data-[collapsible=icon]:py-0! data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
             >
-              <Avatar className="size-8 rounded-lg">
+              <Avatar className="size-8 shrink-0 rounded-lg">
                 <AvatarFallback className="rounded-lg bg-primary/10 text-primary font-semibold text-xs">
                   {initials}
                 </AvatarFallback>
               </Avatar>
-              <div className="grid flex-1 text-left text-sm leading-tight">
-                <span className="truncate font-medium">{user.name}</span>
+              <div className="grid min-w-0 flex-1 text-left leading-tight">
+                <span className={`font-medium whitespace-normal break-words ${nameSizeClass}`}>
+                  {user.name}
+                </span>
                 <span className="truncate text-xs text-muted-foreground">{user.email}</span>
               </div>
-              <ChevronsUpDown className="ml-auto size-4" />
+              <ChevronsUpDown className="ml-auto size-4 shrink-0" />
             </SidebarMenuButton>
           </DropdownMenuTrigger>
           <DropdownMenuContent
@@ -88,8 +98,10 @@ export function NavUser({
                     {initials}
                   </AvatarFallback>
                 </Avatar>
-                <div className="grid flex-1 text-left text-sm leading-tight">
-                  <span className="truncate font-medium">{user.name}</span>
+                <div className="grid min-w-0 flex-1 text-left leading-tight">
+                  <span className={`font-medium whitespace-normal break-words ${nameSizeClass}`}>
+                    {user.name}
+                  </span>
                   <span className="truncate text-xs text-muted-foreground">{user.email}</span>
                 </div>
               </div>

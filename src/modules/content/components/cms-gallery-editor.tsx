@@ -317,7 +317,7 @@ export function CmsGalleryEditor({ initialContent, generalSettings }: CmsGallery
       {/* Main Split Grid: Editor (Left 5 cols) & Live Preview (Right 7 cols) */}
       <div className="grid gap-6 lg:grid-cols-12 items-start">
         {/* Left Column: Form Controls */}
-        <div className="lg:col-span-5 space-y-4">
+        <div className="min-w-0 lg:col-span-5 space-y-4">
           {/* 1. GALLERY HEADER COPY CARD */}
           <Card className="bg-card shadow-xs">
             <CardHeader className="pb-3">

@@ -138,11 +138,15 @@ function sanitizeSettings(initial?: Partial<GeneralSettings> | null): GeneralSet
 
 export function GeneralSettingsManager({ initialSettings }: GeneralSettingsManagerProps) {
   const t = useTranslations("adminSettings");
+  const [savedSettings, setSavedSettings] = useState<GeneralSettings>(() =>
+    sanitizeSettings(initialSettings),
+  );
   const [settings, setSettings] = useState<GeneralSettings>(() =>
     sanitizeSettings(initialSettings),
   );
   const [isSaving, setIsSaving] = useState(false);
   const [isResetDialogOpen, setIsResetDialogOpen] = useState(false);
+  const isDirty = JSON.stringify(settings) !== JSON.stringify(savedSettings);
 
   const formatPrice = (amount: number) => {
     return new Intl.NumberFormat("id-ID", {
@@ -187,7 +191,9 @@ export function GeneralSettingsManager({ initialSettings }: GeneralSettingsManag
     try {
       const result = await updateGeneralSettingsAction(settings);
       if (result?.data) {
-        setSettings(sanitizeSettings(result.data));
+        const nextSettings = sanitizeSettings(result.data);
+        setSettings(nextSettings);
+        setSavedSettings(nextSettings);
         toast.success(t("saveSuccess"));
       } else {
         toast.error(result?.serverError || t("saveError"));
@@ -202,6 +208,10 @@ export function GeneralSettingsManager({ initialSettings }: GeneralSettingsManag
   const handleConfirmReset = () => {
     setSettings(JSON.parse(JSON.stringify(DEFAULT_GENERAL_SETTINGS)));
     setIsResetDialogOpen(false);
+  };
+
+  const handleDiscard = () => {
+    setSettings(savedSettings);
   };
 
   const currentDp = settings.orders.downPaymentPercent;
@@ -220,12 +230,12 @@ export function GeneralSettingsManager({ initialSettings }: GeneralSettingsManag
           <p className="mt-1 text-sm text-muted-foreground font-sans">{t("subtitle")}</p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex w-full sm:w-auto items-center gap-2">
           <Button
             type="button"
             variant="outline"
             size="sm"
-            className="h-8 gap-1.5 text-xs"
+            className="h-11 flex-1 sm:h-8 sm:flex-none gap-1.5 text-xs"
             onClick={() => setIsResetDialogOpen(true)}
             disabled={isSaving}
           >
@@ -236,7 +246,7 @@ export function GeneralSettingsManager({ initialSettings }: GeneralSettingsManag
           <Button
             type="button"
             size="sm"
-            className="h-8 gap-1.5 text-xs shadow-xs"
+            className="h-11 flex-1 sm:h-8 sm:flex-none gap-1.5 text-xs shadow-xs"
             onClick={handleSave}
             disabled={isSaving}
           >
@@ -252,31 +262,31 @@ export function GeneralSettingsManager({ initialSettings }: GeneralSettingsManag
 
       {/* Grouped Tabs */}
       <Tabs defaultValue="branding" className="w-full space-y-6">
-        <TabsList className="inline-flex w-fit h-9 gap-1 p-1 bg-muted/60 border border-border rounded-lg">
+        <TabsList className="grid w-full grid-cols-2 h-auto! sm:inline-flex sm:w-fit sm:h-9! gap-1 p-1 bg-muted/60 border border-border rounded-lg">
           <TabsTrigger
             value="branding"
-            className="gap-2 text-xs font-medium px-4 h-7 transition-all data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:font-semibold data-[state=active]:shadow-xs data-[state=active]:border data-[state=active]:border-border/60 [&[data-state=active]>svg]:text-primary"
+            className="gap-2 text-xs font-medium px-3 sm:px-4 h-9 sm:h-7 transition-all data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:font-semibold data-[state=active]:shadow-xs data-[state=active]:border data-[state=active]:border-border/60 [&[data-state=active]>svg]:text-primary"
           >
             <Palette className="size-3.5" />
             <span>{t("tabBranding")}</span>
           </TabsTrigger>
           <TabsTrigger
             value="contact"
-            className="gap-2 text-xs font-medium px-4 h-7 transition-all data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:font-semibold data-[state=active]:shadow-xs data-[state=active]:border data-[state=active]:border-border/60 [&[data-state=active]>svg]:text-primary"
+            className="gap-2 text-xs font-medium px-3 sm:px-4 h-9 sm:h-7 transition-all data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:font-semibold data-[state=active]:shadow-xs data-[state=active]:border data-[state=active]:border-border/60 [&[data-state=active]>svg]:text-primary"
           >
             <MessageCircle className="size-3.5" />
             <span>{t("tabContact")}</span>
           </TabsTrigger>
           <TabsTrigger
             value="footer"
-            className="gap-2 text-xs font-medium px-4 h-7 transition-all data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:font-semibold data-[state=active]:shadow-xs data-[state=active]:border data-[state=active]:border-border/60 [&[data-state=active]>svg]:text-primary"
+            className="gap-2 text-xs font-medium px-3 sm:px-4 h-9 sm:h-7 transition-all data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:font-semibold data-[state=active]:shadow-xs data-[state=active]:border data-[state=active]:border-border/60 [&[data-state=active]>svg]:text-primary"
           >
             <FileText className="size-3.5" />
             <span>{t("tabFooter")}</span>
           </TabsTrigger>
           <TabsTrigger
             value="orders"
-            className="gap-2 text-xs font-medium px-4 h-7 transition-all data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:font-semibold data-[state=active]:shadow-xs data-[state=active]:border data-[state=active]:border-border/60 [&[data-state=active]>svg]:text-primary"
+            className="gap-2 text-xs font-medium px-3 sm:px-4 h-9 sm:h-7 transition-all data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:font-semibold data-[state=active]:shadow-xs data-[state=active]:border data-[state=active]:border-border/60 [&[data-state=active]>svg]:text-primary"
           >
             <Receipt className="size-3.5" />
             <span>{t("tabOrders")}</span>
@@ -405,9 +415,9 @@ export function GeneralSettingsManager({ initialSettings }: GeneralSettingsManag
 
               {/* 1. WhatsApp Official Section */}
               <div className="p-4 rounded-xl border border-emerald-500/20 bg-emerald-500/5 space-y-3">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <MessageCircle className="size-4 text-emerald-600 dark:text-emerald-400" />
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2 min-w-0">
+                    <MessageCircle className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
                     <span className="text-xs font-semibold text-foreground">
                       {t("labelWhatsappNumber")}
                     </span>
@@ -422,7 +432,7 @@ export function GeneralSettingsManager({ initialSettings }: GeneralSettingsManag
                     type="button"
                     variant={settings.footer.showWhatsapp ? "default" : "outline"}
                     size="sm"
-                    className="h-7 text-xs px-3"
+                    className="h-9 sm:h-7 text-xs px-3 shrink-0"
                     onClick={() =>
                       handleFooterChange("showWhatsapp", !settings.footer.showWhatsapp)
                     }
@@ -900,7 +910,39 @@ export function GeneralSettingsManager({ initialSettings }: GeneralSettingsManag
                   </div>
                 </div>
 
-                <div className="rounded-lg border border-border overflow-hidden">
+                <div className="md:hidden space-y-2">
+                  {AUTHENTIC_PACKAGES.map((pkg) => {
+                    const dp = Math.round((pkg.price * currentDp) / 100);
+                    const rem = pkg.price - dp;
+                    return (
+                      <div
+                        key={pkg.name}
+                        className="rounded-lg border border-border bg-background/60 p-3 space-y-2"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-medium font-serif">{pkg.name}</span>
+                          <span className="text-xs font-mono text-muted-foreground">
+                            {formatPrice(pkg.price)}
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-2 gap-2 rounded-md bg-muted/40 p-2 text-xs">
+                          <div>
+                            <p className="text-[10px] text-muted-foreground">
+                              {t("colDeposit", { percent: currentDp })}
+                            </p>
+                            <p className="font-mono font-bold text-primary">{formatPrice(dp)}</p>
+                          </div>
+                          <div className="text-right">
+                            <p className="text-[10px] text-muted-foreground">{t("colRemaining")}</p>
+                            <p className="font-mono text-muted-foreground">{formatPrice(rem)}</p>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="hidden md:block rounded-lg border border-border overflow-hidden">
                   <Table>
                     <TableHeader className="bg-muted/40">
                       <TableRow>
@@ -963,7 +1005,7 @@ export function GeneralSettingsManager({ initialSettings }: GeneralSettingsManag
                 {/* Prefix & Payment Due */}
                 <div className="space-y-4">
                   <div className="space-y-1.5">
-                    <div className="flex items-center justify-between">
+                    <div className="flex flex-wrap items-center justify-between gap-1.5">
                       <Label htmlFor="tracking-prefix" className="text-xs font-medium">
                         {t("labelPrefix")}
                       </Label>
@@ -1136,6 +1178,43 @@ export function GeneralSettingsManager({ initialSettings }: GeneralSettingsManag
           </Card>
         </TabsContent>
       </Tabs>
+
+      {/* Sticky Save Bar when there are unsaved changes */}
+      {isDirty ? (
+        <div className="fixed inset-x-3 bottom-24 z-30 md:inset-x-auto md:right-8 md:bottom-5 print:hidden">
+          <div className="mx-auto flex max-w-md items-center justify-between gap-3 rounded-2xl border border-border bg-card/95 px-3.5 py-2.5 shadow-xl backdrop-blur-md">
+            <span className="text-xs font-medium text-foreground truncate">
+              {t("unsavedChanges")}
+            </span>
+            <div className="flex shrink-0 items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-9 sm:h-8 text-xs"
+                onClick={handleDiscard}
+                disabled={isSaving}
+              >
+                {t("btnDiscard")}
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                className="h-9 sm:h-8 gap-1.5 text-xs shadow-xs"
+                onClick={handleSave}
+                disabled={isSaving}
+              >
+                {isSaving ? (
+                  <Loader2 className="size-3.5 animate-spin" />
+                ) : (
+                  <Save className="size-3.5" />
+                )}
+                <span>{isSaving ? t("btnSaving") : t("btnSave")}</span>
+              </Button>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       {/* Confirmation Reset Dialog */}
       <Dialog open={isResetDialogOpen} onOpenChange={setIsResetDialogOpen}>

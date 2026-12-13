@@ -148,7 +148,7 @@ export function AdminGalleriesManager({ initialGalleries = [] }: AdminGalleriesM
         <div className="flex items-center gap-2">
           <Button
             size="sm"
-            className="gap-1.5 h-8"
+            className="h-11 w-full sm:h-8 sm:w-auto gap-1.5 text-xs"
             disabled={isProcessing}
             onClick={handleTriggerUpload}
           >
@@ -224,48 +224,21 @@ export function AdminGalleriesManager({ initialGalleries = [] }: AdminGalleriesM
           ) : null}
         </CardHeader>
         <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-10">
-                  <Checkbox
-                    checked={
-                      allVisibleSelected ? true : visibleSelectedCount > 0 ? "indeterminate" : false
-                    }
-                    disabled={filteredGalleries.length === 0 || isPending}
-                    aria-label={tCommon("selectAllRows")}
-                    onCheckedChange={(checked) => {
-                      const visibleIds = filteredGalleries.map((g) => g.id);
-                      if (checked) {
-                        setSelectedIds((prev) => [...new Set([...prev, ...visibleIds])]);
-                      } else {
-                        const visibleSet = new Set(visibleIds);
-                        setSelectedIds((prev) => prev.filter((id) => !visibleSet.has(id)));
-                      }
-                    }}
-                  />
-                </TableHead>
-                <TableHead>{tGalleries("thBookingCode")}</TableHead>
-                <TableHead>{tGalleries("thClient")}</TableHead>
-                <TableHead>{tGalleries("thPhotoCount")}</TableHead>
-                <TableHead>{tGalleries("thProofStatus")}</TableHead>
-                <TableHead>{tGalleries("thWatermark")}</TableHead>
-                <TableHead className="text-right">{tGalleries("thLink")}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filteredGalleries.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={7} className="h-32 text-center text-xs text-muted-foreground">
-                    {tGalleries("emptyGalleries")}
-                  </TableCell>
-                </TableRow>
-              ) : (
-                filteredGalleries.map((item) => {
-                  const isChecked = selectedSet.has(item.id);
-                  return (
-                    <TableRow key={item.id} className={isChecked ? "bg-muted/30" : undefined}>
-                      <TableCell>
+          <div className="md:hidden space-y-3">
+            {filteredGalleries.length === 0 ? (
+              <div className="py-10 text-center text-xs text-muted-foreground">
+                {tGalleries("emptyGalleries")}
+              </div>
+            ) : (
+              filteredGalleries.map((item) => {
+                const isChecked = selectedSet.has(item.id);
+                return (
+                  <div
+                    key={item.id}
+                    className={`rounded-lg border p-3.5 space-y-3 ${isChecked ? "bg-muted/30 border-primary/40" : "bg-background/60"}`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-start gap-2.5 min-w-0">
                         <Checkbox
                           checked={isChecked}
                           disabled={isPending}
@@ -273,67 +246,188 @@ export function AdminGalleriesManager({ initialGalleries = [] }: AdminGalleriesM
                           onCheckedChange={(checked) =>
                             handleToggleSelect(item.id, Boolean(checked))
                           }
+                          className="mt-0.5"
                         />
-                      </TableCell>
-                      <TableCell className="font-mono text-xs font-semibold text-primary">
-                        <Link
-                          href={item.refUrl}
-                          className="hover:underline flex items-center gap-1"
-                        >
-                          <span>{item.bookingCode}</span>
-                          <ExternalLink className="size-2.5 opacity-60" />
-                        </Link>
-                      </TableCell>
-                      <TableCell className="font-medium text-foreground">{item.client}</TableCell>
-                      <TableCell className="text-xs text-muted-foreground">{item.photos}</TableCell>
-                      <TableCell>
-                        <Badge variant={item.statusVariant} className="text-xs">
-                          {tGalleries(item.statusKey)}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                          <ShieldCheck className="size-3.5 text-emerald-600" />
-                          <span>{tGalleries(item.watermarkKey)}</span>
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex items-center justify-end gap-1.5">
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            className="h-7 gap-1 text-xs"
-                            onClick={() => handleCopy(item.id, item.bookingCode)}
+                        <div className="min-w-0">
+                          <Link
+                            href={item.refUrl}
+                            className="font-mono text-xs font-semibold text-primary hover:underline flex items-center gap-1"
                           >
-                            <Copy className="size-3" />
-                            <span>
-                              {copiedId === item.id
-                                ? tCommon("completed")
-                                : tGalleries("btnCopyLink")}
-                            </span>
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive"
-                            aria-label={tCommon("delete")}
+                            <span>{item.bookingCode}</span>
+                            <ExternalLink className="size-3 opacity-70" />
+                          </Link>
+                          <p className="text-sm font-medium text-foreground truncate">
+                            {item.client}
+                          </p>
+                        </div>
+                      </div>
+                      <Badge variant={item.statusVariant} className="shrink-0 text-[11px]">
+                        {tGalleries(item.statusKey)}
+                      </Badge>
+                    </div>
+
+                    <div className="flex items-center justify-between text-xs text-muted-foreground rounded-md bg-muted/40 px-2.5 py-2">
+                      <span>{item.photos}</span>
+                      <span className="flex items-center gap-1">
+                        <ShieldCheck className="size-3.5 text-emerald-600" />
+                        {tGalleries(item.watermarkKey)}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="h-9 flex-1 gap-1.5 text-xs"
+                        onClick={() => handleCopy(item.id, item.bookingCode)}
+                      >
+                        <Copy className="size-3.5" />
+                        <span>
+                          {copiedId === item.id ? tCommon("completed") : tGalleries("btnCopyLink")}
+                        </span>
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="h-9 w-9 p-0 text-muted-foreground hover:text-destructive"
+                        aria-label={tCommon("delete")}
+                        disabled={isPending}
+                        onClick={() => {
+                          setDeleteError(null);
+                          setTargetsToDelete([item]);
+                        }}
+                      >
+                        <Trash2 className="size-3.5" />
+                      </Button>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          <div className="hidden md:block">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="w-10">
+                    <Checkbox
+                      checked={
+                        allVisibleSelected
+                          ? true
+                          : visibleSelectedCount > 0
+                            ? "indeterminate"
+                            : false
+                      }
+                      disabled={filteredGalleries.length === 0 || isPending}
+                      aria-label={tCommon("selectAllRows")}
+                      onCheckedChange={(checked) => {
+                        const visibleIds = filteredGalleries.map((g) => g.id);
+                        if (checked) {
+                          setSelectedIds((prev) => [...new Set([...prev, ...visibleIds])]);
+                        } else {
+                          const visibleSet = new Set(visibleIds);
+                          setSelectedIds((prev) => prev.filter((id) => !visibleSet.has(id)));
+                        }
+                      }}
+                    />
+                  </TableHead>
+                  <TableHead>{tGalleries("thBookingCode")}</TableHead>
+                  <TableHead>{tGalleries("thClient")}</TableHead>
+                  <TableHead>{tGalleries("thPhotoCount")}</TableHead>
+                  <TableHead>{tGalleries("thProofStatus")}</TableHead>
+                  <TableHead>{tGalleries("thWatermark")}</TableHead>
+                  <TableHead className="text-right">{tGalleries("thLink")}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredGalleries.length === 0 ? (
+                  <TableRow>
+                    <TableCell
+                      colSpan={7}
+                      className="h-32 text-center text-xs text-muted-foreground"
+                    >
+                      {tGalleries("emptyGalleries")}
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  filteredGalleries.map((item) => {
+                    const isChecked = selectedSet.has(item.id);
+                    return (
+                      <TableRow key={item.id} className={isChecked ? "bg-muted/30" : undefined}>
+                        <TableCell>
+                          <Checkbox
+                            checked={isChecked}
                             disabled={isPending}
-                            onClick={() => {
-                              setDeleteError(null);
-                              setTargetsToDelete([item]);
-                            }}
+                            aria-label={tCommon("selectRowLabel", { name: item.bookingCode })}
+                            onCheckedChange={(checked) =>
+                              handleToggleSelect(item.id, Boolean(checked))
+                            }
+                          />
+                        </TableCell>
+                        <TableCell className="font-mono text-xs font-semibold text-primary">
+                          <Link
+                            href={item.refUrl}
+                            className="hover:underline flex items-center gap-1"
                           >
-                            <Trash2 className="size-3.5" />
-                          </Button>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })
-              )}
-            </TableBody>
-          </Table>
+                            <span>{item.bookingCode}</span>
+                            <ExternalLink className="size-2.5 opacity-60" />
+                          </Link>
+                        </TableCell>
+                        <TableCell className="font-medium text-foreground">{item.client}</TableCell>
+                        <TableCell className="text-xs text-muted-foreground">
+                          {item.photos}
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant={item.statusVariant} className="text-xs">
+                            {tGalleries(item.statusKey)}
+                          </Badge>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                            <ShieldCheck className="size-3.5 text-emerald-600" />
+                            <span>{tGalleries(item.watermarkKey)}</span>
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <div className="flex items-center justify-end gap-1.5">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="h-7 gap-1 text-xs"
+                              onClick={() => handleCopy(item.id, item.bookingCode)}
+                            >
+                              <Copy className="size-3" />
+                              <span>
+                                {copiedId === item.id
+                                  ? tCommon("completed")
+                                  : tGalleries("btnCopyLink")}
+                              </span>
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive"
+                              aria-label={tCommon("delete")}
+                              disabled={isPending}
+                              onClick={() => {
+                                setDeleteError(null);
+                                setTargetsToDelete([item]);
+                              }}
+                            >
+                              <Trash2 className="size-3.5" />
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })
+                )}
+              </TableBody>
+            </Table>
+          </div>
         </CardContent>
       </Card>
 

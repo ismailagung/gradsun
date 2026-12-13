@@ -11,6 +11,7 @@ import {
   Settings,
   Sparkles,
   Users,
+  Wallet,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type * as React from "react";
@@ -36,6 +37,7 @@ export function getAdminNavGroups(tNav: (key: string) => string): AdminNavGroup[
         { title: tNav("calendar"), url: "/admin/calendar", icon: CalendarDays },
         { title: tNav("packages"), url: "/admin/packages", icon: Layers },
         { title: tNav("customers"), url: "/admin/customers", icon: Users },
+        { title: tNav("finance"), url: "/admin/finance", icon: Wallet },
         { title: tNav("generalSettings"), url: "/admin/settings", icon: Settings },
       ],
     },

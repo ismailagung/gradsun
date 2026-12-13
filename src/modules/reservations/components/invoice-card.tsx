@@ -266,7 +266,7 @@ export function InvoiceCard({
         </div>
 
         {/* Order Breakdown Table */}
-        <div className="rounded-lg border border-border/60 overflow-hidden">
+        <div className="rounded-lg border border-border/60 overflow-x-auto">
           <Table>
             <TableHeader className="bg-muted/40">
               <TableRow className="hover:bg-transparent">

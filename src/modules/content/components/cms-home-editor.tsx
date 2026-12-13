@@ -330,10 +330,10 @@ export function CmsHomeEditor({
           <p className="mt-1 text-sm text-muted-foreground font-sans">{tCms("homeDesc")}</p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex w-full sm:w-auto flex-wrap items-center gap-2">
           <Button
             size="sm"
-            className="h-8 gap-1.5 text-xs"
+            className="h-11 w-full sm:h-8 sm:w-auto gap-1.5 text-xs"
             onClick={handleSave}
             disabled={isSaving}
           >
@@ -350,7 +350,7 @@ export function CmsHomeEditor({
       {/* Main Split Grid: Editor (Left 5 cols) & Live Preview (Right 7 cols) */}
       <div className="grid gap-6 lg:grid-cols-12 items-start">
         {/* Left Column: Form Controls */}
-        <div className="lg:col-span-5 space-y-4">
+        <div className="min-w-0 lg:col-span-5 space-y-4">
           {/* 1. HERO SECTION & MEDIA */}
           <Card className="bg-card shadow-xs">
             <CardHeader className="pb-3">

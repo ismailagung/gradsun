@@ -30,6 +30,7 @@ describe("Admin & Superadmin Password Management Use Cases (TDD)", () => {
       async (id: string) => accounts.find((a) => a.id === id) ?? null,
     ),
     updateCredentialPassword: vi.fn(async () => {}),
+    updateUserName: vi.fn(async () => {}),
     revokeUserSessions: vi.fn(async () => {}),
     listResettableAdminUsers: vi.fn(async () =>
       accounts

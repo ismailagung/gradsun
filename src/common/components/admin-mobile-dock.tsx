@@ -3,35 +3,27 @@
 import {
   CalendarCheck,
   CalendarDays,
-  ExternalLink,
   FileText,
   Images,
-  KeyRound,
   Layers,
   LayoutDashboard,
-  LogOut,
   MessageSquareQuote,
   Settings,
   Sparkles,
   Users,
+  Wallet,
 } from "lucide-react";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
 import { isAdminNavItemActive } from "@/common/components/nav-main";
 import {
   type MobileDockItem,
   MobileFloatingDock,
 } from "@/common/components/shared/mobile-floating-dock";
-import { authClient } from "@/infrastructure/auth/auth-client";
 
 export function getAdminMobileDockItems(
   pathname: string | null | undefined,
   tNav: (key: string) => string,
-  options?: {
-    onSignOut?: () => void;
-    isSigningOut?: boolean;
-  },
 ): MobileDockItem[] {
   const safePath = pathname ?? "/admin";
 
@@ -72,6 +64,13 @@ export function getAdminMobileDockItems(
       active: isAdminNavItemActive(safePath, "/admin/customers"),
     },
     {
+      key: "finance",
+      href: "/admin/finance",
+      label: tNav("mobileFinance"),
+      icon: Wallet,
+      active: isAdminNavItemActive(safePath, "/admin/finance"),
+    },
+    {
       key: "settings",
       href: "/admin/settings",
       label: tNav("mobileSettings"),
@@ -84,6 +83,7 @@ export function getAdminMobileDockItems(
       label: tNav("mobileCmsHome"),
       icon: FileText,
       active: isAdminNavItemActive(safePath, "/admin/content"),
+      dividerBefore: true,
     },
     {
       key: "cms-gallery",
@@ -106,52 +106,13 @@ export function getAdminMobileDockItems(
       icon: MessageSquareQuote,
       active: isAdminNavItemActive(safePath, "/admin/content/testimonials"),
     },
-    {
-      key: "password",
-      href: "/admin/password",
-      label: tNav("mobilePassword"),
-      icon: KeyRound,
-      active: isAdminNavItemActive(safePath, "/admin/password"),
-    },
-    {
-      key: "storefront",
-      href: "/",
-      label: tNav("mobileStorefront"),
-      icon: ExternalLink,
-      active: false,
-    },
-    {
-      key: "signout",
-      label: options?.isSigningOut ? tNav("mobileLoggingOut") : tNav("mobileSignOut"),
-      icon: LogOut,
-      active: false,
-      tone: "destructive",
-      disabled: options?.isSigningOut,
-      onClick: options?.onSignOut,
-    },
   ];
 }
 
 export function AdminMobileDock() {
   const pathname = usePathname();
-  const router = useRouter();
   const tNav = useTranslations("adminNav");
-  const [isSigningOut, setIsSigningOut] = useState(false);
-
-  const handleSignOut = async () => {
-    setIsSigningOut(true);
-    try {
-      await authClient.signOut();
-    } finally {
-      router.push("/login");
-      router.refresh();
-    }
-  };
-
-  const items = getAdminMobileDockItems(pathname, tNav, {
-    onSignOut: () => void handleSignOut(),
-    isSigningOut,
-  });
+  const items = getAdminMobileDockItems(pathname, tNav);
 
   return <MobileFloatingDock ariaLabel={tNav("mobileNav")} items={items} scrollable />;
 }
