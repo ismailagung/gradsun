@@ -1,10 +1,28 @@
 "use client";
 
-import { ArrowRight, Heart, Loader2, Quote, RotateCcw, Save, Sparkles } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowRight,
+  ArrowUp,
+  Heart,
+  Loader2,
+  Plus,
+  Quote,
+  RotateCcw,
+  Save,
+  Sparkles,
+  Trash2,
+} from "lucide-react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { toast } from "sonner";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/common/components/ui/accordion";
 import { Badge } from "@/common/components/ui/badge";
 import { Button } from "@/common/components/ui/button";
 import {
@@ -25,6 +43,7 @@ import {
 } from "@/common/components/ui/dialog";
 import { Input } from "@/common/components/ui/input";
 import { Label } from "@/common/components/ui/label";
+import { Textarea } from "@/common/components/ui/textarea";
 import type { GeneralSettings } from "@/modules/settings/schemas/general-settings.schema";
 import type { TestimonialRecord } from "@/modules/testimonials/repositories/testimonial.repository";
 import { updateHomeContentAction } from "../actions/update-home-content.action";
@@ -32,6 +51,8 @@ import {
   DEFAULT_HOME_CONTENT,
   type GalleryPortfolioItem,
   type HomeCms,
+  type HomeFaqItem,
+  sortHomeFaqItems,
 } from "../schemas/content-settings.schema";
 import { resolveRecentGalleryHighlights } from "../services/gallery-highlights.service";
 import {
@@ -39,6 +60,7 @@ import {
   stripHeadlineHighlightMarkers,
 } from "../services/hero-headline.service";
 import type { ResolvedPackageCard } from "../services/package-showcase.service";
+import { normalizeListOrders, reorderListItems } from "../services/reorder-list.service";
 import { ImageUploaderField } from "./image-uploader-field";
 import { LivePreviewFrame } from "./live-preview-frame";
 import { PackageShowcaseCard } from "./package-showcase-card";
@@ -48,6 +70,7 @@ type SectionKey =
   | "gallerySection"
   | "packagesSection"
   | "testimonialsSection"
+  | "faqSection"
   | "manifesto";
 
 interface CmsHomeEditorProps {
@@ -153,7 +176,7 @@ export function CmsHomeEditor({
   };
 
   const handleSectionChange = (
-    section: "gallerySection" | "packagesSection" | "testimonialsSection",
+    section: "gallerySection" | "packagesSection" | "testimonialsSection" | "faqSection",
     field: "tag" | "title" | "subtitle",
     value: string,
   ) => {
@@ -162,6 +185,66 @@ export function CmsHomeEditor({
       [section]: {
         ...prev[section],
         [field]: value,
+      },
+    }));
+  };
+
+  const handleAddFaqItem = () => {
+    setContent((prev) => {
+      const nextItems = normalizeListOrders([
+        ...prev.faqSection.items,
+        {
+          id: `faq-${Date.now()}`,
+          question: "",
+          answer: "",
+          order: prev.faqSection.items.length + 1,
+        },
+      ]);
+      return {
+        ...prev,
+        faqSection: {
+          ...prev.faqSection,
+          items: nextItems,
+        },
+      };
+    });
+  };
+
+  const handleFaqItemChange = (
+    index: number,
+    field: keyof Pick<HomeFaqItem, "question" | "answer">,
+    value: string,
+  ) => {
+    setContent((prev) => {
+      const nextItems = prev.faqSection.items.map((item, idx) =>
+        idx === index ? { ...item, [field]: value } : item,
+      );
+      return {
+        ...prev,
+        faqSection: {
+          ...prev.faqSection,
+          items: nextItems,
+        },
+      };
+    });
+  };
+
+  const handleRemoveFaqItem = (index: number) => {
+    setContent((prev) => ({
+      ...prev,
+      faqSection: {
+        ...prev.faqSection,
+        items: normalizeListOrders(prev.faqSection.items.filter((_, idx) => idx !== index)),
+      },
+    }));
+  };
+
+  const handleMoveFaqItem = (fromIndex: number, toIndex: number) => {
+    setContent((prev) => ({
+      ...prev,
+      faqSection: {
+        ...prev.faqSection,
+        items: reorderListItems(prev.faqSection.items, fromIndex, toIndex),
       },
     }));
   };
@@ -636,7 +719,171 @@ export function CmsHomeEditor({
             </CardFooter>
           </Card>
 
-          {/* 5. MANIFESTO BANNER COPY */}
+          {/* 5. FAQ SECTION */}
+          <Card className="bg-card shadow-xs">
+            <CardHeader className="pb-3">
+              <div className="flex items-center justify-between gap-2">
+                <CardTitle className="text-sm font-semibold">{tCms("sectionFaq")}</CardTitle>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-8 gap-1.5 text-xs"
+                  onClick={handleAddFaqItem}
+                >
+                  <Plus className="size-3.5" />
+                  <span>{tCms("btnAddFaqItem")}</span>
+                </Button>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-3.5">
+              <div className="space-y-1.5">
+                <Label className="text-xs font-medium text-foreground">
+                  {tCms("labelSectionTag")}
+                </Label>
+                <Input
+                  className="h-8 text-xs"
+                  value={content.faqSection.tag}
+                  onChange={(e) => handleSectionChange("faqSection", "tag", e.target.value)}
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label className="text-xs font-medium text-foreground">
+                  {tCms("labelSectionTitle")}
+                </Label>
+                <Input
+                  className="h-8 text-xs"
+                  value={content.faqSection.title}
+                  onChange={(e) => handleSectionChange("faqSection", "title", e.target.value)}
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label className="text-xs font-medium text-foreground">
+                  {tCms("labelSectionSubtitle")}
+                </Label>
+                <Input
+                  className="h-8 text-xs"
+                  value={content.faqSection.subtitle}
+                  onChange={(e) => handleSectionChange("faqSection", "subtitle", e.target.value)}
+                />
+              </div>
+
+              {content.faqSection.items.length === 0 ? (
+                <div className="rounded-lg border border-dashed p-4 text-center text-xs text-muted-foreground">
+                  {tCms("faqEmptyState")}
+                </div>
+              ) : (
+                <div className="space-y-3 pt-1">
+                  {content.faqSection.items.map((item, index) => (
+                    <div key={item.id} className="rounded-lg border bg-muted/20 p-3 space-y-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-foreground">
+                          {tCms("faqItemLabel", { number: index + 1 })}
+                        </span>
+                        <div className="flex items-center gap-1">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="h-8 px-2 text-xs"
+                            disabled={index === 0}
+                            aria-label={tCms("btnMoveUp")}
+                            onClick={() => handleMoveFaqItem(index, index - 1)}
+                          >
+                            <ArrowUp className="size-3.5" />
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="h-8 px-2 text-xs"
+                            disabled={index === content.faqSection.items.length - 1}
+                            aria-label={tCms("btnMoveDown")}
+                            onClick={() => handleMoveFaqItem(index, index + 1)}
+                          >
+                            <ArrowDown className="size-3.5" />
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="h-8 px-2 text-xs text-destructive hover:text-destructive"
+                            aria-label={tCms("btnRemoveFaqItem")}
+                            onClick={() => handleRemoveFaqItem(index)}
+                          >
+                            <Trash2 className="size-3.5" />
+                          </Button>
+                        </div>
+                      </div>
+
+                      <div className="space-y-1">
+                        <Label className="text-xs font-medium text-foreground">
+                          {tCms("labelFaqQuestion")}
+                        </Label>
+                        <Input
+                          className="h-8 text-xs bg-background"
+                          placeholder={tCms("placeholderFaqQuestion")}
+                          value={item.question}
+                          onChange={(e) => handleFaqItemChange(index, "question", e.target.value)}
+                        />
+                      </div>
+
+                      <div className="space-y-1">
+                        <Label className="text-xs font-medium text-foreground">
+                          {tCms("labelFaqAnswer")}
+                        </Label>
+                        <Textarea
+                          className="min-h-[68px] text-xs bg-background"
+                          placeholder={tCms("placeholderFaqAnswer")}
+                          value={item.answer}
+                          onChange={(e) => handleFaqItemChange(index, "answer", e.target.value)}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+            <CardFooter className="flex items-center justify-between border-t pt-3 bg-muted/20">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-8 gap-1.5 text-xs text-muted-foreground hover:text-foreground"
+                onClick={() => setResetConfirmSection("faqSection")}
+              >
+                <RotateCcw className="size-3" />
+                <span>{tCms("btnResetFaq")}</span>
+              </Button>
+              <div className="flex flex-wrap items-center gap-2">
+                {savedSection === "faqSection" && (
+                  <span className="text-[11px] text-emerald-600 font-medium">
+                    {tCms("sectionSavedSuccess")}
+                  </span>
+                )}
+                <Button
+                  type="button"
+                  size="sm"
+                  className="h-8 gap-1.5 text-xs"
+                  disabled={savingSection === "faqSection"}
+                  onClick={() => handleSaveSection("faqSection")}
+                >
+                  {savingSection === "faqSection" ? (
+                    <Loader2 className="size-3 animate-spin" />
+                  ) : (
+                    <Save className="size-3" />
+                  )}
+                  <span>
+                    {savingSection === "faqSection" ? tCms("btnSaving") : tCms("btnSaveFaq")}
+                  </span>
+                </Button>
+              </div>
+            </CardFooter>
+          </Card>
+
+          {/* 6. MANIFESTO BANNER COPY */}
           <Card className="bg-card shadow-xs">
             <CardHeader className="pb-3">
               <CardTitle className="text-sm font-semibold">{tCms("sectionManifesto")}</CardTitle>
@@ -987,7 +1234,38 @@ export function CmsHomeEditor({
               </div>
             </section>
 
-            {/* 5. MANIFESTO BANNER LIVE PREVIEW (Authentic Dark Theme) */}
+            {/* 5. FAQ SECTION LIVE PREVIEW */}
+            {content.faqSection.items.length > 0 && (
+              <section className="px-4 sm:px-6 py-6 sm:py-8 space-y-4">
+                <div className="space-y-1">
+                  <span className="text-[10px] font-semibold uppercase tracking-widest text-primary">
+                    {content.faqSection.tag}
+                  </span>
+                  <h2 className="font-serif text-xl sm:text-2xl font-semibold tracking-tight text-foreground">
+                    {content.faqSection.title}
+                  </h2>
+                  <p className="text-xs text-muted-foreground leading-relaxed max-w-md">
+                    {content.faqSection.subtitle}
+                  </p>
+                </div>
+                <div className="rounded-2xl border border-border bg-card px-4 py-1 shadow-xs">
+                  <Accordion type="single" collapsible className="w-full">
+                    {sortHomeFaqItems(content.faqSection.items).map((item) => (
+                      <AccordionItem key={item.id} value={item.id} className="border-border/70">
+                        <AccordionTrigger className="py-3 text-xs font-medium text-foreground hover:no-underline">
+                          <span>{item.question || tCms("placeholderFaqQuestion")}</span>
+                        </AccordionTrigger>
+                        <AccordionContent className="pb-3 text-xs text-muted-foreground leading-relaxed whitespace-pre-line">
+                          {item.answer || tCms("placeholderFaqAnswer")}
+                        </AccordionContent>
+                      </AccordionItem>
+                    ))}
+                  </Accordion>
+                </div>
+              </section>
+            )}
+
+            {/* 6. MANIFESTO BANNER LIVE PREVIEW (Authentic Dark Theme) */}
             <section className="px-4 sm:px-6 py-6 sm:py-8">
               <div className="relative rounded-3xl overflow-hidden border border-border bg-foreground text-background p-6 sm:p-8 shadow-xl">
                 <div className="relative z-10 max-w-xl space-y-3">

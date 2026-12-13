@@ -6,10 +6,12 @@ import { Badge } from "@/common/components/ui/badge";
 import { Button } from "@/common/components/ui/button";
 import { Card, CardContent } from "@/common/components/ui/card";
 import { CACHE_TAGS, createSafeTaggedCache } from "@/common/lib/server-cache";
+import { HomeFaqSection } from "@/modules/content/components/home-faq-section";
 import { ImageLightboxTrigger } from "@/modules/content/components/image-lightbox-trigger";
 import { LoopingGalleryShowcase } from "@/modules/content/components/looping-gallery-showcase";
 import { MobileSwipeShowcase } from "@/modules/content/components/mobile-swipe-showcase";
 import { PackageShowcaseCard } from "@/modules/content/components/package-showcase-card";
+import { DEFAULT_HOME_FAQ_ITEMS } from "@/modules/content/schemas/content-settings.schema";
 import { getCachedContentSettings } from "@/modules/content/services/content-cache.service";
 import { resolveRecentGalleryHighlights } from "@/modules/content/services/gallery-highlights.service";
 import { parseHeroHeadlineSegments } from "@/modules/content/services/hero-headline.service";
@@ -47,6 +49,7 @@ export default async function HomePage() {
     tPkg,
     tTesti,
     tMani,
+    tDef,
   ] = await Promise.all([
     getCachedContentSettings(),
     getCachedHomePackages(),
@@ -57,6 +60,7 @@ export default async function HomePage() {
     getTranslations("packagesSummary"),
     getTranslations("testimonials"),
     getTranslations("manifesto"),
+    getTranslations("defaults"),
   ]);
 
   const homeContent = settings.home;
@@ -308,6 +312,14 @@ export default async function HomePage() {
           sectionTitle={homeContent.testimonialsSection?.title || tTesti("title")}
           sectionSubtitle={homeContent.testimonialsSection?.subtitle || tTesti("subtitle")}
           approvedTestimonials={approvedTestimonials}
+        />
+
+        {/* 5. FREQUENTLY ASKED QUESTIONS */}
+        <HomeFaqSection
+          sectionTag={homeContent.faqSection?.tag || tDef("homeFaqTag")}
+          sectionTitle={homeContent.faqSection?.title || tDef("homeFaqTitle")}
+          sectionSubtitle={homeContent.faqSection?.subtitle || tDef("homeFaqSubtitle")}
+          items={homeContent.faqSection?.items ?? DEFAULT_HOME_FAQ_ITEMS}
         />
 
         {/* 6. MASTER BOOKING MANIFESTO BANNER */}
