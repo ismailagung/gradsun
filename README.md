@@ -2,8 +2,6 @@
 
 An enterprise-grade photography reservation, client proofing, and studio operations management platform built with Next.js 15, React 19, TypeScript, Tailwind CSS v4, Prisma ORM, Supabase PostgreSQL, and Clean Architecture.
 
-> **Current Release:** `v1.2.0` — see [CHANGELOG.md](CHANGELOG.md) for release notes.
-
 ## System Overview
 
 The platform is designed around two operational cores:
