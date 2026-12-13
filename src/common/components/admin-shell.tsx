@@ -57,7 +57,7 @@ export function AdminShell({
     <TooltipProvider>
       <SidebarProvider>
         <AppSidebar currentUser={currentUser} />
-        <SidebarInset className="min-w-0">
+        <SidebarInset className="min-w-0 overflow-x-clip">
           <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between border-b border-border bg-card/80 px-4 backdrop-blur-md">
             <div className="flex items-center gap-2.5 min-w-0">
               <SidebarTrigger className="hidden md:inline-flex -ml-1 shrink-0" />

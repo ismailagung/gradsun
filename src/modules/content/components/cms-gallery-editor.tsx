@@ -636,7 +636,7 @@ export function CmsGalleryEditor({ initialContent, generalSettings }: CmsGallery
         </div>
 
         {/* Right Column: Full 1-Page Gallery Live Preview */}
-        <div className="lg:col-span-7 sticky top-6">
+        <div className="min-w-0 lg:col-span-7 lg:sticky lg:top-20">
           <LivePreviewFrame
             url="gradsun.studio/gallery"
             device={device}

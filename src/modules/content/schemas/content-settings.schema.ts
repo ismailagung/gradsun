@@ -41,11 +41,51 @@ export const homeManifestoSchema = z.object({
   secondaryCta: z.string().min(1),
 });
 
+export const homeFaqItemSchema = z.object({
+  id: z.string(),
+  question: z.string().trim().min(1),
+  answer: z.string().trim().min(1),
+  order: z.number().default(0),
+});
+
+export const homeFaqSectionSchema = z.object({
+  tag: z.string().min(1),
+  title: z.string().min(1),
+  subtitle: z.string().min(1),
+  items: z.array(homeFaqItemSchema).default([]),
+});
+
+export type HomeFaqItem = z.infer<typeof homeFaqItemSchema>;
+export type HomeFaqSection = z.infer<typeof homeFaqSectionSchema>;
+
+export function sortHomeFaqItems(items: HomeFaqItem[]): HomeFaqItem[] {
+  return [...items].sort((a, b) => a.order - b.order);
+}
+
+export const DEFAULT_HOME_FAQ_ITEMS: HomeFaqItem[] = [
+  { id: "faq-1", question: d.homeFaq1Question, answer: d.homeFaq1Answer, order: 1 },
+  { id: "faq-2", question: d.homeFaq2Question, answer: d.homeFaq2Answer, order: 2 },
+  { id: "faq-3", question: d.homeFaq3Question, answer: d.homeFaq3Answer, order: 3 },
+  { id: "faq-4", question: d.homeFaq4Question, answer: d.homeFaq4Answer, order: 4 },
+  { id: "faq-5", question: d.homeFaq5Question, answer: d.homeFaq5Answer, order: 5 },
+  { id: "faq-6", question: d.homeFaq6Question, answer: d.homeFaq6Answer, order: 6 },
+  { id: "faq-7", question: d.homeFaq7Question, answer: d.homeFaq7Answer, order: 7 },
+  { id: "faq-8", question: d.homeFaq8Question, answer: d.homeFaq8Answer, order: 8 },
+];
+
+export const DEFAULT_HOME_FAQ_SECTION: HomeFaqSection = {
+  tag: d.homeFaqTag,
+  title: d.homeFaqTitle,
+  subtitle: d.homeFaqSubtitle,
+  items: DEFAULT_HOME_FAQ_ITEMS,
+};
+
 export const homeCmsSchema = z.object({
   hero: homeHeroSchema,
   gallerySection: homeSectionIntroSchema,
   packagesSection: homeSectionIntroSchema,
   testimonialsSection: homeSectionIntroSchema,
+  faqSection: homeFaqSectionSchema.default(() => DEFAULT_HOME_FAQ_SECTION),
   manifesto: homeManifestoSchema,
 });
 
@@ -97,6 +137,7 @@ export const contentSettingsSchema = z.object({
 });
 
 export type HomeCms = z.infer<typeof homeCmsSchema>;
+export type HomeCmsInput = z.input<typeof homeCmsSchema>;
 export type GalleryPortfolioItem = z.infer<typeof galleryPortfolioItemSchema>;
 export type GalleryCms = z.infer<typeof galleryCmsSchema>;
 export type PackageCardPresentation = z.infer<typeof packageCardPresentationSchema>;
@@ -249,6 +290,7 @@ export const DEFAULT_HOME_CONTENT: HomeCms = {
     title: d.homeTestimonialsTitle,
     subtitle: d.homeTestimonialsSubtitle,
   },
+  faqSection: DEFAULT_HOME_FAQ_SECTION,
   manifesto: {
     title: d.homeManifestoTitle,
     subtitle: d.homeManifestoSubtitle,

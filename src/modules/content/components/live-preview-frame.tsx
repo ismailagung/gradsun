@@ -4,7 +4,7 @@ import { cn } from "cn";
 import { Eye, Laptop, Smartphone } from "lucide-react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
-import type * as React from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Badge } from "@/common/components/ui/badge";
 import { Button } from "@/common/components/ui/button";
 import {
@@ -199,11 +199,15 @@ interface LivePreviewFrameProps {
   activeNav: LivePreviewNavKey;
   branding?: BrandingSettings;
   footer?: FooterSettings;
-  children: React.ReactNode;
+  children: ReactNode;
 }
 
+const DESKTOP_NATIVE_WIDTH = 1280;
+const MOBILE_NATIVE_WIDTH = 390;
+
 /**
- * Unified desktop/mobile browser shell for CMS editors featuring authentic header and footer fidelity.
+ * Unified desktop/mobile browser shell for CMS editors featuring authentic header and footer fidelity
+ * with proportional viewport scaling so desktop (1280px) and mobile (390px) layouts render at native proportions.
  */
 export function LivePreviewFrame({
   url,
@@ -216,10 +220,39 @@ export function LivePreviewFrame({
 }: LivePreviewFrameProps) {
   const tCms = useTranslations("adminCms");
   const isMobile = device === "mobile";
+  const nativeWidth = isMobile ? MOBILE_NATIVE_WIDTH : DESKTOP_NATIVE_WIDTH;
+
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const [containerWidth, setContainerWidth] = useState<number>(0);
+  const [contentHeight, setContentHeight] = useState<number>(0);
+
+  useEffect(() => {
+    const viewportEl = viewportRef.current;
+    const contentEl = contentRef.current;
+    if (!viewportEl || !contentEl) return;
+
+    const updateMeasurements = () => {
+      setContainerWidth(viewportEl.clientWidth);
+      setContentHeight(contentEl.offsetHeight);
+    };
+
+    updateMeasurements();
+
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(updateMeasurements);
+    observer.observe(viewportEl);
+    observer.observe(contentEl);
+
+    return () => observer.disconnect();
+  }, []);
+
+  const scale = containerWidth > 0 ? Math.min(1, containerWidth / nativeWidth) : 1;
+  const scaledHeight = contentHeight > 0 ? Math.ceil(contentHeight * scale) : undefined;
 
   return (
-    <div className="space-y-3">
-      <div className="flex items-center justify-between p-2 rounded-xl border bg-card shadow-xs">
+    <div className="min-w-0 w-full space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 p-2 rounded-xl border bg-card shadow-xs">
         <div className="flex items-center gap-1.5">
           <Badge
             variant="outline"
@@ -259,8 +292,8 @@ export function LivePreviewFrame({
 
       <div
         className={cn(
-          "mx-auto transition-all duration-300 rounded-2xl border-2 border-border shadow-lg bg-background overflow-hidden",
-          isMobile ? "max-w-[360px]" : "w-full",
+          "mx-auto min-w-0 max-w-full transition-all duration-300 rounded-2xl border-2 border-border shadow-lg bg-background overflow-hidden",
+          isMobile ? "max-w-[390px]" : "w-full",
         )}
       >
         <div className="flex items-center justify-between px-3 py-2 border-b bg-muted/60 text-[11px] text-muted-foreground select-none">
@@ -275,10 +308,34 @@ export function LivePreviewFrame({
           <div className="size-2" />
         </div>
 
-        <div className="max-h-[720px] overflow-y-auto flex flex-col bg-background text-foreground">
-          <StorefrontHeaderPreview branding={branding} isMobile={isMobile} activeNav={activeNav} />
-          <div className="flex-1 flex flex-col">{children}</div>
-          <StorefrontFooterPreview footer={footer} branding={branding} isMobile={isMobile} />
+        <div
+          ref={viewportRef}
+          className="max-h-[calc(100vh-11rem)] overflow-y-auto overflow-x-hidden bg-background text-foreground"
+        >
+          <div
+            className="overflow-hidden"
+            style={{
+              width: containerWidth > 0 ? Math.floor(nativeWidth * scale) : "100%",
+              height: scaledHeight,
+            }}
+          >
+            <div
+              ref={contentRef}
+              className="flex flex-col min-h-full bg-background text-foreground origin-top-left"
+              style={{
+                width: nativeWidth,
+                transform: `scale(${scale})`,
+              }}
+            >
+              <StorefrontHeaderPreview
+                branding={branding}
+                isMobile={isMobile}
+                activeNav={activeNav}
+              />
+              <div className="flex-1 flex flex-col">{children}</div>
+              <StorefrontFooterPreview footer={footer} branding={branding} isMobile={isMobile} />
+            </div>
+          </div>
         </div>
       </div>
     </div>
