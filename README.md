@@ -1,20 +1,28 @@
-# Photography Reservation & Studio Management Platform
+# Gradsun Studio — Photography Reservation & Studio Management Platform
 
 An enterprise-grade photography reservation, client proofing, and studio operations management platform built with Next.js 15, React 19, TypeScript, Tailwind CSS v4, Prisma ORM, Supabase PostgreSQL, and Clean Architecture.
+
+> **Current Release:** `v1.2.0` — see [CHANGELOG.md](CHANGELOG.md) for release notes.
 
 ## System Overview
 
 The platform is designed around two operational cores:
 
-- **Client Booking & Proofing Funnel:** Package discovery, interactive calendar slot booking with anti-double-booking locks, deposit checkout, and private watermarked photo proofing galleries.
-- **Studio & Photographer Operations:** Scheduling availability, studio room assignments, booking lifecycle tracking (`requested` -> `confirmed` -> `session_done` -> `proofing` -> `delivered`), automated reminder triggers, and invoice tracking.
+- **Client Storefront, Booking & Proofing Funnel:**
+  - CMS-managed Home Page (`/`) featuring Hero, Gallery Highlights, Curated Packages, Client Testimonials, Frequently Asked Questions (`HomeFaqSection`), and Booking Manifesto.
+  - Filterable Public Gallery (`/gallery`), interactive Package & Calendar Slot Booking (`/packages`) with anti-double-booking locks, Order & Proofing Tracking (`/track-order`), 1:1 Printable Invoice Preview (`/invoice/[code]`), Contact (`/contact`), and Terms (`/terms`).
+- **Studio & Photographer Operations (`/admin`):**
+  - Scheduling availability, studio room assignments, booking lifecycle tracking (`requested` -> `confirmed` -> `session_done` -> `proofing` -> `delivered`), automated reminder triggers, and customer directory.
+  - **Content Management Studio (`/admin/content/*`)** with proportional Desktop (`1280px`) / Mobile (`390px`) Live Preview (`LivePreviewFrame`) across Home, Gallery, Packages, Track Order, and Testimonial Moderation.
+  - **Finance Recap (`/admin/finance`)** with period revenue summaries, booking breakdowns, and Excel/PDF exports.
+  - **General Settings & Account Security (`/admin/settings`, `/admin/password`)** including own profile name/email updates.
 
 ## Core Architecture
 
 This repository adheres to Feature-Driven and Use-Case Driven Clean Architecture:
 
 - **Presentation Layer (`src/app/`):** Thin Next.js 15 App Router Server Components (target ≤ 150 lines). Free of raw HTML controls and business logic.
-- **Domain Slices (`src/modules/`):** Self-contained domain modules (`reservations`, `packages`, `schedules`, `payments`, `galleries`, `notifications`).
+- **Domain Slices (`src/modules/`):** Self-contained domain modules (`auth`, `content`, `finance`, `galleries`, `notifications`, `packages`, `payments`, `reservations`, `schedules`, `settings`, `testimonials`).
   - `actions/`: Input orchestration with `next-safe-action` (≤ 100 lines).
   - `use-cases/`: Pure business logic and invariant validation (≤ 150 lines).
   - `repositories/`: Persistence layer accessing Prisma ORM (≤ 150 lines).
