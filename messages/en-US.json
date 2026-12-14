@@ -189,7 +189,11 @@
     "btnSubmitting": "Sending...",
     "formValidationError": "Please enter at least 2 characters for name and university, and 10 characters for your comment.",
     "formSubmitError": "Failed to submit your testimonial. Please try again.",
-    "formSubmitSuccess": "Thank you! Your testimonial has been sent and is now waiting for admin approval."
+    "formSubmitSuccess": "Thank you! Your testimonial has been sent and is now waiting for admin approval.",
+    "successCardTitle": "Thank You for Sharing Your Story",
+    "successCardDesc": "Your testimonial has been received and will appear on our homepage once reviewed by the Gradsun Studio team.",
+    "btnSubmitAnother": "Submit Another Review",
+    "btnBackHome": "Back to Home"
   },
   "manifesto": {
     "title": "Ready to Capture Your Graduation Milestone?",
@@ -1555,6 +1559,14 @@
     "emptyChannels": "Official communication channels are currently being curated.",
     "ownerSuffix": "({owner})"
   },
+  "testimonialPage": {
+    "metaTitle": "Share Your Testimonial",
+    "metaDescription": "Leave an honest review about your graduation photography session with Gradsun Studio.",
+    "backToReviews": "View Client Reviews",
+    "eyebrow": "Client Testimonial",
+    "title": "Tell Us About Your Session",
+    "subtitle": "Your words help future graduates and families feel confident celebrating their milestone with Gradsun Studio."
+  },
   "adminTestimonials": {
     "title": "Testimonials Moderation",
     "subtitle": "Review visitor-submitted graduation stories before publishing them to the homepage, or permanently delete unsuitable reviews.",
@@ -1595,6 +1607,9 @@
     "dialogRejectDesc": "Rejecting this submission will permanently delete it from the database without displaying it publicly.",
     "dialogConfirmReject": "Reject & Delete",
     "btnAddTestimonial": "Add Testimonial",
+    "btnCopyFormLink": "Copy Form Link",
+    "toastLinkCopied": "Testimonial form link copied to clipboard.",
+    "toastLinkCopyError": "Failed to copy link. Please copy /testimonial manually.",
     "dialogAddTitle": "Write Client Testimonial",
     "dialogAddDesc": "Record a client review received off-platform (for example via WhatsApp or Instagram) directly into the studio showcase.",
     "labelAuthorName": "Client Name",

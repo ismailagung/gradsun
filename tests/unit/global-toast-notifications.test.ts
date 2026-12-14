@@ -34,7 +34,7 @@ describe("Global Top-Right Action Toast Notifications (TDD)", () => {
       "src/modules/galleries/components/admin-galleries-manager.tsx",
       "src/modules/galleries/components/proofing-grid.tsx",
       "src/modules/testimonials/components/admin-testimonials-manager.tsx",
-      "src/modules/testimonials/components/home-testimonials-section.tsx",
+      "src/modules/testimonials/components/testimonial-submission-form.tsx",
       "src/modules/settings/components/general-settings-manager.tsx",
       "src/modules/content/components/cms-home-editor.tsx",
       "src/modules/content/components/cms-gallery-editor.tsx",

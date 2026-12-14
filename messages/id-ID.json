@@ -189,7 +189,11 @@
     "btnSubmitting": "Mengirim...",
     "formValidationError": "Mohon isi nama dan universitas minimal 2 karakter, serta komentar minimal 10 karakter.",
     "formSubmitError": "Gagal mengirim testimoni. Silakan coba lagi.",
-    "formSubmitSuccess": "Terima kasih! Testimoni Anda berhasil dikirim dan sedang menunggu persetujuan admin."
+    "formSubmitSuccess": "Terima kasih! Testimoni Anda berhasil dikirim dan sedang menunggu persetujuan admin.",
+    "successCardTitle": "Terima Kasih Telah Berbagi Cerita",
+    "successCardDesc": "Testimoni Anda sudah kami terima dan akan segera ditayangkan di halaman utama setelah ditinjau oleh tim Gradsun Studio.",
+    "btnSubmitAnother": "Kirim Testimoni Lagi",
+    "btnBackHome": "Kembali ke Beranda"
   },
   "manifesto": {
     "title": "Siap Mengabadikan Momen Wisuda Terbaikmu?",
@@ -1555,6 +1559,14 @@
     "emptyChannels": "Kanal komunikasi resmi sedang dipersiapkan.",
     "ownerSuffix": "({owner})"
   },
+  "testimonialPage": {
+    "metaTitle": "Kirim Testimoni",
+    "metaDescription": "Bagikan ulasan jujur Anda mengenai pengalaman sesi foto wisuda bersama Gradsun Studio.",
+    "backToReviews": "Lihat Ulasan Klien",
+    "eyebrow": "Testimoni Klien",
+    "title": "Ceritakan Pengalaman Sesi Fotomu",
+    "subtitle": "Ulasanmu sangat berarti bagi calon wisudawan dan keluarga yang ingin mengabadikan momen spesial bersama Gradsun Studio."
+  },
   "adminTestimonials": {
     "title": "Moderasi Testimoni",
     "subtitle": "Tinjau ulasan wisudawan yang dikirim dari halaman utama sebelum ditayangkan, atau tolak untuk menghapusnya secara permanen.",
@@ -1595,6 +1607,9 @@
     "dialogRejectDesc": "Menolak testimoni ini akan langsung menghapus datanya secara permanen dari database.",
     "dialogConfirmReject": "Tolak & Hapus",
     "btnAddTestimonial": "Tambah Testimoni",
+    "btnCopyFormLink": "Salin Link Form",
+    "toastLinkCopied": "Link form testimoni berhasil disalin.",
+    "toastLinkCopyError": "Gagal menyalin link. Silakan salin URL /testimonial secara manual.",
     "dialogAddTitle": "Tulis Testimoni Klien",
     "dialogAddDesc": "Catat ulasan klien yang masuk dari luar website (misalnya WhatsApp atau DM Instagram) ke daftar testimoni studio.",
     "labelAuthorName": "Nama Klien",
