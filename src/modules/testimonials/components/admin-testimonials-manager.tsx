@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   Clock,
   GraduationCap,
+  Link2,
   Loader2,
   MessageSquareQuote,
   Plus,
@@ -95,6 +96,19 @@ export function AdminTestimonialsManager({ initialTestimonials }: AdminTestimoni
   const [targetsToDelete, setTargetsToDelete] = useState<TestimonialRecord[] | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [hasCopiedLink, setHasCopiedLink] = useState(false);
+
+  const handleCopyFormLink = async () => {
+    try {
+      const url = `${window.location.origin}/testimonial`;
+      await navigator.clipboard.writeText(url);
+      setHasCopiedLink(true);
+      toast.success(t("toastLinkCopied"));
+      setTimeout(() => setHasCopiedLink(false), 2000);
+    } catch {
+      toast.error(t("toastLinkCopyError"));
+    }
+  };
 
   const { pending, approved } = useMemo(
     () => partitionTestimonialsByStatus(testimonials),
@@ -306,15 +320,27 @@ export function AdminTestimonialsManager({ initialTestimonials }: AdminTestimoni
           </h1>
           <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
         </div>
-        <Button
-          type="button"
-          size="sm"
-          className="h-11 w-full sm:h-8 sm:w-auto gap-1.5 text-xs shrink-0"
-          onClick={handleOpenAddDialog}
-        >
-          <Plus className="size-3.5" />
-          <span>{t("btnAddTestimonial")}</span>
-        </Button>
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shrink-0">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="h-11 w-full sm:h-8 sm:w-auto gap-1.5 text-xs"
+            onClick={handleCopyFormLink}
+          >
+            {hasCopiedLink ? <Check className="size-3.5" /> : <Link2 className="size-3.5" />}
+            <span>{t("btnCopyFormLink")}</span>
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            className="h-11 w-full sm:h-8 sm:w-auto gap-1.5 text-xs"
+            onClick={handleOpenAddDialog}
+          >
+            <Plus className="size-3.5" />
+            <span>{t("btnAddTestimonial")}</span>
+          </Button>
+        </div>
       </div>
 
       {/* KPI Strip */}
