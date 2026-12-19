@@ -394,7 +394,14 @@
     "bankAccountNumberLabel": "Account Number",
     "copyAccountNumber": "Copy Account",
     "accountNumberCopied": "Account Copied!",
-    "toastAccountCopied": "Bank account number copied to clipboard."
+    "toastAccountCopied": "Bank account number copied to clipboard.",
+    "selectPackageHint": "Click any package to pick your date, time, and complete your reservation.",
+    "bookingDialogStepSchedule": "Date & Time",
+    "bookingDialogStepDetails": "Client Details",
+    "bookingDialogDescription": "Complete your session schedule and contact details to request this reservation.",
+    "changePackageCta": "Change Package",
+    "continueToDetailsCta": "Continue to Client Details",
+    "backToScheduleCta": "Back to Date & Time"
   },
   "portfolioPage": {
     "headerBadge": "Curated Visual Index",

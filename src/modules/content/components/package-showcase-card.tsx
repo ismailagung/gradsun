@@ -139,7 +139,7 @@ export function PackageShowcaseCard({
               type="button"
               variant={selected ? "default" : "outline"}
               size="sm"
-              className="h-7 px-2.5 text-xs"
+              className="h-11 sm:h-8 px-3 text-xs"
               onClick={(e) => {
                 e.stopPropagation();
                 onSelect();

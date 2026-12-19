@@ -88,6 +88,7 @@ export function TimePickerControl({
   const [selectedHour, setSelectedHour] = useState(defaultHour);
   const [selectedMinute, setSelectedMinute] = useState(initialMinute);
   const containerRef = useRef<HTMLDivElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
 
   // Sync selectedHour if availableHours changes (e.g. settings change)
   useEffect(() => {
@@ -122,6 +123,7 @@ export function TimePickerControl({
 
     if (isOpen) {
       document.addEventListener("mousedown", handleClickOutside);
+      popoverRef.current?.scrollIntoView?.({ behavior: "smooth", block: "nearest" });
     }
     return () => {
       document.removeEventListener("mousedown", handleClickOutside);
@@ -185,7 +187,10 @@ export function TimePickerControl({
 
           {/* Floating 2-Column 24-Hour Time Picker (ONLY opens when clicked!) */}
           {isOpen && (
-            <div className="absolute z-50 top-full mt-2 left-0 w-64 max-w-[calc(100vw-3rem)] rounded-2xl border border-border bg-card/95 backdrop-blur-md p-3 shadow-xl animate-in fade-in zoom-in-95">
+            <div
+              ref={popoverRef}
+              className="relative md:absolute z-50 md:top-full mt-2 left-0 w-full md:w-64 max-w-[calc(100vw-3rem)] rounded-2xl border border-border bg-card/95 backdrop-blur-md p-3 shadow-xl animate-in fade-in zoom-in-95"
+            >
               <div className="flex items-center justify-between pb-2 mb-2 border-b border-border/60">
                 <span className="text-[11px] font-semibold text-foreground font-serif">
                   {labels.sessionStartTimeLabel}
@@ -372,7 +377,7 @@ export function TimePickerControl({
                   size="sm"
                   onClick={() => setIsOpen(false)}
                   className={cn(
-                    "w-full text-xs font-medium h-7",
+                    "w-full text-xs font-medium h-10 sm:h-8",
                     isCurrentConflict &&
                       "border-destructive/40 text-destructive hover:bg-destructive/10",
                   )}
