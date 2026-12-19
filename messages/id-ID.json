@@ -394,7 +394,14 @@
     "bankAccountNumberLabel": "Nomor Rekening",
     "copyAccountNumber": "Salin Rekening",
     "accountNumberCopied": "Tersalin!",
-    "toastAccountCopied": "Nomor rekening berhasil disalin."
+    "toastAccountCopied": "Nomor rekening berhasil disalin.",
+    "selectPackageHint": "Klik paket mana saja untuk memilih tanggal, jam, dan melengkapi reservasi Anda.",
+    "bookingDialogStepSchedule": "Tanggal & Jam",
+    "bookingDialogStepDetails": "Data Klien",
+    "bookingDialogDescription": "Lengkapi jadwal sesi dan data kontak Anda untuk mengajukan reservasi ini.",
+    "changePackageCta": "Ganti Paket",
+    "continueToDetailsCta": "Lanjut ke Data Klien",
+    "backToScheduleCta": "Kembali ke Tanggal & Jam"
   },
   "portfolioPage": {
     "headerBadge": "Indeks Visual Pilihan",
